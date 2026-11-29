@@ -1,4 +1,4 @@
--- 2026-11-29 나그네 마을: 공동 궤 크기를 개인 궤와 같게 — 궤 하나에 25칸, 한 칸에 55개
+-- 2026-11-29 나그네 마을: 공동 궤 크기를 개인 궤와 같게 — 궤 하나에 30칸, 한 칸에 55개
 -- (전에는 27가지 × 가지마다 231개). 이미 들어 있는 것은 그대로 두고, 넣을 때만 막는다. 다시 실행해도 안전.
 create or replace function public.ark_frontier_stock(p_slot integer,p_item integer,p_delta integer,p_op uuid default null)
 returns jsonb language plpgsql security definer set search_path=public as $$
@@ -22,10 +22,10 @@ begin
     return jsonb_build_object('error','item');
   end if;
   select coalesce((select i.amount from public.ark_frontier_stock_items i where i.slot=p_slot and i.item=p_item),0) into current_amount;
-  -- 궤 하나에 25칸, 한 칸에 55개(2026-11-29): 넣을 때 칸 수가 25를 넘으면 막는다. 꺼내기는 늘 된다.
+  -- 궤 하나에 30칸, 한 칸에 55개(2026-11-29): 넣을 때 칸 수가 30을 넘으면 막는다. 꺼내기는 늘 된다.
   if current_amount+p_delta<0 or (p_delta=1 and
     (select coalesce(sum(ceil(i.amount/55.0)),0) from public.ark_frontier_stock_items i where i.slot=p_slot)
-      - ceil(current_amount/55.0) + ceil((current_amount+1)/55.0) > 25) then
+      - ceil(current_amount/55.0) + ceil((current_amount+1)/55.0) > 30) then
     return jsonb_build_object('error','limit');
   end if;
   if current_amount+p_delta=0 then

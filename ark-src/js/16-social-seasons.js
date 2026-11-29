@@ -899,7 +899,7 @@
       if(r.data?.ok) {if(args.p_delta<0)settleFrontierItem(args.p_item);}
       else {
         if(args.p_delta>0)settleFrontierItem(args.p_item);
-        toast(r.data?.error==='limit'&&args.p_delta>0?'공동 궤가 가득 찼어요(25칸, 한 칸에 55개)':'아직 옮기지 못했어요');
+        toast(r.data?.error==='limit'&&args.p_delta>0?'공동 궤가 가득 찼어요(30칸, 한 칸에 55개)':'아직 옮기지 못했어요');
       }
       if(ui==='frontierChest')renderFrontierStock();
     }).catch(function(){

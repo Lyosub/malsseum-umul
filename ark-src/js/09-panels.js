@@ -391,12 +391,12 @@
   // 궤: 내 땅 안 자리마다 안에 든 것 { "x,y,z(땅 안 좌표)": {번호: 개수} }
   var CHESTS = {}, curChest = null, chestAmt = 0;   // 옮기는 양: 0 모두 · 1 반 · 2 한 개
   var AMT_NAME = ['모두', '반', '1개'];
-  // 궤 크기(11/29 전도사님): 궤 하나에 25칸, 한 칸에 55개(옷·안장처럼 한 개씩인 것은 한 칸에 1개)
-  var CHEST_SLOTS = 25, CHEST_STACK = 55;
+  // 궤 크기(11/29 전도사님): 궤 하나에 30칸, 한 칸에 55개(옷·안장처럼 한 개씩인 것은 한 칸에 1개)
+  var CHEST_SLOTS = 30, CHEST_STACK = 55;
   function chestStackOf(id) { return stackOf(id) === 1 ? 1 : CHEST_STACK; }
   function chestUsed(c) { var s = 0; for (var k in c) if (c[k] > 0) s += Math.ceil(c[k] / chestStackOf(+k)); return s; }
   function chestRoom(c, id) {
-    var used = chestUsed(c); if (used > CHEST_SLOTS) return 0;   // 예전에 많이 넣어 둔 궤: 꺼내기만, 25칸 안으로 줄 때까지 넣기 막음
+    var used = chestUsed(c); if (used > CHEST_SLOTS) return 0;   // 예전에 많이 넣어 둔 궤: 꺼내기만, 30칸 안으로 줄 때까지 넣기 막음
     var st = chestStackOf(id), cur = c[id] || 0, part = cur % st ? st - cur % st : 0; return part + (CHEST_SLOTS - used) * st;
   }
   function amtOf(total, half) { var m = half ? 1 : chestAmt; return m === 0 ? total : m === 1 ? Math.max(1, Math.ceil(total / 2)) : 1; }

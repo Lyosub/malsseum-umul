@@ -3269,8 +3269,8 @@
   var BAG = {};
   try { var bg = JSON.parse(localStorage.getItem('arkVillage.bag') || 'null'); if (bg) for (var bk in bg) if (INV.indexOf(+bk) >= 0) BAG[+bk] = Math.max(0, Math.min(9999, bg[bk] | 0)); } catch (e) {}
   function saveSettings() { try { localStorage.setItem('arkVillage.settings', JSON.stringify(S)); localStorage.setItem('arkVillage.hotbar4', JSON.stringify(HOTBAR)); localStorage.setItem('arkVillage.bagslots', JSON.stringify(BAGSLOT)); } catch (e) {} }
-  // 가방: 36칸, 한 칸에 한 묶음(77개, 도구·옷·안장은 1개). 관리자는 끝없음(∞)
-  var STACK = 77, BAG_SLOTS = 36;
+  // 가방: 36칸, 한 칸에 한 묶음(55개 — 11/29 전도사님, 전에는 77개 · 도구·옷·안장은 1개). 관리자는 끝없음(∞)
+  var STACK = 55, BAG_SLOTS = 36;
   function stackOf(id) { return isTool(id) || WEARINFO[id] || id === SADDLE || id === SWORD || isArmSword(id) || isBowId(id) || isSlingId(id) || id === CART || id === BOAT ? 1 : STACK; }
   function slotsFor(id, n) { return n > 0 ? Math.ceil(n / stackOf(id)) : 0; }
   function usedSlots() { var s = 0; for (var k in BAG) if (BAG[k] > 0) s += slotsFor(+k, BAG[k]); return s; }
@@ -3281,7 +3281,7 @@
     return Math.min(9999 - cur, part + Math.max(0, BAG_SLOTS - usedSlots()) * st);
   }
   function fmtN(n) { return isAdm() ? '∞' : String(n); }
-  // 단축 칸에는 한 묶음만(최대 77, 도구·옷은 1) — 다 쓰면 가방의 다음 묶음이 채워짐
+  // 단축 칸에는 한 묶음만(최대 55, 도구·옷은 1) — 다 쓰면 가방의 다음 묶음이 채워짐
   function hotCount(id) { return Math.min(have(id), stackOf(id)); }
   var fullT = 0;
   function bagFull() { var now = performance.now(); if (now - fullT > 4000) { fullT = now; toast('🎒 가방이 가득 찼어요 — 안 쓰는 것을 궤에 넣거나 가방에서 버려요'); } }
@@ -3296,7 +3296,7 @@
     while (BAGSLOT.length > BAG_SLOTS && BAGSLOT.length % 9 === 0 && BAGSLOT.slice(-9).every(function (v) { return !v; })) BAGSLOT.length -= 9;
     while (BAGSLOT.length % 9) BAGSLOT.push(0);
   }
-  // 칸마다 보여 줄 개수: 같은 물건은 앞 칸부터 77개씩 채우고 마지막 칸이 나머지
+  // 칸마다 보여 줄 개수: 같은 물건은 앞 칸부터 55개씩 채우고 마지막 칸이 나머지
   function slotCounts() {
     var left = {}, out = [];
     BAGSLOT.forEach(function (id) { if (!id) { out.push(0); return; } if (left[id] === undefined) left[id] = have(id); var st = isAdm() ? left[id] : Math.min(stackOf(id), left[id]); out.push(st); left[id] -= st; });
@@ -5224,12 +5224,12 @@
   // 궤: 내 땅 안 자리마다 안에 든 것 { "x,y,z(땅 안 좌표)": {번호: 개수} }
   var CHESTS = {}, curChest = null, chestAmt = 0;   // 옮기는 양: 0 모두 · 1 반 · 2 한 개
   var AMT_NAME = ['모두', '반', '1개'];
-  // 궤 크기(11/29 전도사님): 궤 하나에 25칸, 한 칸에 55개(옷·안장처럼 한 개씩인 것은 한 칸에 1개)
-  var CHEST_SLOTS = 25, CHEST_STACK = 55;
+  // 궤 크기(11/29 전도사님): 궤 하나에 30칸, 한 칸에 55개(옷·안장처럼 한 개씩인 것은 한 칸에 1개)
+  var CHEST_SLOTS = 30, CHEST_STACK = 55;
   function chestStackOf(id) { return stackOf(id) === 1 ? 1 : CHEST_STACK; }
   function chestUsed(c) { var s = 0; for (var k in c) if (c[k] > 0) s += Math.ceil(c[k] / chestStackOf(+k)); return s; }
   function chestRoom(c, id) {
-    var used = chestUsed(c); if (used > CHEST_SLOTS) return 0;   // 예전에 많이 넣어 둔 궤: 꺼내기만, 25칸 안으로 줄 때까지 넣기 막음
+    var used = chestUsed(c); if (used > CHEST_SLOTS) return 0;   // 예전에 많이 넣어 둔 궤: 꺼내기만, 30칸 안으로 줄 때까지 넣기 막음
     var st = chestStackOf(id), cur = c[id] || 0, part = cur % st ? st - cur % st : 0; return part + (CHEST_SLOTS - used) * st;
   }
   function amtOf(total, half) { var m = half ? 1 : chestAmt; return m === 0 ? total : m === 1 ? Math.max(1, Math.ceil(total / 2)) : 1; }
@@ -13853,7 +13853,7 @@
       if(r.data?.ok) {if(args.p_delta<0)settleFrontierItem(args.p_item);}
       else {
         if(args.p_delta>0)settleFrontierItem(args.p_item);
-        toast(r.data?.error==='limit'&&args.p_delta>0?'공동 궤가 가득 찼어요(25칸, 한 칸에 55개)':'아직 옮기지 못했어요');
+        toast(r.data?.error==='limit'&&args.p_delta>0?'공동 궤가 가득 찼어요(30칸, 한 칸에 55개)':'아직 옮기지 못했어요');
       }
       if(ui==='frontierChest')renderFrontierStock();
     }).catch(function(){
