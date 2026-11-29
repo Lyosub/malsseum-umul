@@ -5224,6 +5224,14 @@
   // 궤: 내 땅 안 자리마다 안에 든 것 { "x,y,z(땅 안 좌표)": {번호: 개수} }
   var CHESTS = {}, curChest = null, chestAmt = 0;   // 옮기는 양: 0 모두 · 1 반 · 2 한 개
   var AMT_NAME = ['모두', '반', '1개'];
+  // 궤 크기(11/29 전도사님): 궤 하나에 25칸, 한 칸에 55개(옷·안장처럼 한 개씩인 것은 한 칸에 1개)
+  var CHEST_SLOTS = 25, CHEST_STACK = 55;
+  function chestStackOf(id) { return stackOf(id) === 1 ? 1 : CHEST_STACK; }
+  function chestUsed(c) { var s = 0; for (var k in c) if (c[k] > 0) s += Math.ceil(c[k] / chestStackOf(+k)); return s; }
+  function chestRoom(c, id) {
+    var used = chestUsed(c); if (used > CHEST_SLOTS) return 0;   // 예전에 많이 넣어 둔 궤: 꺼내기만, 25칸 안으로 줄 때까지 넣기 막음
+    var st = chestStackOf(id), cur = c[id] || 0, part = cur % st ? st - cur % st : 0; return part + (CHEST_SLOTS - used) * st;
+  }
   function amtOf(total, half) { var m = half ? 1 : chestAmt; return m === 0 ? total : m === 1 ? Math.max(1, Math.ceil(total / 2)) : 1; }
   // 칸을 길게 누르거나(휴대폰) 오른쪽 클릭하면(컴퓨터) 반만
   var holdQuiet = 0;   // 길게 누른 뒤 칸이 다시 그려지면 손을 뗄 때 새 칸이 눌린 것으로 잡히므로 잠깐 무시
@@ -5279,20 +5287,31 @@
     var c = CHESTS[curChest] || {}, g1 = $('chestGrid'), g2 = $('chestBag'); g1.innerHTML = ''; g2.innerHTML = '';
     $('chestOne').textContent = '옮기는 양: ' + AMT_NAME[chestAmt];
     if (!$('chestName').textContent) $('chestName').textContent = '칸을 길게 누르면 반만 옮겨요';
+    var used = chestUsed(c), head = g1.previousElementSibling;
+    if (head) head.textContent = '궤 안 (' + used + '/' + CHEST_SLOTS + '칸) — 누르면 가방으로';
     chestItemKeys(c).forEach(function (k) {
       var id = +k; if (!(c[id] > 0)) return;
-      var d = document.createElement('button'); d.className = 'islot'; d.innerHTML = slotHTML(id, c[id]); d.title = B[id][0];
-      function out(half) { var n = give(id, amtOf(c[id], half)); if (!n) { $('chestName').textContent = '🎒 가방이 가득 찼어요'; sfx('click'); return; } c[id] -= n; if (c[id] <= 0) delete c[id]; $('chestName').textContent = B[id][0] + ' ' + n + '개를 가방으로'; sfx('click'); markDirty(); bagChanged(); renderChest(); }
-      holdable(d, function () { out(false); }, function () { out(true); });
-      g1.appendChild(d);
+      // 한 칸에 55개씩 나눠 보여 줌(마지막 칸은 남은 만큼)
+      var st = chestStackOf(id), left = c[id];
+      while (left > 0) {
+        (function (cnt) {
+          var d = document.createElement('button'); d.className = 'islot'; d.innerHTML = slotHTML(id, cnt); d.title = B[id][0];
+          function out(half) { var n = give(id, Math.min(c[id], amtOf(cnt, half))); if (!n) { $('chestName').textContent = '🎒 가방이 가득 찼어요'; sfx('click'); return; } c[id] -= n; if (c[id] <= 0) delete c[id]; $('chestName').textContent = B[id][0] + ' ' + n + '개를 가방으로'; sfx('click'); markDirty(); bagChanged(); renderChest(); }
+          holdable(d, function () { out(false); }, function () { out(true); });
+          g1.appendChild(d);
+        })(Math.min(st, left));
+        left -= st;
+      }
     });
     if (!g1.children.length) g1.innerHTML = '<span class="empty">비어 있어요 — 아래 가방에서 눌러 넣어요</span>';
+    else for (var e = used; e < CHEST_SLOTS; e++) { var es = document.createElement('div'); es.className = 'islot'; es.style.cursor = 'default'; g1.appendChild(es); }
     function put(id, half) {
       if (have(id) < 1) return;
       if (isTool(id)) { $('chestName').textContent = '도구는 가방에 넣고 다녀요'; sfx('click'); return; }
-      if (!c[id] && Object.keys(c).length >= 27) { $('chestName').textContent = '궤가 가득 찼어요(27가지)'; return; }
-      var n = amtOf(have(id), half); take(id, n); c[id] = (c[id] || 0) + n; CHESTS[curChest] = c;
-      $('chestName').textContent = B[id][0] + ' ' + n + '개를 궤에'; sfx('click'); markDirty(); bagChanged(); renderChest();
+      var rm = chestRoom(c, id);
+      if (rm < 1) { $('chestName').textContent = '궤가 가득 찼어요(' + CHEST_SLOTS + '칸, 한 칸에 ' + CHEST_STACK + '개)'; sfx('click'); return; }
+      var want = amtOf(have(id), half), n = Math.min(rm, want); take(id, n); c[id] = (c[id] || 0) + n; CHESTS[curChest] = c;
+      $('chestName').textContent = B[id][0] + ' ' + n + '개를 궤에' + (n < want ? ' (궤가 차서 여기까지)' : ''); sfx('click'); markDirty(); bagChanged(); renderChest();
     }
     INV.forEach(function (id) {
       if (have(id) < 1) return;
@@ -12730,7 +12749,7 @@
     var X0 = Math.max(ax0, x0), X1 = Math.min(ax1, x0 + CS - 1), Z0 = Math.max(az0, z0), Z1 = Math.min(az1, z0 + CS - 1);
     for (var z = Z0; z <= Z1; z++) for (var x = X0; x <= X1; x++) { var t = Math.min(yt, caveTop(x, z) - 2); if (t >= yb) fbox(x, yb, z, x, t, z, id); }
   }
-  function room(x0, z0, x1, z1, f, h, floor) { fbox(x0, f, z0, x1, f, z1, floor || TUFF); fbox(x0, f + 1, z0, x1, f + h, z1, AIR); }
+  function caveRoom(x0, z0, x1, z1, f, h, floor) { fbox(x0, f, z0, x1, f, z1, floor || TUFF); fbox(x0, f + 1, z0, x1, f + h, z1, AIR); }
   // 계단 굴: (sx,sz)에서 (dx,dz) 방향으로 n칸, 한 칸마다 1칸씩 내려감(1칸 턱은 저절로 오른다). 폭 3, 높이 4
   function ramp(sx, sz, dx, dz, n, fTop) {
     for (var k = 0; k < n; k++) {
@@ -12768,12 +12787,12 @@
     // 바위 속을 단단하게
     caveShell(x0, z0, X - 40, Z - 10, X + 24, Z + 32, f3 - 2, s - 3, TUFF);
     // 1층(f1): 큰 방 + 북쪽 마구간 + 남쪽 곡식 창고 + 서쪽 부엌
-    room(X - 4, Z - 5, X + 6, Z + 5, f1, 4);
-    room(X - 3, Z - 13, X + 5, Z - 7, f1, 3); fbox(X - 1, f1 + 1, Z - 6, X + 1, f1 + 3, Z - 6, AIR);   // 마구간
+    caveRoom(X - 4, Z - 5, X + 6, Z + 5, f1, 4);
+    caveRoom(X - 3, Z - 13, X + 5, Z - 7, f1, 3); fbox(X - 1, f1 + 1, Z - 6, X + 1, f1 + 3, Z - 6, AIR);   // 마구간
     fbox(X - 3, f1 + 1, Z - 13, X + 5, f1 + 1, Z - 13, THATCH); setRaw(X + 4, f1 + 1, Z - 11, THATCH); setRaw(X - 2, f1 + 1, Z - 9, LANTERN);
-    room(X + 8, Z - 4, X + 14, Z - 2, f1, 3); fbox(X + 7, f1 + 1, Z - 3, X + 7, f1 + 3, Z - 3, AIR);   // 곡식 창고(동북)
+    caveRoom(X + 8, Z - 4, X + 14, Z - 2, f1, 3); fbox(X + 7, f1 + 1, Z - 3, X + 7, f1 + 3, Z - 3, AIR);   // 곡식 창고(동북)
     for (var j = 0; j < 6; j++) setRaw(X + 9 + j, f1 + 1, Z - 4, JAR); setRaw(X + 14, f1 + 1, Z - 2, CHEST); setRaw(X + 9, f1 + 1, Z - 2, LANTERN);
-    room(X - 13, Z - 4, X - 6, Z + 2, f1, 3); fbox(X - 5, f1 + 1, Z - 2, X - 5, f1 + 3, Z, AIR);   // 부엌
+    caveRoom(X - 13, Z - 4, X - 6, Z + 2, f1, 3); fbox(X - 5, f1 + 1, Z - 2, X - 5, f1 + 3, Z, AIR);   // 부엌
     setRaw(X - 12, f1 + 1, Z - 4, OVEN); setRaw(X - 10, f1 + 1, Z - 4, COOK_POT); setRaw(X - 8, f1 + 1, Z - 4, OIL_PRESS); setRaw(X - 12, f1 + 1, Z + 2, JAR); setRaw(X - 7, f1 + 1, Z + 2, LANTERN);
     [[X - 4, Z - 5], [X + 6, Z - 5], [X - 4, Z + 5], [X + 6, Z + 5]].forEach(function (q) { setRaw(q[0], f1 + 1, q[1], LANTERN); });
     // 들어가는 계단(동쪽 굴뚝 안 → 1층 큰 방 동쪽)
@@ -12782,27 +12801,27 @@
     // 2층(f2): 남쪽으로 내려가는 계단 → 가운데 방, 동쪽 집, 서쪽 포도주 틀, 남쪽 우물 방(공기 구멍)
     ramp(X + 1, Z + 6, 0, 1, f1 - f2, f1 + 1);
     rollStone(X - 2, f2, Z + 13, false);
-    room(X - 5, Z + 14, X + 5, Z + 24, f2, 4);
-    room(X + 8, Z + 15, X + 15, Z + 21, f2, 3); fbox(X + 6, f2 + 1, Z + 17, X + 7, f2 + 3, Z + 18, AIR);   // 집
+    caveRoom(X - 5, Z + 14, X + 5, Z + 24, f2, 4);
+    caveRoom(X + 8, Z + 15, X + 15, Z + 21, f2, 3); fbox(X + 6, f2 + 1, Z + 17, X + 7, f2 + 3, Z + 18, AIR);   // 집
     setRaw(X + 14, f2 + 1, Z + 16, BED); setRaw(X + 14, f2 + 1, Z + 20, BED); setRaw(X + 10, f2 + 1, Z + 21, CHAIR); setRaw(X + 9, f2 + 1, Z + 15, LANTERN); setRaw(X + 12, f2 + 1, Z + 21, LOOM);
-    room(X - 6, Z + 26, X + 4, Z + 30, f2, 3); fbox(X - 1, f2 + 1, Z + 25, X + 1, f2 + 3, Z + 25, AIR);   // 우물 방
+    caveRoom(X - 6, Z + 26, X + 4, Z + 30, f2, 3); fbox(X - 1, f2 + 1, Z + 25, X + 1, f2 + 3, Z + 25, AIR);   // 우물 방
     setRaw(X - 1, f2 + 1, Z + 28, WELL); setRaw(X + 3, f2 + 1, Z + 29, JAR); setRaw(X - 5, f2 + 1, Z + 27, LANTERN);
     for (var vy = f2 + 4; vy <= s + 1; vy++) setRaw(X - 1, vy, Z + 28, AIR);   // 공기 구멍(땅 위까지)
     var ty = caveTop(X - 1, Z + 28); fbox(X - 2, ty, Z + 27, X, ty, Z + 29, TUFF); setRaw(X - 1, ty, Z + 28, AIR);
-    room(X - 14, Z + 14, X - 8, Z + 18, f2, 3); fbox(X - 7, f2 + 1, Z + 15, X - 6, f2 + 3, Z + 16, AIR);   // 포도주 틀
+    caveRoom(X - 14, Z + 14, X - 8, Z + 18, f2, 3); fbox(X - 7, f2 + 1, Z + 15, X - 6, f2 + 3, Z + 16, AIR);   // 포도주 틀
     setRaw(X - 13, f2 + 1, Z + 14, WINE_PRESS); setRaw(X - 11, f2 + 1, Z + 14, JAR); setRaw(X - 9, f2 + 1, Z + 18, LANTERN);
     [[X - 5, Z + 14], [X + 5, Z + 14], [X - 5, Z + 24], [X + 5, Z + 24]].forEach(function (q) { setRaw(q[0], f2 + 1, q[1], LANTERN); });
     // 3층(f3): 서쪽으로 내려가 예배실(십자 모양), 서쪽 벽에 물고기 표시
     ramp(X - 6, Z + 21, -1, 0, f2 - f3, f2 + 1);
-    room(X - 36, Z + 14, X - 14, Z + 24, f3, 6);   // 본당
-    room(X - 28, Z + 9, X - 22, Z + 29, f3, 5);    // 날개(십자)
+    caveRoom(X - 36, Z + 14, X - 14, Z + 24, f3, 6);   // 본당
+    caveRoom(X - 28, Z + 9, X - 22, Z + 29, f3, 5);    // 날개(십자)
     for (var bx = X - 32; bx <= X - 16; bx += 3) { fbox(bx, f3 + 1, Z + 15, bx, f3 + 1, Z + 18, SLAB_G); fbox(bx, f3 + 1, Z + 20, bx, f3 + 1, Z + 23, SLAB_G); }
     setRaw(X - 35, f3 + 1, Z + 19, LAMPSTAND); fbox(X - 36, f3 + 1, Z + 17, X - 36, f3 + 1, Z + 21, TUFF);
     var FISH = ['...XXX...X', '.XX...X.X.', 'X......X..', '.XX...X.X.', '...XXX...X'];
     FISH.forEach(function (row, r) { for (var c = 0; c < row.length; c++) if (row[c] === 'X') setRaw(X - 37, f3 + 6 - r, Z + 14 + c, BASALT); });
     [[X - 34, Z + 14], [X - 34, Z + 24], [X - 24, Z + 14], [X - 24, Z + 24], [X - 16, Z + 14], [X - 16, Z + 24], [X - 25, Z + 9], [X - 25, Z + 29]].forEach(function (q) { setRaw(q[0], f3 + 4, q[1], LANTERN); });
     // 숨은 방: 예배실 남쪽, 굴리는 돌 뒤
-    room(X - 21, Z + 27, X - 16, Z + 31, f3, 3); fbox(X - 19, f3 + 1, Z + 25, X - 18, f3 + 3, Z + 26, AIR); rollStone(X - 20, f3, Z + 25, true);
+    caveRoom(X - 21, Z + 27, X - 16, Z + 31, f3, 3); fbox(X - 19, f3 + 1, Z + 25, X - 18, f3 + 3, Z + 26, AIR); rollStone(X - 20, f3, Z + 25, true);
     setRaw(X - 16, f3 + 1, Z + 31, CHEST); setRaw(X - 21, f3 + 1, Z + 27, OIL_LAMP);
   }
 
@@ -13834,7 +13853,7 @@
       if(r.data?.ok) {if(args.p_delta<0)settleFrontierItem(args.p_item);}
       else {
         if(args.p_delta>0)settleFrontierItem(args.p_item);
-        toast('아직 옮기지 못했어요');
+        toast(r.data?.error==='limit'&&args.p_delta>0?'공동 궤가 가득 찼어요(25칸, 한 칸에 55개)':'아직 옮기지 못했어요');
       }
       if(ui==='frontierChest')renderFrontierStock();
     }).catch(function(){
@@ -13915,7 +13934,7 @@
     gemCount: function () { var c = {}; for (var k = 0; k < COLS.length; k++) { var col = COLS[k]; if (!col) continue; for (var i = 0; i < col.d.length; i++) { var v = col.d[i]; if ((v >= 200 && v <= 210)) c[v] = (c[v] || 0) + 1; } } return c; }, regenPlot: function (p) { var o = plotOrigin(p); for (var cz = o.z >> 5; cz <= (o.z + PLOT) >> 5; cz++) for (var cx = o.x >> 5; cx <= (o.x + PLOT) >> 5; cx++) { var k = cz * NC + cx; if (!COLS[k]) continue; var was = meshedCols[k]; genColumn(cx, cz); if (was) { unmeshColumn(cx, cz); meshColumn(cx, cz); } } }, setMyPlot: function (p) { myPlot = p; }, queueRevert: queueRevert, queueRemote: queueRemote, openVisit: openVisit, q: function () { return qStep; }, setQ: function (n) { qStep = n; questCheck(); }, blockIds: function () { var a = [0]; for (var i = 1; i < B.length; i++) if (B[i] && B[i][6] !== 'item' && B[i][6] !== 'tool' && i !== WATER) a.push(i); return a; }, SHADOWS: function () { return SHADOWS; }, FX: function () { return FX; }, ADV: function () { return ADV; }, openQuests: openQuests, questEvent: questEvent, regionTick: regionTick, inLandmark: inLandmark, LMK: { TBX: TBX, TBZ: TBZ, CTX: CTX, CTZ: CTZ, TCX: TCX, TCZ: TCZ, LOTX: LOTX, LOTZ: LOTZ, TWY: TWY, SAX: SAX, SAZ: SAZ, CEX: CEX, CEZ: CEZ }, region: region, getB: function (x, y, z) { return get(x, y, z); }, oreBase: oreBase, P2: function () { return P; }, spawnShadow: function (k, x, z) { var s = makeShadow(k, x, z); SHADOWS.push(s); return s; }, playTap: function (x, y, z) { return tryPlaySpot({ x: x, y: y, z: z }); }, angerBurst: function (s) { angerBurst(s); }, playY: playY, PEN: function () { return PEN; }, hitShadow: hitShadow, armorGuard: armorGuard, V: function () { return { HP: HP, FOOD: FOOD, AIRV: AIRV, SPAWN: SPAWN }; }, setV: function (h, f) { HP = h; FOOD = f; renderVitals(); }, hurt: hurt, CROPS: function () { return CROPS; }, ACH: function () { return ACH; }, NPCS: function () { return NPCS; }, stateGather: stateGather, stateApply: stateApply, useLever: useLever, useBed: useBed, feedAnimal: feedAnimal, inCommons: inCommons, COMMONS: COMMONS, SIGNS: function () { return SIGNS; }, setSignText: setSignText, refreshSigns: refreshSigns, isNight: isNight, setDayT: function (v) { dayT = v; }, WORN: function () { return WORN; }, LOOK: function (i) { if (i !== undefined) { LOOK = i; saveWorn(); } return LOOK; }, wearItem: wearItem, unwear: unwear, harvestAnimal: harvestAnimal, openLooks: openLooks, tableOK: tableOK, NET: NET, applyRemote: applyRemote, onPos: onPos, addChat: addChat, removeChat: removeChat, netEdit: netEdit, netTick: netTick, peerBubble: peerBubble, openChat: openChat, setMe: function (u, nick) { me = { id: u }; NET.nick = nick; NET.ok = true; NET.ready = true; }, riding: function () { return riding; }, tapRideable: tapRideable, dismount: dismount, makeBeast: function (k, x, z) { var a = makeBeast(k, x, z); animals.push(a); return a; }, collectAll: collectAll, DROPS: function () { return DROPS; }, FALLS: function () { return FALLS; }, SAPS: function () { return SAPS; }, growTree: growTree, CHESTS: function () { return CHESTS; }, openChest: openChest, skyLight: skyLight, startFall: startFall, setBlock: setBlock, atlasURL: function () { return atlas.toDataURL(); }, JOBS: function () { return JOBS; }, smeltTick: smeltTick, SMELT: function (v) { SMELT_SEC = v; }, WEAR: function () { return WEAR; }, mineInfo: mineInfo, HEAT: function () { return HEAT; }, fuelLeft: fuelLeft, canPlace: canPlace, wearTool: function (t) { wearTool(t); bagChanged(); }, P: P, teleport: teleport, start: function () { startGame(); }, S: S, act: act, pickCenter: pickCenter, setUI: showUI, openPanel: openPanel,
     caves: function () { return { cap: capLevels(), capX: CAPX, capZ: CAPZ, adu: aduF(), aduX: ADUX, aduZ: ADUZ, oba: [obaF(0), obaF(1)], obaC: OBA_CAVES, obaX: OBAX, obaZ: OBAZ }; },
     fishAt: function (x, z) { return fishWaterRegion(x, z); }, fishKinds: function () { return FISH_KINDS; }, oreCount: function (id) { var c = {}; for (var k = 0; k < COLS.length; k++) { var col = COLS[k]; if (!col) continue; for (var i = 0; i < col.d.length; i++) if (col.d[i] === id) { var y = Math.floor(i / (CS * CS)) + YMIN; c[y] = (c[y] || 0) + 1; } } return c; },
-    BAG: function () { return BAG; }, tapAt: function (x, y) { tapAt(x, y); }, enc: function () { return encodePlot(myPlot); }, dec: function (d) { plotData[0] = null; decodePlot(0, d, true); return !!plotData[0]; }, fakeLogin: function () { client = null; me = { id: 'test' }; myPlot = 0; }, setHot: function (i, id) { HOTBAR[i] = id; setSel(i, true); }, SHAPE: function () { return SHAPE; }, INV: function () { return INV; }, blockName: function (id) { return B[id] && B[id][0]; }, iconOf: function (id) { return ICON[id] || null; }, sprIcon: function (id) { return SPR_ICON[id] !== undefined; }, kindOf: function (id) { return kind(id); }, tiles: function () { return tileCount; }, tutEv: function (e) { tutorialEvent(e); }, plotOrigin: plotOrigin, collides: collides, animals: function () { return animals; }, setDay: function (p) { dayT = DAY_LEN * p; }, rain: function (on) { rainOn = on; rain = on ? 1 : 0; rainTimer = 999; }, dex: function () { return DEX; }, q: function () { return qStep; }, camera: function () { return camera; }, counts: function () { return [animals.length, birds.length, fishes.length]; }, give: function (id, n) { give(id, n); bagChanged(); }, travel: travel, mineAt: function (dt) { mineTick(pickCenter(), dt); }, terrain: function (x, z) { terrain(x, z); return { h: T.h, top: T.top, wtop: T.wtop, reg: T.reg }; }, get: get, cols: function () { var n = 0; for (var i = 0; i < COLS.length; i++) if (COLS[i]) n++; return n; }, meshed: function () { var n = 0; for (var i = 0; i < meshedCols.length; i++) if (meshedCols[i]) n++; return n; }, mapRow: function () { return mapRow; }, setTab: function (t) { invTab = t; renderInv(); }, icon: function (id) { return ICON[id]; },
+    BAG: function () { return BAG; }, chestT: function (c) { CHESTS.t = c || {}; curChest = 't'; openPanel('chest'); renderChest(); return CHESTS; }, tapAt: function (x, y) { tapAt(x, y); }, enc: function () { return encodePlot(myPlot); }, dec: function (d) { plotData[0] = null; decodePlot(0, d, true); return !!plotData[0]; }, fakeLogin: function () { client = null; me = { id: 'test' }; myPlot = 0; }, setHot: function (i, id) { HOTBAR[i] = id; setSel(i, true); }, SHAPE: function () { return SHAPE; }, INV: function () { return INV; }, blockName: function (id) { return B[id] && B[id][0]; }, iconOf: function (id) { return ICON[id] || null; }, sprIcon: function (id) { return SPR_ICON[id] !== undefined; }, kindOf: function (id) { return kind(id); }, tiles: function () { return tileCount; }, tutEv: function (e) { tutorialEvent(e); }, plotOrigin: plotOrigin, collides: collides, animals: function () { return animals; }, setDay: function (p) { dayT = DAY_LEN * p; }, rain: function (on) { rainOn = on; rain = on ? 1 : 0; rainTimer = 999; }, dex: function () { return DEX; }, q: function () { return qStep; }, camera: function () { return camera; }, counts: function () { return [animals.length, birds.length, fishes.length]; }, give: function (id, n) { give(id, n); bagChanged(); }, travel: travel, mineAt: function (dt) { mineTick(pickCenter(), dt); }, terrain: function (x, z) { terrain(x, z); return { h: T.h, top: T.top, wtop: T.wtop, reg: T.reg }; }, get: get, cols: function () { var n = 0; for (var i = 0; i < COLS.length; i++) if (COLS[i]) n++; return n; }, meshed: function () { var n = 0; for (var i = 0; i < meshedCols.length; i++) if (meshedCols[i]) n++; return n; }, mapRow: function () { return mapRow; }, setTab: function (t) { invTab = t; renderInv(); }, icon: function (id) { return ICON[id]; },
     far: function () { return { SHOPS: SHOPS, FAR_NPCS: FAR_NPCS, openShop: openShop, openTrade: openTrade, regionKeyAt: regionKeyAt, MAP_LABELS: MAP_LABELS, farTick: farTick, nameOf: nameOf, FAR_CITIES: FAR_CITIES, region: region, ADVS: ADVS }; } };   // 11/24 먼 나라 시험용
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__arkDebug = ARK_DBG;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

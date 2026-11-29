@@ -15,7 +15,7 @@
     var X0 = Math.max(ax0, x0), X1 = Math.min(ax1, x0 + CS - 1), Z0 = Math.max(az0, z0), Z1 = Math.min(az1, z0 + CS - 1);
     for (var z = Z0; z <= Z1; z++) for (var x = X0; x <= X1; x++) { var t = Math.min(yt, caveTop(x, z) - 2); if (t >= yb) fbox(x, yb, z, x, t, z, id); }
   }
-  function room(x0, z0, x1, z1, f, h, floor) { fbox(x0, f, z0, x1, f, z1, floor || TUFF); fbox(x0, f + 1, z0, x1, f + h, z1, AIR); }
+  function caveRoom(x0, z0, x1, z1, f, h, floor) { fbox(x0, f, z0, x1, f, z1, floor || TUFF); fbox(x0, f + 1, z0, x1, f + h, z1, AIR); }
   // 계단 굴: (sx,sz)에서 (dx,dz) 방향으로 n칸, 한 칸마다 1칸씩 내려감(1칸 턱은 저절로 오른다). 폭 3, 높이 4
   function ramp(sx, sz, dx, dz, n, fTop) {
     for (var k = 0; k < n; k++) {
@@ -53,12 +53,12 @@
     // 바위 속을 단단하게
     caveShell(x0, z0, X - 40, Z - 10, X + 24, Z + 32, f3 - 2, s - 3, TUFF);
     // 1층(f1): 큰 방 + 북쪽 마구간 + 남쪽 곡식 창고 + 서쪽 부엌
-    room(X - 4, Z - 5, X + 6, Z + 5, f1, 4);
-    room(X - 3, Z - 13, X + 5, Z - 7, f1, 3); fbox(X - 1, f1 + 1, Z - 6, X + 1, f1 + 3, Z - 6, AIR);   // 마구간
+    caveRoom(X - 4, Z - 5, X + 6, Z + 5, f1, 4);
+    caveRoom(X - 3, Z - 13, X + 5, Z - 7, f1, 3); fbox(X - 1, f1 + 1, Z - 6, X + 1, f1 + 3, Z - 6, AIR);   // 마구간
     fbox(X - 3, f1 + 1, Z - 13, X + 5, f1 + 1, Z - 13, THATCH); setRaw(X + 4, f1 + 1, Z - 11, THATCH); setRaw(X - 2, f1 + 1, Z - 9, LANTERN);
-    room(X + 8, Z - 4, X + 14, Z - 2, f1, 3); fbox(X + 7, f1 + 1, Z - 3, X + 7, f1 + 3, Z - 3, AIR);   // 곡식 창고(동북)
+    caveRoom(X + 8, Z - 4, X + 14, Z - 2, f1, 3); fbox(X + 7, f1 + 1, Z - 3, X + 7, f1 + 3, Z - 3, AIR);   // 곡식 창고(동북)
     for (var j = 0; j < 6; j++) setRaw(X + 9 + j, f1 + 1, Z - 4, JAR); setRaw(X + 14, f1 + 1, Z - 2, CHEST); setRaw(X + 9, f1 + 1, Z - 2, LANTERN);
-    room(X - 13, Z - 4, X - 6, Z + 2, f1, 3); fbox(X - 5, f1 + 1, Z - 2, X - 5, f1 + 3, Z, AIR);   // 부엌
+    caveRoom(X - 13, Z - 4, X - 6, Z + 2, f1, 3); fbox(X - 5, f1 + 1, Z - 2, X - 5, f1 + 3, Z, AIR);   // 부엌
     setRaw(X - 12, f1 + 1, Z - 4, OVEN); setRaw(X - 10, f1 + 1, Z - 4, COOK_POT); setRaw(X - 8, f1 + 1, Z - 4, OIL_PRESS); setRaw(X - 12, f1 + 1, Z + 2, JAR); setRaw(X - 7, f1 + 1, Z + 2, LANTERN);
     [[X - 4, Z - 5], [X + 6, Z - 5], [X - 4, Z + 5], [X + 6, Z + 5]].forEach(function (q) { setRaw(q[0], f1 + 1, q[1], LANTERN); });
     // 들어가는 계단(동쪽 굴뚝 안 → 1층 큰 방 동쪽)
@@ -67,27 +67,27 @@
     // 2층(f2): 남쪽으로 내려가는 계단 → 가운데 방, 동쪽 집, 서쪽 포도주 틀, 남쪽 우물 방(공기 구멍)
     ramp(X + 1, Z + 6, 0, 1, f1 - f2, f1 + 1);
     rollStone(X - 2, f2, Z + 13, false);
-    room(X - 5, Z + 14, X + 5, Z + 24, f2, 4);
-    room(X + 8, Z + 15, X + 15, Z + 21, f2, 3); fbox(X + 6, f2 + 1, Z + 17, X + 7, f2 + 3, Z + 18, AIR);   // 집
+    caveRoom(X - 5, Z + 14, X + 5, Z + 24, f2, 4);
+    caveRoom(X + 8, Z + 15, X + 15, Z + 21, f2, 3); fbox(X + 6, f2 + 1, Z + 17, X + 7, f2 + 3, Z + 18, AIR);   // 집
     setRaw(X + 14, f2 + 1, Z + 16, BED); setRaw(X + 14, f2 + 1, Z + 20, BED); setRaw(X + 10, f2 + 1, Z + 21, CHAIR); setRaw(X + 9, f2 + 1, Z + 15, LANTERN); setRaw(X + 12, f2 + 1, Z + 21, LOOM);
-    room(X - 6, Z + 26, X + 4, Z + 30, f2, 3); fbox(X - 1, f2 + 1, Z + 25, X + 1, f2 + 3, Z + 25, AIR);   // 우물 방
+    caveRoom(X - 6, Z + 26, X + 4, Z + 30, f2, 3); fbox(X - 1, f2 + 1, Z + 25, X + 1, f2 + 3, Z + 25, AIR);   // 우물 방
     setRaw(X - 1, f2 + 1, Z + 28, WELL); setRaw(X + 3, f2 + 1, Z + 29, JAR); setRaw(X - 5, f2 + 1, Z + 27, LANTERN);
     for (var vy = f2 + 4; vy <= s + 1; vy++) setRaw(X - 1, vy, Z + 28, AIR);   // 공기 구멍(땅 위까지)
     var ty = caveTop(X - 1, Z + 28); fbox(X - 2, ty, Z + 27, X, ty, Z + 29, TUFF); setRaw(X - 1, ty, Z + 28, AIR);
-    room(X - 14, Z + 14, X - 8, Z + 18, f2, 3); fbox(X - 7, f2 + 1, Z + 15, X - 6, f2 + 3, Z + 16, AIR);   // 포도주 틀
+    caveRoom(X - 14, Z + 14, X - 8, Z + 18, f2, 3); fbox(X - 7, f2 + 1, Z + 15, X - 6, f2 + 3, Z + 16, AIR);   // 포도주 틀
     setRaw(X - 13, f2 + 1, Z + 14, WINE_PRESS); setRaw(X - 11, f2 + 1, Z + 14, JAR); setRaw(X - 9, f2 + 1, Z + 18, LANTERN);
     [[X - 5, Z + 14], [X + 5, Z + 14], [X - 5, Z + 24], [X + 5, Z + 24]].forEach(function (q) { setRaw(q[0], f2 + 1, q[1], LANTERN); });
     // 3층(f3): 서쪽으로 내려가 예배실(십자 모양), 서쪽 벽에 물고기 표시
     ramp(X - 6, Z + 21, -1, 0, f2 - f3, f2 + 1);
-    room(X - 36, Z + 14, X - 14, Z + 24, f3, 6);   // 본당
-    room(X - 28, Z + 9, X - 22, Z + 29, f3, 5);    // 날개(십자)
+    caveRoom(X - 36, Z + 14, X - 14, Z + 24, f3, 6);   // 본당
+    caveRoom(X - 28, Z + 9, X - 22, Z + 29, f3, 5);    // 날개(십자)
     for (var bx = X - 32; bx <= X - 16; bx += 3) { fbox(bx, f3 + 1, Z + 15, bx, f3 + 1, Z + 18, SLAB_G); fbox(bx, f3 + 1, Z + 20, bx, f3 + 1, Z + 23, SLAB_G); }
     setRaw(X - 35, f3 + 1, Z + 19, LAMPSTAND); fbox(X - 36, f3 + 1, Z + 17, X - 36, f3 + 1, Z + 21, TUFF);
     var FISH = ['...XXX...X', '.XX...X.X.', 'X......X..', '.XX...X.X.', '...XXX...X'];
     FISH.forEach(function (row, r) { for (var c = 0; c < row.length; c++) if (row[c] === 'X') setRaw(X - 37, f3 + 6 - r, Z + 14 + c, BASALT); });
     [[X - 34, Z + 14], [X - 34, Z + 24], [X - 24, Z + 14], [X - 24, Z + 24], [X - 16, Z + 14], [X - 16, Z + 24], [X - 25, Z + 9], [X - 25, Z + 29]].forEach(function (q) { setRaw(q[0], f3 + 4, q[1], LANTERN); });
     // 숨은 방: 예배실 남쪽, 굴리는 돌 뒤
-    room(X - 21, Z + 27, X - 16, Z + 31, f3, 3); fbox(X - 19, f3 + 1, Z + 25, X - 18, f3 + 3, Z + 26, AIR); rollStone(X - 20, f3, Z + 25, true);
+    caveRoom(X - 21, Z + 27, X - 16, Z + 31, f3, 3); fbox(X - 19, f3 + 1, Z + 25, X - 18, f3 + 3, Z + 26, AIR); rollStone(X - 20, f3, Z + 25, true);
     setRaw(X - 16, f3 + 1, Z + 31, CHEST); setRaw(X - 21, f3 + 1, Z + 27, OIL_LAMP);
   }
 
