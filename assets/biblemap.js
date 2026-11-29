@@ -1,0 +1,437 @@
+// 성경의 땅(bible-map.html) — 육각 칸 3D 성경 지도 시험판(2026-11-29)
+// 데이터: assets/biblemap-data.js (볼트 밖 E:/temp/claude-work/biblemap/build_data.py로 만듦)
+// 성경 본문은 모두 개역개정 원문(대한성서공회)을 그대로 쓴다. 설명 한 줄은 그 구절을 요약한 것.
+(function () {
+  'use strict';
+  var D = window.BIBLEMAP, T = window.THREE;
+  if (!D || !T) { document.getElementById('loading').textContent = '지도를 불러오지 못했어요. 새로 고침해 주세요.'; return; }
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), labelsEl = $('labels');
+
+  // ── 기본 장면 ──
+  var renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  stage.appendChild(renderer.domElement);
+  var scene = new T.Scene();
+  var BG = 0x0e1a26;
+  scene.background = new T.Color(BG);
+  var camera = new T.PerspectiveCamera(38, 1, 0.3, 3000);
+  scene.add(new T.HemisphereLight(0xe8efff, 0x4a3b26, 1.05));
+  var sun = new T.DirectionalLight(0xfff0d8, 1.6); sun.position.set(-110, 95, 35); scene.add(sun);
+  var world = new T.Group(); scene.add(world);
+
+  var ERA = {}; D.eras.forEach(function (e) { ERA[e.id] = e; });
+  var state = { map: 'israel', era: 0, path: null, sel: null };
+  var M = null;          // 지금 지도의 계산 값
+  var dirty = true, animating = 0;
+
+  // ── 색 ──
+  var PAL = { 1: '#3f86c2', 2: '#dcc08a', 3: '#b9b06c', 4: '#7fa553', 5: '#4c7a3a', 6: '#8b8379', 7: '#eef1f4', 8: '#93b84b' };
+  function hash(i) { var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  // ── 지도 만들기 ──
+  function clearWorld() {
+    while (world.children.length) {
+      var o = world.children.pop();
+      o.traverse(function (c) { if (c.geometry) c.geometry.dispose(); if (c.material) { (Array.isArray(c.material) ? c.material : [c.material]).forEach(function (m) { m.dispose(); }); } });
+    }
+  }
+  function buildMap(key) {
+    clearWorld();
+    var m = D.maps[key], s = m.s, W = Math.sqrt(3) * s, H = 1.5 * s;
+    var U = 100 / (m.cols * W), R = s * U, depth = m.rows * H * U;
+    var HS = R * (key === 'world' ? 0.75 : 4.2) / 1000, BASE = -2.2 * R;
+    M = { key: key, m: m, W: W, H: H, U: U, R: R, depth: depth, HS: HS, top: new Float32Array(m.cols * m.rows) };
+    var N = m.cols * m.rows;
+    var geo = new T.CylinderGeometry(R * 0.99, R * 0.99, 1, 6, 1); geo.translate(0, 0.5, 0);
+    var mat = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true });
+    var mesh = new T.InstancedMesh(geo, mat, N);
+    var mtx = new T.Matrix4(), col = new T.Color(), tmp = new T.Color();
+    var trees = [], peaks = [];
+    for (var i = 0; i < N; i++) {
+      var r = Math.floor(i / m.cols), c = i % m.cols, b = m.b[i], e = m.el[i];
+      var x = (c * W + (r % 2 ? W / 2 : 0)) * U - 50, z = depth / 2 - r * H * U, top;
+      if (b === 0) {
+        top = -0.28 * R;
+        var d = Math.min(1, Math.max(0, -e / 1800));
+        col.set('#2f74ad').lerp(tmp.set('#163a63'), d);
+      } else if (b === 1) {
+        top = e > 0 ? 0.04 * R + e * HS - 0.15 * R : e * HS - 0.1 * R; col.set(PAL[1]);
+      } else {
+        top = e > 0 ? 0.06 * R + e * HS : e * HS;
+        col.set(PAL[b] || PAL[4]);
+        if (b !== 7) col.offsetHSL(0, 0, (hash(i) - 0.5) * 0.07 + Math.min(0.08, Math.max(0, e) / 30000));
+        if (m.river[i] && b !== 8) col.lerp(tmp.set('#9cc25a'), 0.35);
+        if (b === 5) trees.push([x, top, z, 3, i]);
+        else if (b === 4 && hash(i * 3.1) < 0.18) trees.push([x, top, z, 1, i]);
+        else if (b === 8 && hash(i * 5.7) < 0.12) trees.push([x, top, z, 1, i]);
+        if (b === 6 || b === 7) peaks.push([x, top, z, b, i]);
+      }
+      M.top[i] = top;
+      mtx.makeScale(1, top - BASE, 1); mtx.setPosition(x, BASE, z);
+      mesh.setMatrixAt(i, mtx); mesh.setColorAt(i, col);
+    }
+    mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+    world.add(mesh);
+    // 숲(뾰족한 나무)
+    if (trees.length) {
+      var cnt = 0; trees.forEach(function (t) { cnt += t[3]; });
+      var tg = new T.ConeGeometry(R * 0.26, R * 0.8, 6); tg.translate(0, R * 0.4, 0);
+      var tm = new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
+      var tmesh = new T.InstancedMesh(tg, tm, cnt), k = 0;
+      trees.forEach(function (t) {
+        for (var j = 0; j < t[3]; j++) {
+          var a = hash(t[4] * 7 + j) * Math.PI * 2, rr = (t[3] > 1 ? 0.45 : 0.2) * R * (0.4 + hash(t[4] * 11 + j));
+          var sc = 0.75 + hash(t[4] * 13 + j) * 0.5;
+          mtx.makeScale(sc, sc, sc); mtx.setPosition(t[0] + Math.cos(a) * rr, t[1], t[2] + Math.sin(a) * rr);
+          tmesh.setMatrixAt(k, mtx); tmesh.setColorAt(k, col.set('#2f5a2a').offsetHSL(0, 0, (hash(t[4] + j) - 0.5) * 0.08)); k++;
+        }
+      });
+      world.add(tmesh);
+    }
+    // 바위산·눈 덮인 산(봉우리)
+    if (peaks.length) {
+      var pg = new T.ConeGeometry(R * 0.85, R * 1.3, 5); pg.translate(0, R * 0.65, 0);
+      var pm = new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+      var pmesh = new T.InstancedMesh(pg, pm, peaks.length);
+      peaks.forEach(function (p, j) {
+        var sc = 0.7 + hash(p[4]) * 0.6;
+        mtx.makeRotationY(hash(p[4] * 3) * 6.28); mtx.scale(new T.Vector3(sc, sc, sc)); mtx.setPosition(p[0], p[1], p[2]);
+        pmesh.setMatrixAt(j, mtx); pmesh.setColorAt(j, col.set(p[3] === 7 ? '#f4f6f8' : '#7d766d'));
+      });
+      world.add(pmesh);
+    }
+    // 강(얇은 띠)
+    var rmat = new T.MeshBasicMaterial({ color: 0x5fb0ea, side: T.DoubleSide });
+    m.lines.forEach(function (ln) {
+      var pts = ln.p.map(function (p) { var v = ll2v(p[0], p[1]); v.y = topAtXZ(v.x, v.z) + R * 0.06; return v; });
+      if (pts.length < 2) return;
+      var w = R * (key === 'world' ? 0.32 : 0.45), pos = [];
+      for (var j = 0; j < pts.length; j++) {
+        var a = pts[Math.max(0, j - 1)], b2 = pts[Math.min(pts.length - 1, j + 1)];
+        var dx = b2.x - a.x, dz = b2.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2;
+        pos.push(pts[j].x + nx, pts[j].y, pts[j].z + nz, pts[j].x - nx, pts[j].y, pts[j].z - nz);
+      }
+      var idx = [];
+      for (j = 0; j < pts.length - 1; j++) { var q = j * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      world.add(new T.Mesh(g, rmat));
+    });
+    // 마을(장소 표시)
+    M.markers = {};
+    var hm = new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.8, flatShading: true });
+    var rf = new T.MeshStandardMaterial({ color: 0xb5563a, roughness: 0.8, flatShading: true });
+    m.places.forEach(function (pk) {
+      var P = D.places[pk], v = ll2v(P.lon, P.lat), g = new T.Group(), y = topAtXZ(v.x, v.z);
+      var hs = R * (key === 'world' ? 0.42 : 0.55);
+      [[0, 0, 1], [0.55, 0.3, 0.75], [-0.5, 0.35, 0.8], [0.1, -0.55, 0.7]].forEach(function (h, j) {
+        var bx = new T.Mesh(new T.BoxGeometry(hs * 0.55, hs * 0.5 * h[2], hs * 0.55), hm); bx.position.set(h[0] * hs, hs * 0.25 * h[2], h[1] * hs);
+        var rof = new T.Mesh(new T.ConeGeometry(hs * 0.45, hs * 0.3, 4), rf); rof.rotation.y = Math.PI / 4; rof.position.set(h[0] * hs, hs * 0.5 * h[2] + hs * 0.15, h[1] * hs);
+        g.add(bx); g.add(rof);
+      });
+      g.position.set(v.x, y, v.z); world.add(g);
+      M.markers[pk] = { g: g, pos: new T.Vector3(v.x, y + hs * 0.9, v.z) };
+    });
+    // 길
+    M.pathObj = null; drawPath();
+    makeLabels();
+    fitAll(true);
+    dirty = true;
+  }
+  function ll2v(lon, lat) {
+    var m = M.m;
+    return new T.Vector3((lon - m.lon0) * m.kx * M.U - 50, 0, M.depth / 2 - (lat - m.lat0) * M.U);
+  }
+  function hexIndex(x, z) {
+    var m = M.m, r = Math.round((M.depth / 2 - z) / (M.H * M.U)), best = -1, bd = 1e9;
+    for (var dr = -1; dr <= 1; dr++) {
+      var rr = r + dr; if (rr < 0 || rr >= m.rows) continue;
+      var c = Math.round(((x + 50) / M.U - (rr % 2 ? M.W / 2 : 0)) / M.W);
+      for (var dc = -1; dc <= 1; dc++) {
+        var cc = c + dc; if (cc < 0 || cc >= m.cols) continue;
+        var hx = (cc * M.W + (rr % 2 ? M.W / 2 : 0)) * M.U - 50, hz = M.depth / 2 - rr * M.H * M.U, d = (hx - x) * (hx - x) + (hz - z) * (hz - z);
+        if (d < bd) { bd = d; best = rr * m.cols + cc; }
+      }
+    }
+    return best;
+  }
+  function topAtXZ(x, z) { var i = hexIndex(x, z); return i < 0 ? 0 : Math.max(M.top[i], -0.28 * M.R); }
+
+  // ── 사람의 길 ──
+  function drawPath() {
+    if (M.pathObj) { world.remove(M.pathObj); M.pathObj.traverse(function (c) { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); M.pathObj = null; }
+    if (!state.path) return;
+    var P = D.paths.filter(function (p) { return p.id === state.path; })[0]; if (!P) return;
+    var stops = P.stops.filter(function (k) { return M.m.places.indexOf(k) >= 0 || inMap(D.places[k]); });
+    if (stops.length < 2) return;
+    var pts = [];
+    for (var i = 0; i < stops.length; i++) {
+      var a = D.places[stops[i]], va = ll2v(a.lon, a.lat); va.y = topAtXZ(va.x, va.z) + M.R * 1.1; pts.push(va);
+      if (i < stops.length - 1) {
+        var b = D.places[stops[i + 1]], vb = ll2v(b.lon, b.lat); vb.y = topAtXZ(vb.x, vb.z) + M.R * 1.1;
+        var mid = va.clone().lerp(vb, 0.5); mid.y = Math.max(va.y, vb.y) + Math.min(M.R * 6, va.distanceTo(vb) * 0.18) + M.R * 0.4; pts.push(mid);
+      }
+    }
+    var curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
+    var g = new T.Group();
+    var tube = new T.Mesh(new T.TubeGeometry(curve, Math.max(60, pts.length * 24), M.R * 0.13, 6, false), new T.MeshBasicMaterial({ color: new T.Color(P.color) }));
+    g.add(tube);
+    var walker = new T.Mesh(new T.SphereGeometry(M.R * 0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xffffff }));
+    g.add(walker);
+    var glow = new T.Mesh(new T.SphereGeometry(M.R * 0.8, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(P.color), transparent: true, opacity: 0.35 }));
+    g.add(glow);
+    M.pathObj = g; M.pathCurve = curve; M.walker = [walker, glow]; M.pathT0 = performance.now();
+    world.add(g);
+  }
+  function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + m.cols * M.W / m.kx && P.lat <= m.lat0 + m.rows * M.H; }
+
+  // ── 이름표 ──
+  var labels = [];
+  function makeLabels() {
+    labelsEl.innerHTML = ''; labels = [];
+    var placeKeys = M.m.places.slice();
+    if (state.path) {   // 길에 있는 곳은 넓은 지도에서도 보이게
+      var P = D.paths.filter(function (p) { return p.id === state.path; })[0];
+      P.stops.forEach(function (k) { if (placeKeys.indexOf(k) < 0 && inMap(D.places[k])) placeKeys.push(k); });
+    }
+    placeKeys.forEach(function (pk) {
+      var P = D.places[pk], el = document.createElement('div');
+      el.className = 'lab' + (P.unsure ? ' unsure' : '');
+      el.innerHTML = '<i></i><span></span>';
+      el.querySelector('span').textContent = P.ko;
+      el.addEventListener('click', function (e) { e.stopPropagation(); openPlace(pk, true); });
+      labelsEl.appendChild(el);
+      var mk = M.markers[pk], v;
+      if (mk) v = mk.pos.clone(); else { v = ll2v(P.lon, P.lat); v.y = topAtXZ(v.x, v.z) + M.R; }
+      labels.push({ pk: pk, el: el, pos: v, w: 0, h: 0 });
+    });
+    refreshLabels();
+  }
+  function placeActive(pk) {
+    if (!state.era) return true;
+    return D.places[pk].ev.some(function (e) { return e.era === state.era; });
+  }
+  function refreshLabels() {
+    var P = state.path ? D.paths.filter(function (p) { return p.id === state.path; })[0] : null;
+    labels.forEach(function (L) {
+      var active = placeActive(L.pk), nums = [];
+      if (P) P.stops.forEach(function (k, i) { if (k === L.pk) nums.push(i + 1); });
+      L.el.classList.toggle('dim', !!(P ? !nums.length : !active));
+      L.el.classList.toggle('on', state.sel === L.pk);
+      L.el.classList.toggle('stopn', nums.length > 0);
+      var b = L.el.querySelector('b'); if (b) b.remove();
+      if (nums.length) { b = document.createElement('b'); b.textContent = nums.join('·'); L.el.appendChild(b); }
+      L.prio = (state.sel === L.pk ? 100 : 0) + (nums.length ? 50 : 0) + (active ? 10 : 0) + D.places[L.pk].ev.length;
+      L.w = 0;
+    });
+    labels.sort(function (a, b) { return b.prio - a.prio; });
+    dirty = true;
+  }
+  var v3 = new T.Vector3();
+  function placeLabels() {
+    var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, used = [];
+    var bottomH = $('sheet').classList.contains('open') ? h - $('sheet').getBoundingClientRect().top : $('bottom').offsetHeight;
+    var headH = document.querySelector('header').getBoundingClientRect().bottom - 8;
+    labels.forEach(function (L) {
+      v3.copy(L.pos).project(camera);
+      var x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
+      if (!L.w) { L.w = L.el.offsetWidth || 60; L.h = L.el.offsetHeight || 24; }
+      var vis = v3.z < 1 && x - L.w / 2 > 2 && x + L.w / 2 < w - 2 && y - L.h > headH && y < h - bottomH + 10;
+      var rect = [x - L.w / 2, y - L.h, x + L.w / 2, y];
+      if (vis) for (var i = 0; i < used.length; i++) { var u = used[i]; if (rect[0] < u[2] && rect[2] > u[0] && rect[1] < u[3] && rect[3] > u[1]) { vis = false; break; } }
+      if (vis) { used.push(rect); L.el.style.display = ''; L.el.style.left = x + 'px'; L.el.style.top = y + 'px'; }
+      else L.el.style.display = 'none';
+    });
+  }
+
+  // ── 카메라 ──
+  var cam = { tx: 0, tz: 0, dist: 120, yaw: 0, pitch: 0.95 }, goal = null;
+  function applyCam() {
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var ty = 0;
+    camera.position.set(cam.tx + Math.sin(cam.yaw) * cp * cam.dist, ty + sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist);
+    camera.lookAt(cam.tx, ty, cam.tz);
+    var f = cam.dist;
+    scene.fog = new T.Fog(BG, f * 1.6, f * 3.6);
+  }
+  function clampCam() {
+    var hw = 52, hd = M ? M.depth / 2 + 2 : 60;
+    cam.tx = Math.max(-hw, Math.min(hw, cam.tx)); cam.tz = Math.max(-hd, Math.min(hd, cam.tz));
+    cam.dist = Math.max(6, Math.min(220, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
+  }
+  function fitAll(now) {
+    var aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
+    var need = Math.max(M.depth * 0.62, 100 * 0.62 / Math.max(0.5, aspect));
+    flyTo(0, 6, need * 1.18, 0.92, now);
+  }
+  function flyTo(x, z, dist, pitch, now) {
+    goal = { tx: x, tz: z, dist: dist, pitch: pitch == null ? cam.pitch : pitch, yaw: cam.yaw, t0: performance.now(), from: Object.assign({}, cam) };
+    if (now) { Object.assign(cam, { tx: x, tz: z, dist: dist, pitch: goal.pitch }); goal = null; clampCam(); applyCam(); }
+    dirty = true;
+  }
+  function focusPlace(pk) {
+    var P = D.places[pk], v = ll2v(P.lon, P.lat);
+    flyTo(v.x, v.z + 3, Math.min(cam.dist, M.key === 'world' ? 45 : 40), 0.9);
+  }
+  function fitPath(P) {
+    var xs = [], zs = [];
+    P.stops.forEach(function (k) { var v = ll2v(D.places[k].lon, D.places[k].lat); xs.push(v.x); zs.push(v.z); });
+    var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cz = (Math.min.apply(0, zs) + Math.max.apply(0, zs)) / 2;
+    var span = Math.max(Math.max.apply(0, xs) - Math.min.apply(0, xs), (Math.max.apply(0, zs) - Math.min.apply(0, zs)) * 1.3, 12);
+    var aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
+    flyTo(cx, cz + span * 0.12, span * (aspect < 1 ? 2.3 : 1.5) + 8, 0.95);
+  }
+
+  // 손가락·마우스
+  var ptrs = {}, last = null, moved = 0, downT = 0;
+  var el = renderer.domElement;
+  el.addEventListener('pointerdown', function (e) { el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
+  el.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return;
+    ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY;
+    var now = snap(); if (!last || now.n !== last.n) { last = now; return; }
+    var scale = cam.dist / el.clientHeight * 1.15;
+    if (now.n === 1) {
+      var dx = now.x - last.x, dy = now.y - last.y; moved += Math.abs(dx) + Math.abs(dy);
+      if (now.b === 2 || e.ctrlKey || e.shiftKey) { cam.yaw -= dx * 0.006; cam.pitch += dy * 0.005; }
+      else {
+        var c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+        cam.tx -= (dx * c + dy * s / Math.sin(cam.pitch)) * scale;
+        cam.tz -= (-dx * s + dy * c / Math.sin(cam.pitch)) * scale;
+      }
+    } else if (now.n >= 2) {
+      moved += 10;
+      cam.dist *= last.d / Math.max(1, now.d);
+      var da = now.a - last.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      cam.yaw -= da;
+      cam.pitch += (now.y - last.y) * 0.004;
+      var c2 = Math.cos(cam.yaw), s2 = Math.sin(cam.yaw), mx = now.x - last.x;
+      cam.tx -= mx * c2 * scale; cam.tz += mx * s2 * scale;
+    }
+    last = now; clampCam(); applyCam(); dirty = true;
+  });
+  function up(e) {
+    delete ptrs[e.pointerId]; last = snap();
+    if (!Object.keys(ptrs).length && moved < 8 && performance.now() - downT < 400) tapAt(e.clientX, e.clientY);
+  }
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  el.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; cam.dist *= Math.exp(e.deltaY * 0.0012); clampCam(); applyCam(); dirty = true; }, { passive: false });
+  function snap() {
+    var ks = Object.keys(ptrs), n = ks.length;
+    if (!n) return { n: 0 };
+    if (n === 1) { var p = ptrs[ks[0]]; return { n: 1, x: p.x, y: p.y, b: p.b }; }
+    var a = ptrs[ks[0]], b = ptrs[ks[1]];
+    return { n: 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) };
+  }
+  var ray = new T.Raycaster(), ndc = new T.Vector2();
+  function tapAt(x, y) {
+    // 마을 가까이 누르면 그 장소, 아니면 창 닫기
+    var best = null, bd = 34 * 34, w = el.clientWidth, h = el.clientHeight;
+    for (var pk in M.markers) {
+      v3.copy(M.markers[pk].pos).project(camera);
+      var sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h, d = (sx - x) * (sx - x) + (sy - y) * (sy - y);
+      if (d < bd) { bd = d; best = pk; }
+    }
+    if (best) openPlace(best, false); else closeSheet();
+  }
+
+  // ── 아래 고르기 줄 ──
+  function chip(text, on, color) {
+    var b = document.createElement('button'); b.className = 'chip' + (on ? ' on' : '');
+    if (color) { var d = document.createElement('span'); d.className = 'dot'; d.style.background = color; b.appendChild(d); }
+    b.appendChild(document.createTextNode(text)); return b;
+  }
+  function renderRows() {
+    var er = $('eraRow'); er.innerHTML = '';
+    var all = chip('모든 시대', state.era === 0); all.onclick = function () { setEra(0); }; er.appendChild(all);
+    D.eras.forEach(function (e) { var b = chip(e.name, state.era === e.id); b.title = e.desc; b.onclick = function () { setEra(e.id); }; er.appendChild(b); });
+    var pr = $('pathRow'); pr.innerHTML = '';
+    var none = chip('길 끄기', !state.path); none.onclick = function () { setPath(null); }; pr.appendChild(none);
+    D.paths.forEach(function (p) { var b = chip(p.name, state.path === p.id, p.color); b.onclick = function () { setPath(state.path === p.id ? null : p.id); }; pr.appendChild(b); });
+    [er, pr].forEach(function (row) { var on = row.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  }
+  function setEra(id) {
+    state.era = id; renderRows(); refreshLabels();
+    if (state.sel) openPlace(state.sel, false);
+  }
+  function setPath(id) {
+    state.path = id; renderRows();
+    if (id) {
+      var P = D.paths.filter(function (p) { return p.id === id; })[0];
+      var inIsr = P.stops.every(function (k) { var q = D.places[k], m = D.maps.israel; return q.lon >= m.lon0 && q.lat >= m.lat0 && q.lon <= m.lon0 + 2.6 && q.lat <= m.lat0 + 3.6; });
+      var want = inIsr ? 'israel' : 'world';
+      state.era = P.era; renderRows();
+      if (want !== state.map) { setMap(want, true); }
+      else { drawPath(); makeLabels(); }
+      fitPath(P); openPath(P);
+    } else { drawPath(); makeLabels(); closeSheet(); }
+    dirty = true;
+  }
+  function setMap(key, keepPath) {
+    state.map = key; state.sel = null;
+    [].forEach.call($('mapSeg').children, function (b) { b.classList.toggle('on', b.dataset.map === key); });
+    if (!keepPath) state.path = null;
+    buildMap(key); renderRows(); closeSheet();
+  }
+  [].forEach.call($('mapSeg').children, function (b) { b.onclick = function () { if (state.map !== b.dataset.map) setMap(b.dataset.map); }; });
+
+  // ── 설명 창 ──
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function openPlace(pk, fly) {
+    state.sel = pk; refreshLabels();
+    var P = D.places[pk], evs = P.ev.slice();
+    if (state.era) evs.sort(function (a, b) { return (b.era === state.era) - (a.era === state.era); });
+    var h = '<h2>' + esc(P.ko) + '</h2><div class="sub">' + (P.unsure ? '정확한 자리는 여러 견해가 있어요. 지도는 그중 한 견해를 따랐어요.' : '이곳에서 있었던 일') + '</div>';
+    evs.forEach(function (e) {
+      var V = D.verses[e.v];
+      h += '<div class="ev"><span class="era' + (state.era && e.era !== state.era ? ' off' : '') + '">' + esc(ERA[e.era].name) + '</span>' +
+        '<div class="lbl">' + esc(e.label) + '</div>' +
+        '<blockquote>' + esc(V.text) + '<cite>' + esc(V.ref) + '</cite></blockquote></div>';
+    });
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open');
+    if (fly) focusPlace(pk);
+  }
+  function openPath(P) {
+    var h = '<h2>' + esc(P.name) + '</h2><div class="sub">' + esc(P.desc) + '</div><div class="stops">';
+    P.stops.forEach(function (k, i) { h += '<button data-k="' + k + '">' + (i + 1) + '. ' + esc(D.places[k].ko) + '</button>'; });
+    h += '</div><div class="note">번호를 누르면 그곳에서 있었던 일과 말씀이 나와요.</div>';
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open');
+    [].forEach.call($('sheetBody').querySelectorAll('.stops button'), function (b) { b.onclick = function () { openPlace(b.dataset.k, true); }; });
+  }
+  function closeSheet() { $('sheet').classList.remove('open'); if (state.sel) { state.sel = null; refreshLabels(); } }
+  $('sheetClose').onclick = closeSheet;
+
+  // ── 그리기 ──
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    labels.forEach(function (L) { L.w = 0; }); dirty = true;
+  }
+  window.addEventListener('resize', resize);
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (goal) {
+      var t = Math.min(1, (now - goal.t0) / 900), k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, f = goal.from;
+      cam.tx = f.tx + (goal.tx - f.tx) * k; cam.tz = f.tz + (goal.tz - f.tz) * k; cam.dist = f.dist + (goal.dist - f.dist) * k; cam.pitch = f.pitch + (goal.pitch - f.pitch) * k;
+      clampCam(); applyCam(); dirty = true; if (t >= 1) goal = null;
+    }
+    if (M && M.pathObj && M.pathCurve) {
+      var u = Math.max(0, (now - M.pathT0) / 9000) % 1, p = M.pathCurve.getPointAt(Math.min(0.9999, u));
+      M.walker[0].position.copy(p); M.walker[1].position.copy(p); M.walker[1].scale.setScalar(1 + 0.25 * Math.sin(now / 180));
+      dirty = true;
+    }
+    if (!dirty) return;
+    dirty = false;
+    renderer.render(scene, camera);
+    placeLabels();
+  }
+
+  // ── 시작 ──
+  resize(); renderRows(); buildMap(state.map); applyCam();
+  requestAnimationFrame(frame);
+  setTimeout(function () { $('loading').hidden = true; }, 50);
+  try { if (!localStorage.getItem('biblemap.help')) $('help').hidden = false; } catch (e) { $('help').hidden = false; }
+  $('helpOk').onclick = function () { $('help').hidden = true; try { localStorage.setItem('biblemap.help', '1'); } catch (e) {} };
+  window.__biblemap = { state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
+})();
