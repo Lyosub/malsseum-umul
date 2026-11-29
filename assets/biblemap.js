@@ -389,7 +389,8 @@
   }
   function fitAll(now) {
     // 지도 네 모서리를 실제로 화면에 비춰 보고, 위 제목줄과 아래 단추 사이를 꽉 채우는 거리를 찾는다
-    var W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+    var W = window.innerWidth, H = window.innerHeight;
+    if (!W || !H) return;
     var hdr = document.querySelector('header'), bot = $('bottom');
     var top = hdr ? hdr.getBoundingClientRect().bottom + 4 : 0, low = bot ? bot.getBoundingClientRect().top + 18 : H;
     var portrait = W < H, pitch = portrait ? 1.0 : 0.92, mx = portrait ? 2 : 18;
@@ -454,7 +455,7 @@
   // 손가락·마우스
   var ptrs = {}, last = null, moved = 0, downT = 0;
   var el = renderer.domElement;
-  el.addEventListener('pointerdown', function (e) { if (player && player.playing) pausePlayer(); el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
+  el.addEventListener('pointerdown', function (e) { touched = true; if (player && player.playing) pausePlayer(); el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
   el.addEventListener('pointermove', function (e) {
     if (!ptrs[e.pointerId]) return;
     ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY;
@@ -488,7 +489,7 @@
   }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  el.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; cam.dist *= Math.exp(e.deltaY * 0.0012); clampCam(); applyCam(); dirty = true; }, { passive: false });
+  el.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; goal = null; cam.dist *= Math.exp(e.deltaY * 0.0012); clampCam(); applyCam(); dirty = true; }, { passive: false });
   function snap() {
     var ks = Object.keys(ptrs), n = ks.length;
     if (!n) return { n: 0 };
@@ -581,7 +582,7 @@
     if (!keepPath) state.path = null;
     buildMap(key); renderRows(); closeSheet();
   }
-  [].forEach.call($('mapSeg').children, function (b) { b.onclick = function () { if (state.map !== b.dataset.map) setMap(b.dataset.map); }; });
+  [].forEach.call($('mapSeg').children, function (b) { b.onclick = function () { if (state.map !== b.dataset.map) setMap(b.dataset.map); else fitAll(false); }; });
 
 
   // ── 여행 모드(길 따라가기)·이야기 흐름(성경 순서로 차례차례) ──
@@ -695,8 +696,12 @@
     var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     labels.forEach(function (L) { L.w = 0; }); dirty = true;
+    // 아직 손대지 않았으면 바뀐 화면 크기에 맞춰 다시 꽉 채운다(휴대폰은 처음 몇 순간 화면 크기가 바뀐다)
+    if (M && !touched && !state.path && !player) fitAll(true);
   }
+  var touched = false;
   window.addEventListener('resize', resize);
+  [300, 1000, 2500].forEach(function (t) { setTimeout(function () { if (M && !touched && !state.path && !player) fitAll(true); }, t); });
   function frame(now) {
     requestAnimationFrame(frame);
     if (goal) {

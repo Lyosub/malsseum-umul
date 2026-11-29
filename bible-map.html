@@ -39,6 +39,8 @@
   .seg { display: flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px; pointer-events: auto; }
   .seg button { border: 0; background: transparent; color: var(--dim); font: 600 13px var(--sans); padding: 7px 11px; border-radius: 999px; cursor: pointer; }
   .seg button.on { background: var(--ink); color: #14202c; }
+  .seg { flex: none; } .seg button { white-space: nowrap; }
+  @media (max-width: 420px) { header h1 small { display: none; } .seg button { padding: 7px 9px; } }
   #bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(14,26,38,0), rgba(14,26,38,.94) 30%); }
   .row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 12px; scrollbar-width: none; }
   .row::-webkit-scrollbar { display: none; }
@@ -127,6 +129,6 @@
 <script src="odyssey/three-bundle.min.js"></script>
 <script src="assets/bible-books.js"></script>
 <script src="assets/biblemap-data.js?v=3"></script>
-<script src="assets/biblemap.js?v=6"></script>
+<script src="assets/biblemap.js?v=7"></script>
 </body>
 </html>
