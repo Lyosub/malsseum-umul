@@ -385,12 +385,49 @@
   function clampCam() {
     var hw = 52, hd = M ? M.depth / 2 + 2 : 60;
     cam.tx = Math.max(-hw, Math.min(hw, cam.tx)); cam.tz = Math.max(-hd, Math.min(hd, cam.tz));
-    cam.dist = Math.max(6, Math.min(340, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
+    cam.dist = Math.max(6, Math.min(M && M.maxDist ? M.maxDist : 340, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
   }
   function fitAll(now) {
-    var aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
-    var need = Math.max(M.depth * 0.62, 100 * 0.62 / Math.max(0.5, aspect));
-    flyTo(0, 6, need * 1.18, 0.92, now);
+    // 지도 네 모서리를 실제로 화면에 비춰 보고, 위 제목줄과 아래 단추 사이를 꽉 채우는 거리를 찾는다
+    var W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+    var hdr = document.querySelector('header'), bot = $('bottom');
+    var top = hdr ? hdr.getBoundingClientRect().bottom + 4 : 0, low = bot ? bot.getBoundingClientRect().top + 18 : H;
+    var portrait = W < H, pitch = portrait ? 1.0 : 0.92, mx = portrait ? 2 : 18;
+    // 세로 화면에서는 가로로 다 넣으면 지도가 작아지므로, 위아래를 꽉 채우고 양옆은 밀어서 본다
+    var fillH = portrait;
+    var x0 = -50, x1 = 50, z0 = -M.depth / 2, z1 = M.depth / 2, save = Object.assign({}, cam), v = new T.Vector3();
+    var cx = 0, hz = (z1 - z0) / 2, zc = (z0 + z1) / 2;
+    function box(d, tz) {
+      cam.tx = cx; cam.tz = tz; cam.dist = d; cam.pitch = pitch; cam.yaw = 0; applyCam(); camera.updateMatrixWorld();
+      var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+      [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(function (c) {
+        v.set(c[0], 0, c[1]).project(camera);
+        var sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H;
+        b.x0 = Math.min(b.x0, sx); b.x1 = Math.max(b.x1, sx); b.y0 = Math.min(b.y0, sy); b.y1 = Math.max(b.y1, sy);
+      });
+      return b;
+    }
+    function solve(widthToo) {
+      var tz = zc, d = 150;
+      for (var it = 0; it < 5; it++) {
+        var lo = 20, hi = 340;
+        for (var k = 0; k < 22; k++) {
+          var mid = (lo + hi) / 2, b0 = box(mid, tz);
+          if ((!widthToo || b0.x1 - b0.x0 <= W - 2 * mx) && b0.y1 - b0.y0 <= low - top) hi = mid; else lo = mid;
+        }
+        d = hi;
+        var b = box(d, tz), dy = (b.y0 + b.y1) / 2 - (top + low) / 2;
+        tz += dy * (2 * hz) / Math.max(1, b.y1 - b.y0);
+      }
+      return { d: d, tz: tz };
+    }
+    var whole = solve(true), start = fillH ? solve(false) : whole;
+    // 가운데: 세계 지도는 구브로 바다 쪽(그리스~이스라엘·다메섹), 이스라엘 땅은 요단 강 줄기
+    if (fillH) cx = Math.max(-50, Math.min(50, M.key === 'world' ? ll2v(32.5, 35).x : ll2v(35.35, 32).x));
+    // 너무 멀리 빼서 지도가 콩알만 해지지 않게: 지도 전체가 들어오는 거리보다 조금 더까지만
+    M.maxDist = whole.d * 1.15;
+    Object.assign(cam, save); cam.yaw = 0; applyCam();   // 두 손가락으로 돌려 놓았어도 북쪽이 위로
+    flyTo(cx, start.tz, start.d, pitch, now);
   }
   function flyTo(x, z, dist, pitch, now) {
     goal = { tx: x, tz: z, dist: dist, pitch: pitch == null ? cam.pitch : pitch, yaw: cam.yaw, t0: performance.now(), from: Object.assign({}, cam) };
@@ -435,15 +472,18 @@
       moved += 10;
       cam.dist *= last.d / Math.max(1, now.d);
       var da = now.a - last.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-      cam.yaw -= da;
+      twist += da; if (!twistOn && Math.abs(twist) > 0.35) twistOn = true;
+      if (twistOn) cam.yaw -= da;
       cam.pitch += (now.y - last.y) * 0.004;
       var c2 = Math.cos(cam.yaw), s2 = Math.sin(cam.yaw), mx = now.x - last.x;
       cam.tx -= mx * c2 * scale; cam.tz += mx * s2 * scale;
     }
     last = now; clampCam(); applyCam(); dirty = true;
   });
+  var twist = 0, twistOn = false;
   function up(e) {
     delete ptrs[e.pointerId]; last = snap();
+    if (Object.keys(ptrs).length < 2) { twist = 0; twistOn = false; }
     if (!Object.keys(ptrs).length && moved < 8 && performance.now() - downT < 400) tapAt(e.clientX, e.clientY);
   }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
