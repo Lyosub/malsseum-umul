@@ -137,6 +137,7 @@
     M.pathObj = null; drawPath();
     makeLabels();
     applyTerritory();
+    buildMore();
     fitAll(true);
     dirty = true;
   }
@@ -245,6 +246,59 @@
     dirty = true;
   }
 
+
+  // ── 성경의 다른 지명(자동으로 찾은 개역개정 이름, 본문 없이 구절 위치만) ──
+  var BOOK_CODES = ['gen','exo','lev','num','deu','jos','jdg','rut','1sa','2sa','1ki','2ki','1ch','2ch','ezr','neh','est','job','psa','pro','ecc','sng','isa','jer','lam','ezk','dan','hos','jol','amo','oba','jnh','mic','nam','hab','zep','hag','zec','mal',
+    'mat','mrk','luk','jhn','act','rom','1co','2co','gal','eph','php','col','1th','2th','1ti','2ti','tit','phm','heb','jas','1pe','2pe','1jn','2jn','3jn','jud','rev'];
+  var mlabels = [];
+  function loadMore() {
+    var sc = document.createElement('script'); sc.src = 'assets/biblemap-places.js?v=1';
+    sc.onload = function () { D.more = (window.BIBLEMAP_MORE || []).map(function (a, i) { return { i: i, ko: a[0], lon: a[1], lat: a[2], n: a[3], refs: a[4] }; }); buildMore(); };
+    document.body.appendChild(sc);
+  }
+  function moreInMap(it, key) {
+    var inIsr = inIsraelBox(it);
+    return key === 'israel' ? inIsr : !inIsr;
+  }
+  function buildMore() {
+    if (!D.more || !M) return;
+    if (M.moreMesh) { world.remove(M.moreMesh); M.moreMesh.geometry.dispose(); M.moreMesh.material.dispose(); M.moreMesh = null; }
+    mlabels.forEach(function (L) { L.el.remove(); }); mlabels = [];
+    var list = D.more.filter(function (it) { return moreInMap(it, M.key) && inMap(it); });
+    if (!list.length) return;
+    var g = new T.CylinderGeometry(M.R * 0.16, M.R * 0.2, M.R * 0.32, 6); g.translate(0, M.R * 0.16, 0);
+    var mesh = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0xe9dcbf, roughness: 0.8, flatShading: true }), list.length), mtx = new T.Matrix4();
+    list.forEach(function (it, j) {
+      var v = ll2v(it.lon, it.lat), y = topAtXZ(v.x, v.z);
+      mtx.makeTranslation(v.x, y, v.z); mesh.setMatrixAt(j, mtx);
+      var el = document.createElement('div'); el.className = 'lab mini'; el.innerHTML = '<i></i><span></span>'; el.querySelector('span').textContent = it.ko;
+      el.addEventListener('click', function (e) { e.stopPropagation(); openMore(it, true); });
+      labelsEl.appendChild(el);
+      mlabels.push({ it: it, el: el, pos: new T.Vector3(v.x, y + M.R * 0.5, v.z), w: 0, h: 0 });
+    });
+    mlabels.sort(function (a, b) { return b.it.n - a.it.n; });
+    world.add(mesh); M.moreMesh = mesh; dirty = true;
+  }
+  function refLabel(r) {
+    var p = r.split('.'), bi = BOOK_CODES.indexOf(p[0]) + 1, B = typeof findBibleBook === 'function' ? findBibleBook(bi) : null;
+    return { text: (B ? B.name : p[0]) + ' ' + p[1] + ':' + p[2], url: B && typeof bibleReadUrl === 'function' ? bibleReadUrl(bi, p[1]) : '' };
+  }
+  function openMore(it, fly) {
+    stopPlayer(true); $('sheet').classList.remove('tour');
+    state.sel = null; refreshLabels();
+    var h = '<h2>' + esc(it.ko) + '</h2><div class="sub">성경에 ' + it.n + '절 나오는 곳</div><div class="refs">';
+    it.refs.forEach(function (r) { var R = refLabel(r); h += R.url ? '<a href="' + R.url + '" target="_blank" rel="noopener">' + esc(R.text) + '</a>' : '<span>' + esc(R.text) + '</span>'; });
+    h += '</div>' + (it.n > it.refs.length ? '<div class="note">그 밖에 ' + (it.n - it.refs.length) + '절에 더 나와요.</div>' : '') +
+      '<div class="note">누르면 대한성서공회 개역개정 화면에서 그 장을 읽어요. 이 지명의 한글 이름은 개역개정 본문에서 자동으로 찾아 확인한 것이고, 위치는 OpenBible.info 자료를 따랐어요.</div>';
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
+    if (fly) { var v = ll2v(it.lon, it.lat); flyTo(v.x, v.z + 3, Math.min(cam.dist, M.key === 'world' ? 45 : 36), 0.9); }
+  }
+  function goMore(it) {
+    var want = inIsraelBox(it) ? 'israel' : 'world';
+    if (want !== state.map) setMap(want);
+    openMore(it, true);
+  }
+
   // ── 이름표 ──
   var labels = [];
   function makeLabels() {
@@ -314,6 +368,8 @@
       if (vis) { used.push(rect); L.el.style.display = ''; L.el.style.left = x + 'px'; L.el.style.top = y + 'px'; } else L.el.style.display = 'none';
     });
     labels.forEach(function (L) { if (L.el.classList.contains('dim')) placePlace(L); });
+    var showMini = !state.era && !state.path && cam.dist < (M && M.key === 'world' ? 110 : 78);
+    mlabels.forEach(function (L) { if (showMini) placePlace(L); else L.el.style.display = 'none'; });
   }
 
   // ── 카메라 ──
@@ -572,12 +628,19 @@
       if (!q || name.indexOf(q) >= 0 || P.ev.some(function (e) { return e.label.replace(/\s+/g, '').indexOf(q) >= 0; })) out.push(pk);
     });
     out.sort(function (a, b) { var A = D.places[a].ko, B = D.places[b].ko, qa = A.replace(/\s+/g, '').indexOf(q) === 0, qb = B.replace(/\s+/g, '').indexOf(q) === 0; return (qb - qa) || A.localeCompare(B, 'ko'); });
-    list.innerHTML = out.length ? '' : '<div class="note">찾는 곳이 아직 지도에 없어요.</div>';
+    var more = [];
+    if (q && D.more) D.more.forEach(function (it) { if (it.ko.replace(/\s+/g, '').indexOf(q) >= 0) more.push(it); });
+    more.sort(function (a, b) { return (b.ko.replace(/\s+/g, '').indexOf(q) === 0) - (a.ko.replace(/\s+/g, '').indexOf(q) === 0) || b.n - a.n; });
+    list.innerHTML = (out.length || more.length) ? '' : '<div class="note">찾는 곳이 아직 지도에 없어요.</div>';
     out.slice(0, 40).forEach(function (pk) {
       var P = D.places[pk], eras = [];
       P.ev.forEach(function (e) { if (eras.indexOf(ERA[e.era].name) < 0) eras.push(ERA[e.era].name); });
       var b = document.createElement('button'); b.innerHTML = esc(P.ko) + '<small>' + esc(eras.join(' · ')) + ' · ' + esc(P.ev[0].label) + '</small>';
       b.onclick = function () { $('find').hidden = true; goPlace(pk); }; list.appendChild(b);
+    });
+    more.slice(0, 30).forEach(function (it) {
+      var b = document.createElement('button'); b.innerHTML = esc(it.ko) + '<small>성경에 ' + it.n + '절 · ' + esc(refLabel(it.refs[0]).text) + ' 등</small>';
+      b.onclick = function () { $('find').hidden = true; goMore(it); }; list.appendChild(b);
     });
   }
   $('findBtn').onclick = function () { $('find').hidden = false; $('findIn').value = ''; renderFind(); setTimeout(function () { $('findIn').focus(); }, 50); };
@@ -618,8 +681,8 @@
   // ── 시작 ──
   resize(); renderRows(); buildMap(state.map); applyCam();
   requestAnimationFrame(frame);
-  setTimeout(function () { $('loading').hidden = true; }, 50);
+  setTimeout(function () { $('loading').hidden = true; loadMore(); }, 50);
   try { if (!localStorage.getItem('biblemap.help')) $('help').hidden = false; } catch (e) { $('help').hidden = false; }
   $('helpOk').onclick = function () { $('help').hidden = true; try { localStorage.setItem('biblemap.help', '1'); } catch (e) {} };
-  window.__biblemap = { startFlow: startFlow, startPathTour: function (id) { startPathTour(D.paths.filter(function (p) { return p.id === id; })[0]); }, goPlace: goPlace, openEra: openEra, state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
+  window.__biblemap = { goMore: goMore, startFlow: startFlow, startPathTour: function (id) { startPathTour(D.paths.filter(function (p) { return p.id === id; })[0]); }, goPlace: goPlace, openEra: openEra, state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
 })();
