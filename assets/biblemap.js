@@ -455,7 +455,11 @@
   // 손가락·마우스
   var ptrs = {}, last = null, moved = 0, downT = 0;
   var el = renderer.domElement;
-  el.addEventListener('pointerdown', function (e) { touched = true; if (player && player.playing) pausePlayer(); el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
+  el.addEventListener('pointerdown', function (e) {
+    touched = true;
+    // 새로 손을 대면(첫 손가락) 예전 손가락 기록을 비운다 — 떼는 신호를 놓친 손가락이 남아 한 손가락 끌기가 확대·축소로 바뀌던 문제(삼성 인터넷)
+    if (e.isPrimary || e.pointerType === 'mouse') ptrs = {};
+    if (player && player.playing) pausePlayer(); try { el.setPointerCapture(e.pointerId); } catch (er) {} ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
   el.addEventListener('pointermove', function (e) {
     if (!ptrs[e.pointerId]) return;
     ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY;
@@ -471,7 +475,8 @@
       }
     } else if (now.n >= 2) {
       moved += 10;
-      cam.dist *= last.d / Math.max(1, now.d);
+      // 손가락 사이가 너무 가까우면 작은 떨림에도 크게 변하므로 무시하고, 한 번에 바뀌는 양도 묶는다
+      if (now.d > 24 && last.d > 24) cam.dist *= Math.max(0.8, Math.min(1.25, last.d / now.d));
       var da = now.a - last.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
       twist += da; if (!twistOn && Math.abs(twist) > 0.35) twistOn = true;
       if (twistOn) cam.yaw -= da;
@@ -487,7 +492,7 @@
     if (Object.keys(ptrs).length < 2) { twist = 0; twistOn = false; }
     if (!Object.keys(ptrs).length && moved < 8 && performance.now() - downT < 400) tapAt(e.clientX, e.clientY);
   }
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', function (e) { if (ptrs[e.pointerId]) up(e); });
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   el.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; goal = null; cam.dist *= Math.exp(e.deltaY * 0.0012); clampCam(); applyCam(); dirty = true; }, { passive: false });
   function snap() {
