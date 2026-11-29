@@ -180,7 +180,10 @@
     g.add(walker);
     var glow = new T.Mesh(new T.SphereGeometry(M.R * 0.8, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(P.color), transparent: true, opacity: 0.35 }));
     g.add(glow);
-    M.pathObj = g; M.pathCurve = curve; M.walker = [walker, glow]; M.pathT0 = performance.now();
+    var div = 400, lens = curve.getLengths(div), total = lens[div];
+    M.pathStopU = stops.map(function (k, i) { var t = (i * 2) / (pts.length - 1); return lens[Math.round(t * div)] / total; });
+    M.pathStops = stops;
+    M.pathObj = g; M.pathCurve = curve; M.walker = [walker, glow]; M.pathT0 = performance.now(); M.walkTo = null;
     world.add(g);
   }
   function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + m.cols * M.W / m.kx && P.lat <= m.lat0 + m.rows * M.H; }
@@ -289,7 +292,7 @@
   // 손가락·마우스
   var ptrs = {}, last = null, moved = 0, downT = 0;
   var el = renderer.domElement;
-  el.addEventListener('pointerdown', function (e) { el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
+  el.addEventListener('pointerdown', function (e) { if (player && player.playing) pausePlayer(); el.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button }; last = snap(); moved = 0; downT = performance.now(); goal = null; });
   el.addEventListener('pointermove', function (e) {
     if (!ptrs[e.pointerId]) return;
     ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY;
@@ -348,6 +351,7 @@
   }
   function renderRows() {
     var er = $('eraRow'); er.innerHTML = '';
+    var fl = chip('▶ 이야기 흐름', false); fl.classList.add('play'); fl.onclick = function () { startFlow(state.era); }; er.appendChild(fl);
     var all = chip('모든 시대', state.era === 0); all.onclick = function () { setEra(0); }; er.appendChild(all);
     D.eras.forEach(function (e) { var b = chip(e.name, state.era === e.id); b.title = e.desc; b.onclick = function () { setEra(e.id); }; er.appendChild(b); });
     var pr = $('pathRow'); pr.innerHTML = '';
@@ -380,9 +384,11 @@
       h += '<button data-k="' + it[0] + '"><b>' + esc(D.places[it[0]].ko) + '</b>' + esc(it[1].label) + '<small>' + esc(D.verses[it[1].v].ref) + '</small></button>';
     });
     h += '</div><div class="note">누르면 그곳으로 가서 말씀을 보여 줘요.</div>';
+    h = h.replace('<div class="evlist">', '<button class="playbtn" id="eraPlay">▶ 이 지도에서 차례로 보기</button><div class="evlist">');
     state.sel = null; refreshLabels();
     $('sheetBody').innerHTML = h; $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
     [].forEach.call($('sheetBody').querySelectorAll('.evlist button'), function (b) { b.onclick = function () { goPlace(b.dataset.k); }; });
+    $('eraPlay').onclick = function () { startFlow(id); };
   }
   function setPath(id) {
     state.path = id; renderRows();
@@ -405,9 +411,63 @@
   }
   [].forEach.call($('mapSeg').children, function (b) { b.onclick = function () { if (state.map !== b.dataset.map) setMap(b.dataset.map); }; });
 
+
+  // ── 여행 모드(길 따라가기)·이야기 흐름(성경 순서로 차례차례) ──
+  var player = null;
+  function evFor(pk, era) { var ev = D.places[pk].ev; return ev.filter(function (e) { return e.era === era; })[0] || ev[0]; }
+  function startPathTour(P) {
+    if (state.path !== P.id) setPath(P.id);
+    var steps = M.pathStops.map(function (pk, i) { return { pk: pk, ev: evFor(pk, P.era), n: i + 1 }; });
+    startPlayer({ kind: 'path', title: P.name, steps: steps });
+  }
+  function startFlow(era) {
+    var items = [];
+    M.m.places.forEach(function (pk) { D.places[pk].ev.forEach(function (e) { if (!era || e.era === era) items.push({ pk: pk, ev: e }); }); });
+    items.sort(function (a, b) { return a.ev.o - b.ev.o; });
+    if (!items.length) return;
+    if (state.path) { state.path = null; drawPath(); makeLabels(); renderRows(); }
+    startPlayer({ kind: 'flow', title: era ? ERA[era].name + ' 이야기' : '성경 이야기 흐름', steps: items, era: era });
+  }
+  function startPlayer(o) { stopPlayer(true); player = o; player.i = 0; player.playing = true; showStep(); }
+  function stopPlayer(quiet) {
+    if (!player) return;
+    clearTimeout(player.timer); player = null;
+    if (M) M.walkTo = null;
+    if (!quiet) closeSheet();
+  }
+  function pausePlayer() { if (!player) return; player.playing = false; clearTimeout(player.timer); var b = $('tPlay'); if (b) b.textContent = '▶'; }
+  function stepTo(i) { if (!player) return; player.i = Math.max(0, Math.min(player.steps.length - 1, i)); showStep(); }
+  function showStep() {
+    var st = player.steps[player.i], P = D.places[st.pk], n = player.steps.length, E = ERA[st.ev.era], V = D.verses[st.ev.v];
+    if (player.kind === 'flow' && state.era !== (player.era || 0)) { state.era = player.era || 0; renderRows(); }
+    state.sel = st.pk; refreshLabels();
+    var v = ll2v(P.lon, P.lat);
+    flyTo(v.x, v.z + 3, M.key === 'world' ? 44 : 33, 0.85);
+    if (player.kind === 'path' && M.pathStopU) {
+      var cur = M.walkTo ? M.walkTo.b : 0;
+      M.walkTo = { a: cur, b: M.pathStopU[player.i], t0: performance.now() };
+    }
+    var h = '<div class="tourbar"><button id="tPrev" aria-label="이전">◀</button><button id="tPlay" aria-label="재생·멈춤">' + (player.playing ? '❚❚' : '▶') + '</button><button id="tNext" aria-label="다음">▶▶</button>' +
+      '<div class="prog"><i style="width:' + ((player.i + 1) / n * 100) + '%"></i></div><span>' + (player.i + 1) + ' / ' + n + '</span></div>' +
+      '<div class="sub">' + esc(player.title) + '</div><h2>' + (st.n ? st.n + '. ' : '') + esc(P.ko) + '</h2>' +
+      '<div class="ev" style="border-top:0;padding-top:4px"><span class="era">' + esc(E.name) + '</span><div class="lbl">' + esc(st.ev.label) + '</div>' +
+      '<blockquote>' + esc(V.text) + '<cite>' + esc(V.ref) + '</cite></blockquote></div>' +
+      (P.unsure ? '<div class="note">정확한 자리는 여러 견해가 있어요.</div>' : '');
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open', 'tour'); $('sheet').scrollTop = 0;
+    $('tPrev').onclick = function () { pausePlayer(); stepTo(player.i - 1); };
+    $('tNext').onclick = function () { stepTo(player.i + 1); };
+    $('tPlay').onclick = function () { if (player.playing) pausePlayer(); else { player.playing = true; if (player.i >= n - 1) player.i = -1; stepTo(player.i + 1); } };
+    clearTimeout(player.timer);
+    if (player.playing) {
+      var dwell = Math.min(12000, 3800 + V.text.length * 55);
+      player.timer = setTimeout(function () { if (!player) return; if (player.i < n - 1) stepTo(player.i + 1); else pausePlayer(); }, dwell);
+    }
+  }
+
   // ── 설명 창 ──
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function openPlace(pk, fly) {
+    stopPlayer(true); $('sheet').classList.remove('tour');
     state.sel = pk; refreshLabels();
     var P = D.places[pk], evs = P.ev.slice();
     if (state.era) evs.sort(function (a, b) { return (b.era === state.era) - (a.era === state.era); });
@@ -424,8 +484,9 @@
   function openPath(P) {
     var h = '<h2>' + esc(P.name) + '</h2><div class="sub">' + esc(P.desc) + '</div><div class="stops">';
     P.stops.forEach(function (k, i) { h += '<button data-k="' + k + '">' + (i + 1) + '. ' + esc(D.places[k].ko) + '</button>'; });
-    h += '</div><div class="note">번호를 누르면 그곳에서 있었던 일과 말씀이 나와요.</div>';
-    $('sheetBody').innerHTML = h; $('sheet').classList.add('open');
+    h += '</div><button class="playbtn" id="pathPlay">▶ 따라가기</button><div class="note">번호를 누르면 그곳에서 있었던 일과 말씀이 나와요.</div>';
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open'); $('sheet').classList.remove('tour');
+    $('pathPlay').onclick = function () { startPathTour(P); };
     [].forEach.call($('sheetBody').querySelectorAll('.stops button'), function (b) { b.onclick = function () { openPlace(b.dataset.k, true); }; });
   }
   function renderFind() {
@@ -447,7 +508,7 @@
   $('findClose').onclick = function () { $('find').hidden = true; };
   $('findIn').addEventListener('input', renderFind);
   $('findIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = $('findList').querySelector('button'); if (f) f.click(); } });
-  function closeSheet() { $('sheet').classList.remove('open'); if (state.sel) { state.sel = null; refreshLabels(); } }
+  function closeSheet() { stopPlayer(true); $('sheet').classList.remove('open', 'tour'); if (state.sel) { state.sel = null; refreshLabels(); } }
   $('sheetClose').onclick = closeSheet;
 
   // ── 그리기 ──
@@ -465,7 +526,10 @@
       clampCam(); applyCam(); dirty = true; if (t >= 1) goal = null;
     }
     if (M && M.pathObj && M.pathCurve) {
-      var u = Math.max(0, (now - M.pathT0) / 9000) % 1, p = M.pathCurve.getPointAt(Math.min(0.9999, u));
+      var u;
+      if (M.walkTo) { var wt = Math.min(1, (now - M.walkTo.t0) / 1600); u = M.walkTo.a + (M.walkTo.b - M.walkTo.a) * (wt < 0.5 ? 2 * wt * wt : 1 - Math.pow(-2 * wt + 2, 2) / 2); }
+      else u = Math.max(0, (now - M.pathT0) / 9000) % 1;
+      var p = M.pathCurve.getPointAt(Math.min(0.9999, Math.max(0, u)));
       M.walker[0].position.copy(p); M.walker[1].position.copy(p); M.walker[1].scale.setScalar(1 + 0.25 * Math.sin(now / 180));
       dirty = true;
     }
@@ -481,5 +545,5 @@
   setTimeout(function () { $('loading').hidden = true; }, 50);
   try { if (!localStorage.getItem('biblemap.help')) $('help').hidden = false; } catch (e) { $('help').hidden = false; }
   $('helpOk').onclick = function () { $('help').hidden = true; try { localStorage.setItem('biblemap.help', '1'); } catch (e) {} };
-  window.__biblemap = { goPlace: goPlace, openEra: openEra, state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
+  window.__biblemap = { startFlow: startFlow, startPathTour: function (id) { startPathTour(D.paths.filter(function (p) { return p.id === id; })[0]); }, goPlace: goPlace, openEra: openEra, state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
 })();
