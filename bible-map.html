@@ -35,7 +35,8 @@
     background: linear-gradient(rgba(14,26,38,.9), rgba(14,26,38,0)); pointer-events: none; }
   header h1 { margin: 0; font: 700 20px/1.1 var(--serif); letter-spacing: .02em; pointer-events: auto; }
   header h1 small { display: block; font: 500 11px/1.3 var(--sans); color: var(--dim); letter-spacing: 0; margin-top: 3px; }
-  .seg { margin-left: auto; display: flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px; pointer-events: auto; }
+  .iconbtn { margin-left: auto; pointer-events: auto; border: 0; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.1); color: var(--ink); font: 700 22px/1 var(--sans); cursor: pointer; }
+  .seg { display: flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px; pointer-events: auto; }
   .seg button { border: 0; background: transparent; color: var(--dim); font: 600 13px var(--sans); padding: 7px 11px; border-radius: 999px; cursor: pointer; }
   .seg button.on { background: var(--ink); color: #14202c; }
   #bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(14,26,38,0), rgba(14,26,38,.94) 30%); }
@@ -69,6 +70,14 @@
   #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px;
     font-size: 14px; line-height: 1.6; max-width: 300px; text-align: center; z-index: 6; }
   #help button { margin-top: 10px; border: 0; background: var(--gold); color: #1d1a12; font: 700 14px var(--sans); padding: 9px 18px; border-radius: 999px; cursor: pointer; }
+  #find { position: fixed; inset: 0; z-index: 8; background: rgba(10,18,26,.78); backdrop-filter: blur(6px); padding: max(12px, env(safe-area-inset-top)) 12px 12px; display: flex; flex-direction: column; }
+  .findbox { display: flex; gap: 8px; }
+  .findbox input { flex: 1; font: 500 17px var(--sans); padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: #162534; color: var(--ink); outline: none; }
+  .findbox button { border: 0; background: rgba(255,255,255,.12); color: var(--ink); width: 44px; border-radius: 12px; font-size: 18px; cursor: pointer; }
+  #findList { overflow-y: auto; margin-top: 10px; }
+  #findList button, .evlist button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); padding: 11px 4px; cursor: pointer; font: 600 15px var(--sans); }
+  #findList small, .evlist small { display: block; font: 500 12px var(--sans); color: var(--dim); margin-top: 3px; }
+  .evlist b { color: var(--gold); font-weight: 700; margin-right: 6px; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font: 600 15px var(--sans); color: var(--dim); background: var(--bg); z-index: 9; }
 </style>
 </head>
@@ -78,6 +87,7 @@
 <div id="labels"></div>
 <header>
   <h1>성경의 땅<small>성경에 나오는 곳을 찾아가 봐요</small></h1>
+  <button id="findBtn" class="iconbtn" aria-label="장소 찾기">⌕</button>
   <div class="seg" id="mapSeg">
     <button data-map="world">성경 세계</button>
     <button data-map="israel" class="on">이스라엘 땅</button>
@@ -91,13 +101,14 @@
   <div id="credit">지명 위치 <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a>(CC BY 4.0) · 지형 Mapzen Terrain Tiles · 해안선 Natural Earth</div>
 </div>
 <div id="sheet"><div class="grab"></div><button class="close" id="sheetClose" aria-label="닫기">✕</button><div id="sheetBody"></div></div>
+<div id="find" hidden><div class="findbox"><input id="findIn" type="search" placeholder="장소 이름 (예: 베들레헴)" autocomplete="off"><button id="findClose" aria-label="닫기">✕</button></div><div id="findList"></div></div>
 <div id="help" hidden>
   <b>이렇게 둘러봐요</b><br>
   한 손가락으로 끌면 지도가 움직이고<br>두 손가락으로 벌리면 커져요.<br>두 손가락을 위아래로 밀면 기울어져요.<br>이름표를 누르면 그곳에서 있었던 일과 말씀이 나와요.
   <br><button id="helpOk">좋아요</button>
 </div>
 <script src="odyssey/three-bundle.min.js"></script>
-<script src="assets/biblemap-data.js?v=1"></script>
-<script src="assets/biblemap.js?v=1"></script>
+<script src="assets/biblemap-data.js?v=2"></script>
+<script src="assets/biblemap.js?v=2"></script>
 </body>
 </html>

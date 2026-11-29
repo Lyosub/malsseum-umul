@@ -54,6 +54,9 @@ for line in open(os.path.join(RAW, 'ancient.jsonl'), encoding='utf8'):
     r = json.loads(line)
     try: ANC[r['friendly_id']] = tuple(map(float, r['identifications'][0]['resolutions'][0]['lonlat'].split(',')))
     except Exception: pass
+sys.path.insert(0, r'E:/서브 브레인/NEW BRAIN/scripts/sermon')
+from bible import BOOKS
+BOOK_ORDER = list(BOOKS.keys())
 VERSES = json.load(open(os.path.join(HERE, 'verses.json'), encoding='utf8'))
 
 def build(key, M):
@@ -150,7 +153,7 @@ def build(key, M):
     for k, (oid, ko, major, unsure, evs) in PLACES.items():
         lo, la = ANC[oid]
         if not (lon0 <= lo <= lon1 and lat0 <= la <= lat1): continue
-        if key == 'world' and not major: continue
+        if key == 'world' and not major and (34.15 <= lo <= 36.75 and 29.95 <= la <= 33.55): continue   # 이스라엘 땅 안의 작은 곳만 넓은 지도에서 뺌
         places.append(k)
     return dict(name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows,
                 el=[int(round(x)) for x in el], b=biome.tolist(), river=river.tolist(), lines=lines, places=places)
@@ -159,7 +162,7 @@ data = {'maps': {}, 'eras': [{'id': a, 'name': b, 'desc': c} for a, b, c in ERAS
 for k, (oid, ko, major, unsure, evs) in PLACES.items():
     lo, la = ANC[oid]
     data['places'][k] = {'ko': ko, 'lon': lo, 'lat': la, 'unsure': unsure,
-                         'ev': [{'era': e, 'label': l, 'v': f'{b}.{c}.{v}'} for e, l, b, c, v, kw in evs]}
+                         'ev': [{'era': e, 'label': l, 'v': f'{b}.{c}.{v}', 'o': BOOK_ORDER.index(b) * 1000000 + c * 1000 + v} for e, l, b, c, v, kw in evs]}
 for pid, name, era, desc, color, stops in PATHS:
     data['paths'].append({'id': pid, 'name': name, 'era': era, 'desc': desc, 'color': color, 'stops': stops})
 for k, M in MAPS.items():

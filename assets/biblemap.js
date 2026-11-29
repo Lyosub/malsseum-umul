@@ -174,7 +174,7 @@
     }
     var curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
     var g = new T.Group();
-    var tube = new T.Mesh(new T.TubeGeometry(curve, Math.max(60, pts.length * 24), M.R * 0.13, 6, false), new T.MeshBasicMaterial({ color: new T.Color(P.color) }));
+    var tube = new T.Mesh(new T.TubeGeometry(curve, Math.max(60, pts.length * 24), M.R * (M.key === 'world' ? 0.22 : 0.13), 6, false), new T.MeshBasicMaterial({ color: new T.Color(P.color) }));
     g.add(tube);
     var walker = new T.Mesh(new T.SphereGeometry(M.R * 0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xffffff }));
     g.add(walker);
@@ -257,7 +257,7 @@
   function clampCam() {
     var hw = 52, hd = M ? M.depth / 2 + 2 : 60;
     cam.tx = Math.max(-hw, Math.min(hw, cam.tx)); cam.tz = Math.max(-hd, Math.min(hd, cam.tz));
-    cam.dist = Math.max(6, Math.min(220, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
+    cam.dist = Math.max(6, Math.min(340, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
   }
   function fitAll(now) {
     var aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
@@ -277,9 +277,13 @@
     var xs = [], zs = [];
     P.stops.forEach(function (k) { var v = ll2v(D.places[k].lon, D.places[k].lat); xs.push(v.x); zs.push(v.z); });
     var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cz = (Math.min.apply(0, zs) + Math.max.apply(0, zs)) / 2;
-    var span = Math.max(Math.max.apply(0, xs) - Math.min.apply(0, xs), (Math.max.apply(0, zs) - Math.min.apply(0, zs)) * 1.3, 12);
+    var sx = Math.max.apply(0, xs) - Math.min.apply(0, xs) + 8, sz = Math.max.apply(0, zs) - Math.min.apply(0, zs) + 8;
     var aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
-    flyTo(cx, cz + span * 0.12, span * (aspect < 1 ? 2.3 : 1.5) + 8, 0.95);
+    var vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+    var pitch = aspect < 1 ? 1.2 : 0.95;
+    // 가로로 다 들어오는 거리와 세로로 다 들어오는 거리 중 큰 쪽(아래 설명 창 높이만큼 조금 더)
+    var d = Math.max((sx / 2) / Math.tan(hf / 2), (sz * Math.sin(pitch) / 2) / Math.tan(vf / 2) * 1.5) * 1.12;
+    flyTo(cx, cz + sz * 0.18, d, pitch);
   }
 
   // 손가락·마우스
@@ -353,7 +357,32 @@
   }
   function setEra(id) {
     state.era = id; renderRows(); refreshLabels();
-    if (state.sel) openPlace(state.sel, false);
+    if (id) openEra(id); else if (state.sel) openPlace(state.sel, false); else closeSheet();
+  }
+  // 이스라엘 땅 안이면 지금 지도(넓은 지도에 있으면 그대로), 밖이면 성경 세계
+  function inIsraelBox(P) { return P.lon >= 34.15 && P.lon <= 36.75 && P.lat >= 29.95 && P.lat <= 33.55; }
+  function mapFor(pk) {
+    if (!inIsraelBox(D.places[pk])) return 'world';
+    return state.map === 'world' && D.maps.world.places.indexOf(pk) >= 0 ? 'world' : 'israel';
+  }
+  function goPlace(pk) {
+    var want = mapFor(pk);
+    if (want !== state.map) setMap(want);
+    openPlace(pk, true);
+  }
+  // 시대 이야기: 그 시대에 있었던 일을 성경 순서대로
+  function openEra(id) {
+    var E = ERA[id], items = [];
+    Object.keys(D.places).forEach(function (pk) { D.places[pk].ev.forEach(function (e) { if (e.era === id) items.push([pk, e]); }); });
+    items.sort(function (a, b) { return a[1].o - b[1].o; });
+    var h = '<h2>' + esc(E.name) + '</h2><div class="sub">' + esc(E.desc) + ' · 있었던 일 ' + items.length + '가지(성경 순서)</div><div class="evlist">';
+    items.forEach(function (it) {
+      h += '<button data-k="' + it[0] + '"><b>' + esc(D.places[it[0]].ko) + '</b>' + esc(it[1].label) + '<small>' + esc(D.verses[it[1].v].ref) + '</small></button>';
+    });
+    h += '</div><div class="note">누르면 그곳으로 가서 말씀을 보여 줘요.</div>';
+    state.sel = null; refreshLabels();
+    $('sheetBody').innerHTML = h; $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
+    [].forEach.call($('sheetBody').querySelectorAll('.evlist button'), function (b) { b.onclick = function () { goPlace(b.dataset.k); }; });
   }
   function setPath(id) {
     state.path = id; renderRows();
@@ -399,6 +428,25 @@
     $('sheetBody').innerHTML = h; $('sheet').classList.add('open');
     [].forEach.call($('sheetBody').querySelectorAll('.stops button'), function (b) { b.onclick = function () { openPlace(b.dataset.k, true); }; });
   }
+  function renderFind() {
+    var q = $('findIn').value.replace(/\s+/g, ''), list = $('findList'), out = [];
+    Object.keys(D.places).forEach(function (pk) {
+      var P = D.places[pk], name = P.ko.replace(/\s+/g, '');
+      if (!q || name.indexOf(q) >= 0 || P.ev.some(function (e) { return e.label.replace(/\s+/g, '').indexOf(q) >= 0; })) out.push(pk);
+    });
+    out.sort(function (a, b) { var A = D.places[a].ko, B = D.places[b].ko, qa = A.replace(/\s+/g, '').indexOf(q) === 0, qb = B.replace(/\s+/g, '').indexOf(q) === 0; return (qb - qa) || A.localeCompare(B, 'ko'); });
+    list.innerHTML = out.length ? '' : '<div class="note">찾는 곳이 아직 지도에 없어요.</div>';
+    out.slice(0, 40).forEach(function (pk) {
+      var P = D.places[pk], eras = [];
+      P.ev.forEach(function (e) { if (eras.indexOf(ERA[e.era].name) < 0) eras.push(ERA[e.era].name); });
+      var b = document.createElement('button'); b.innerHTML = esc(P.ko) + '<small>' + esc(eras.join(' · ')) + ' · ' + esc(P.ev[0].label) + '</small>';
+      b.onclick = function () { $('find').hidden = true; goPlace(pk); }; list.appendChild(b);
+    });
+  }
+  $('findBtn').onclick = function () { $('find').hidden = false; $('findIn').value = ''; renderFind(); setTimeout(function () { $('findIn').focus(); }, 50); };
+  $('findClose').onclick = function () { $('find').hidden = true; };
+  $('findIn').addEventListener('input', renderFind);
+  $('findIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = $('findList').querySelector('button'); if (f) f.click(); } });
   function closeSheet() { $('sheet').classList.remove('open'); if (state.sel) { state.sel = null; refreshLabels(); } }
   $('sheetClose').onclick = closeSheet;
 
@@ -433,5 +481,5 @@
   setTimeout(function () { $('loading').hidden = true; }, 50);
   try { if (!localStorage.getItem('biblemap.help')) $('help').hidden = false; } catch (e) { $('help').hidden = false; }
   $('helpOk').onclick = function () { $('help').hidden = true; try { localStorage.setItem('biblemap.help', '1'); } catch (e) {} };
-  window.__biblemap = { state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
+  window.__biblemap = { goPlace: goPlace, openEra: openEra, state: state, setMap: setMap, setEra: setEra, setPath: setPath, openPlace: openPlace, cam: cam, apply: function () { clampCam(); applyCam(); dirty = true; } };
 })();
