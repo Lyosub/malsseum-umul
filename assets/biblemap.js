@@ -21,7 +21,7 @@
   var world = new T.Group(); scene.add(world);
 
   var ERA = {}; D.eras.forEach(function (e) { ERA[e.id] = e; });
-  var state = { map: 'israel', era: 0, path: null, sel: null };
+  var state = { map: 'israel', era: 0, path: null, sel: null, terr: true };
   var M = null;          // 지금 지도의 계산 값
   var dirty = true, animating = 0;
 
@@ -73,6 +73,7 @@
     }
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
     world.add(mesh);
+    M.mesh = mesh; M.baseCol = new Float32Array(mesh.instanceColor.array);
     // 숲(뾰족한 나무)
     if (trees.length) {
       var cnt = 0; trees.forEach(function (t) { cnt += t[3]; });
@@ -135,6 +136,7 @@
     // 길
     M.pathObj = null; drawPath();
     makeLabels();
+    applyTerritory();
     fitAll(true);
     dirty = true;
   }
@@ -188,6 +190,61 @@
   }
   function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + m.cols * M.W / m.kx && P.lat <= m.lat0 + m.rows * M.H; }
 
+
+  // ── 시대별 땅 나눔(대략적인 경계) ──
+  var rlabels = [];
+  function hexXZ(i) { var m = M.m, r = Math.floor(i / m.cols), c = i % m.cols; return [(c * M.W + (r % 2 ? M.W / 2 : 0)) * M.U - 50, M.depth / 2 - r * M.H * M.U]; }
+  function nbIdx(i) {
+    var m = M.m, r = Math.floor(i / m.cols), c = i % m.cols, od = r % 2, out = [];
+    [[-1, 0], [1, 0], [od ? 0 : -1, -1], [od ? 1 : 0, -1], [od ? 0 : -1, 1], [od ? 1 : 0, 1]].forEach(function (d) {
+      var rr = r + d[1], cc = c + d[0]; if (rr >= 0 && rr < m.rows && cc >= 0 && cc < m.cols) out.push(rr * m.cols + cc);
+    });
+    return out;
+  }
+  function curRegions() { return state.terr !== false && state.era && M.m.regions ? M.m.regions[String(state.era)] : null; }
+  function applyTerritory() {
+    if (!M || !M.mesh) return;
+    var R = curRegions(), arr = M.mesh.instanceColor.array, base = M.baseCol, N = M.m.cols * M.m.rows, col = new T.Color(), rc = new T.Color(), gray = new T.Color('#7d7a72');
+    var cache = {};
+    for (var i = 0; i < N; i++) {
+      col.setRGB(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
+      if (R && M.m.b[i] >= 2) {
+        var ch = R.cells.charCodeAt(i);
+        if (ch !== 46) { var k = ch - 97; if (!cache[k]) cache[k] = new T.Color(R.colors[k]); col.lerp(cache[k], 0.42); }
+        else col.lerp(gray, 0.38);
+      }
+      arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b;
+    }
+    M.mesh.instanceColor.needsUpdate = true;
+    if (M.border) { world.remove(M.border); M.border.geometry.dispose(); M.border.material.dispose(); M.border = null; }
+    rlabels.forEach(function (L) { L.el.remove(); }); rlabels = [];
+    if (R) {
+      var pos = [], ap = M.R * Math.sqrt(3) / 2;
+      for (i = 0; i < N; i++) {
+        if (M.m.b[i] < 2 || R.cells.charCodeAt(i) === 46) continue;
+        var a = hexXZ(i);
+        nbIdx(i).forEach(function (j) {
+          if (j < i && M.m.b[j] >= 2 && R.cells.charCodeAt(j) !== 46) return;   // 둘 다 칠해진 칸이면 한 번만
+          if (R.cells.charCodeAt(j) === R.cells.charCodeAt(i)) return;
+          var b = hexXZ(j), dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+          var mx = a[0] + ux * ap, mz = a[1] + uz * ap, px = -uz * M.R / 2, pz = ux * M.R / 2;
+          var y = Math.max(M.top[i], M.top[j] || 0) + M.R * 0.05;
+          pos.push(mx + px, y, mz + pz, mx - px, y, mz - pz);
+        });
+      }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      M.border = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: 0.75 }));
+      world.add(M.border);
+      R.names.forEach(function (name, k) {
+        var c = R.centers[k]; if (!c) return;
+        var el = document.createElement('div'); el.className = 'rlab'; el.textContent = name; labelsEl.appendChild(el);
+        var v = ll2v(c[0], c[1]); v.y = topAtXZ(v.x, v.z) + M.R;
+        rlabels.push({ el: el, pos: v, w: 0, h: 0 });
+      });
+    }
+    dirty = true;
+  }
+
   // ── 이름표 ──
   var labels = [];
   function makeLabels() {
@@ -235,7 +292,7 @@
     var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, used = [];
     var bottomH = $('sheet').classList.contains('open') ? h - $('sheet').getBoundingClientRect().top : $('bottom').offsetHeight;
     var headH = document.querySelector('header').getBoundingClientRect().bottom - 8;
-    labels.forEach(function (L) {
+    function placePlace(L) {
       v3.copy(L.pos).project(camera);
       var x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
       if (!L.w) { L.w = L.el.offsetWidth || 60; L.h = L.el.offsetHeight || 24; }
@@ -244,7 +301,19 @@
       if (vis) for (var i = 0; i < used.length; i++) { var u = used[i]; if (rect[0] < u[2] && rect[2] > u[0] && rect[1] < u[3] && rect[3] > u[1]) { vis = false; break; } }
       if (vis) { used.push(rect); L.el.style.display = ''; L.el.style.left = x + 'px'; L.el.style.top = y + 'px'; }
       else L.el.style.display = 'none';
+    }
+    // 자리 잡는 순서: 지금 시대 장소 → 땅 이름 → 흐린 장소
+    labels.forEach(function (L) { if (!L.el.classList.contains('dim')) placePlace(L); });
+    rlabels.forEach(function (L) {
+      v3.copy(L.pos).project(camera);
+      var x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
+      if (!L.w) { L.w = L.el.offsetWidth || 60; L.h = L.el.offsetHeight || 20; }
+      var rect = [x - L.w / 2, y - L.h / 2, x + L.w / 2, y + L.h / 2];
+      var vis = v3.z < 1 && rect[0] > 2 && rect[2] < w - 2 && rect[1] > headH && rect[3] < h - bottomH;
+      if (vis) for (var i = 0; i < used.length; i++) { var u = used[i]; if (rect[0] < u[2] && rect[2] > u[0] && rect[1] < u[3] && rect[3] > u[1]) { vis = false; break; } }
+      if (vis) { used.push(rect); L.el.style.display = ''; L.el.style.left = x + 'px'; L.el.style.top = y + 'px'; } else L.el.style.display = 'none';
     });
+    labels.forEach(function (L) { if (L.el.classList.contains('dim')) placePlace(L); });
   }
 
   // ── 카메라 ──
@@ -360,7 +429,7 @@
     [er, pr].forEach(function (row) { var on = row.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   }
   function setEra(id) {
-    state.era = id; renderRows(); refreshLabels();
+    state.era = id; renderRows(); refreshLabels(); applyTerritory();
     if (id) openEra(id); else if (state.sel) openPlace(state.sel, false); else closeSheet();
   }
   // 이스라엘 땅 안이면 지금 지도(넓은 지도에 있으면 그대로), 밖이면 성경 세계
@@ -379,7 +448,14 @@
     var E = ERA[id], items = [];
     Object.keys(D.places).forEach(function (pk) { D.places[pk].ev.forEach(function (e) { if (e.era === id) items.push([pk, e]); }); });
     items.sort(function (a, b) { return a[1].o - b[1].o; });
-    var h = '<h2>' + esc(E.name) + '</h2><div class="sub">' + esc(E.desc) + ' · 있었던 일 ' + items.length + '가지(성경 순서)</div><div class="evlist">';
+    var h = '<h2>' + esc(E.name) + '</h2><div class="sub">' + esc(E.desc) + ' · 있었던 일 ' + items.length + '가지(성경 순서)</div>';
+    var RG = M.m.regions && M.m.regions[String(id)], other = (M.key === 'israel' ? D.maps.world : D.maps.israel).regions;
+    if (RG) {
+      h += '<div class="note">땅 색: ' + esc(RG.note) + ' — 대략적인 경계예요. 지도책마다 조금씩 달라요.</div><div class="legend">';
+      RG.names.forEach(function (n, k) { h += '<span><i style="background:' + RG.colors[k] + '"></i>' + esc(n) + '</span>'; });
+      h += '</div>';
+    } else if (other && other[String(id)]) h += '<div class="note">이 시대의 땅 나눔은 「' + (M.key === 'israel' ? '성경 세계' : '이스라엘 땅') + '」 지도에서 볼 수 있어요.</div>';
+    h += '<div class="evlist">';
     items.forEach(function (it) {
       h += '<button data-k="' + it[0] + '"><b>' + esc(D.places[it[0]].ko) + '</b>' + esc(it[1].label) + '<small>' + esc(D.verses[it[1].v].ref) + '</small></button>';
     });
@@ -396,7 +472,7 @@
       var P = D.paths.filter(function (p) { return p.id === id; })[0];
       var inIsr = P.stops.every(function (k) { var q = D.places[k], m = D.maps.israel; return q.lon >= m.lon0 && q.lat >= m.lat0 && q.lon <= m.lon0 + 2.6 && q.lat <= m.lat0 + 3.6; });
       var want = inIsr ? 'israel' : 'world';
-      state.era = P.era; renderRows();
+      state.era = P.era; renderRows(); applyTerritory();
       if (want !== state.map) { setMap(want, true); }
       else { drawPath(); makeLabels(); }
       fitPath(P); openPath(P);
@@ -439,7 +515,7 @@
   function stepTo(i) { if (!player) return; player.i = Math.max(0, Math.min(player.steps.length - 1, i)); showStep(); }
   function showStep() {
     var st = player.steps[player.i], P = D.places[st.pk], n = player.steps.length, E = ERA[st.ev.era], V = D.verses[st.ev.v];
-    if (player.kind === 'flow' && state.era !== (player.era || 0)) { state.era = player.era || 0; renderRows(); }
+    if (player.kind === 'flow' && state.era !== (player.era || 0)) { state.era = player.era || 0; renderRows(); applyTerritory(); }
     state.sel = st.pk; refreshLabels();
     var v = ll2v(P.lon, P.lat);
     flyTo(v.x, v.z + 3, M.key === 'world' ? 44 : 33, 0.85);

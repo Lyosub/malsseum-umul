@@ -8,7 +8,7 @@ from shapely.geometry import shape, Point, box, LineString
 from shapely.ops import unary_union
 from shapely.prepared import prep
 sys.path.insert(0, os.path.dirname(__file__))
-from content import ERAS, PLACES, PATHS
+from content import ERAS, PLACES, PATHS, REGIONS, REGION_MAXKM, REGION_ERA_NOTE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'raw'); TILES = os.path.join(HERE, 'tiles'); OUT = os.path.join(HERE, 'out')
@@ -58,6 +58,55 @@ sys.path.insert(0, r'E:/서브 브레인/NEW BRAIN/scripts/sermon')
 from bible import BOOKS
 BOOK_ORDER = list(BOOKS.keys())
 VERSES = json.load(open(os.path.join(HERE, 'verses.json'), encoding='utf8'))
+
+
+def regions_for(key, cols, rows, center, cls, biome, river, hexkm, nb):
+    """시대별 땅 나눔: 기준점에서 땅을 따라 넓혀 가며(강·바다는 건너지 않음) 가까운 쪽에 붙인다."""
+    from collections import deque
+    out = {}
+    N = cols * rows
+    land = [biome[i] >= 2 for i in range(N)]
+    def nearest_land(lo, la):
+        best, bd = -1, 1e18
+        for i in range(N):
+            if not land[i]: continue
+            x, y = center(i % cols, i // cols); d = ((x - lo) * math.cos(math.radians(la))) ** 2 + (y - la) ** 2
+            if d < bd: bd, best = d, i
+        return best
+    maxh = REGION_MAXKM[key] / hexkm
+    for era, regs in REGIONS.get(key, {}).items():
+        own = [-1] * N; dist = [1e9] * N; q = deque()
+        boxes = [r[3] if len(r) > 3 else None for r in regs]
+        for ri, r in enumerate(regs):
+            name, color, pts = r[0], r[1], r[2]
+            for lo, la in pts:
+                i = nearest_land(lo, la)
+                if i >= 0 and dist[i] > 0: own[i] = ri; dist[i] = 0; q.append(i)
+        while q:
+            i = q.popleft()
+            if river[i] and dist[i] > 0: continue          # 강 칸에서는 더 넘어가지 않음
+            for j in nb(i):
+                if not land[j] or dist[j] <= dist[i] + 1 or dist[i] + 1 > maxh: continue
+                if key == 'israel' and era == 3:
+                    lo, la = center(j % cols, j // cols)
+                    if la < 31.45 and lo > 35.55: continue  # 아르논 남쪽 요단 동편(모압)은 지파 땅이 아님
+                    if la < 30.62 or lo > 36.3: continue    # 남쪽 끝 가데스바네아 선(민 34:4), 동쪽은 광야 바깥으로 넘지 않음
+                bx = boxes[own[i]]
+                if bx:
+                    lo, la = center(j % cols, j // cols)
+                    if not (bx[0] <= lo <= bx[1] and bx[2] <= la <= bx[3]): continue
+                dist[j] = dist[i] + 1; own[j] = own[i]; q.append(j)
+        cells = ''.join('.' if o < 0 else chr(97 + o) for o in own)
+        centers = []
+        for ri in range(len(regs)):
+            idx = [i for i in range(N) if own[i] == ri]
+            if not idx: centers.append(None); continue
+            xs = [center(i % cols, i // cols) for i in idx]
+            mx = sum(a for a, b in xs) / len(xs); my = sum(b for a, b in xs) / len(xs)
+            k = min(idx, key=lambda i: (center(i % cols, i // cols)[0] - mx) ** 2 + (center(i % cols, i // cols)[1] - my) ** 2)
+            c = center(k % cols, k // cols); centers.append([round(c[0], 4), round(c[1], 4)])
+        out[era] = {'names': [r[0] for r in regs], 'colors': [r[1] for r in regs], 'cells': cells, 'centers': centers, 'note': REGION_ERA_NOTE.get(era, '')}
+    return out
 
 def build(key, M):
     lon0, lon1 = M['lon']; lat0, lat1 = M['lat']; s = M['s']; z = M['z']
@@ -155,7 +204,8 @@ def build(key, M):
         if not (lon0 <= lo <= lon1 and lat0 <= la <= lat1): continue
         if key == 'world' and not major and (34.15 <= lo <= 36.75 and 29.95 <= la <= 33.55): continue   # 이스라엘 땅 안의 작은 곳만 넓은 지도에서 뺌
         places.append(k)
-    return dict(name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows,
+    regions = regions_for(key, cols, rows, center, cls, biome.tolist(), river.tolist(), hexkm, lambda i: list(nb(i)))
+    return dict(regions=regions, name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows,
                 el=[int(round(x)) for x in el], b=biome.tolist(), river=river.tolist(), lines=lines, places=places)
 
 data = {'maps': {}, 'eras': [{'id': a, 'name': b, 'desc': c} for a, b, c in ERAS], 'places': {}, 'paths': [], 'verses': VERSES}

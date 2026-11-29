@@ -86,6 +86,11 @@
   .tourbar span { font: 600 12px var(--sans); color: var(--dim); min-width: 44px; text-align: right; }
   .playbtn { margin: 4px 0 2px; border: 0; background: var(--gold); color: #1d1a12; font: 700 15px var(--sans); padding: 10px 16px; border-radius: 999px; cursor: pointer; }
   .chip.play { background: rgba(242,199,107,.16); border-color: rgba(242,199,107,.5); color: var(--gold); }
+  .rlab { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font: 700 17px/1 var(--serif);
+    color: #fff; letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.5); opacity: .92; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 10px; font: 600 12px var(--sans); color: var(--ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font: 600 15px var(--sans); color: var(--dim); background: var(--bg); z-index: 9; }
 </style>
 </head>
@@ -116,7 +121,7 @@
   <br><button id="helpOk">좋아요</button>
 </div>
 <script src="odyssey/three-bundle.min.js"></script>
-<script src="assets/biblemap-data.js?v=2"></script>
-<script src="assets/biblemap.js?v=3"></script>
+<script src="assets/biblemap-data.js?v=3"></script>
+<script src="assets/biblemap.js?v=4"></script>
 </body>
 </html>
