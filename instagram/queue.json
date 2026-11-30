@@ -815,11 +815,11 @@
       "id": "2026-12-01-star",
       "type": "reels",
       "publish_at": "2026-12-01 17:00",
-      "status": "pending",
+      "status": "skip",
       "caption_file": "instagram/captions/2026-12-01-star.txt",
       "first_comment_file": "instagram/captions/2026-12-01-star.tags.txt",
       "video": "instagram/2026-12-01-star.mp4",
-      "note": "성탄발표회 「별 밝히기」 감사 보내기 안내 릴스 27초(12/1 받기 시작). 실제 보내기 화면 단계(부서·이름·감사 한 줄·별 보내기) + 본당 하늘 화면(예시 감사, 서버에 보내지 않고 화면만) + QR·12/1~19·눅 2:10. BGM_제미나이 25초부터. 전도사님 「내일 올라가는 별 밝히기 릴스 올려줘」 11/30. 원본 작업 E:/temp/claude-work/star/reel/"
+      "note": "성탄발표회 「별 밝히기」 감사 보내기 안내 릴스 27초(12/1 받기 시작). 실제 보내기 화면 단계(부서·이름·감사 한 줄·별 보내기) + 본당 하늘 화면(예시 감사, 서버에 보내지 않고 화면만) + QR·12/1~19·눅 2:10. BGM_제미나이 25초부터. 전도사님 「내일 올라가는 별 밝히기 릴스 올려줘」 11/30. 원본 작업 E:/temp/claude-work/star/reel/ — 11/30 전도사님이 원한 건 「선물 뽑기」(새해 말씀카드) 릴스였어서 게시 멈춤(skip). 쓰려면 status를 pending으로."
     }
   ],
   "skip_days": [
