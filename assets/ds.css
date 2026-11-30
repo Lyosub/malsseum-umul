@@ -126,9 +126,11 @@ header.site { view-transition-name: sitehd; }
 /* 첫 화면 맨 위: 사진이 보이게 덮개를 옅게 한 대신 글자에 그림자, 사진은 천천히 다가옴 */
 html.home-v2 .hv-hero { isolation: isolate; }
 html.home-v2 .hv-hero #homeVerseCard .text, html.home-v2 .hv-hero .hv-date { text-shadow: 0 2px 14px rgba(4, 8, 30, .55), 0 1px 3px rgba(4, 8, 30, .45); }
-html.home-v2 .hv-hero { animation: ds-hero 22s ease-out both; }
-@keyframes ds-hero { from { background-size: 112%; } to { background-size: 100%; } }
-@media (min-width: 760px) { html.home-v2 .hv-hero { animation: none; } }
+/* 다가오는 효과는 사진을 따로 깐 층(::before)을 키웠다 줄이는 방식. 배경 크기를 바꾸면 끝난 뒤 사진이 가로에만 맞춰져,
+   묵상을 펼쳐 칸이 길어지면 위아래가 남색 띠로 비었다(11/30 전도사님 폰). 사진은 늘 칸을 꽉 채운다(cover). */
+html.home-v2 .hv-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: inherit; background-size: cover; transform-origin: center 45%; animation: ds-hero 22s ease-out both; }
+@keyframes ds-hero { from { transform: scale(1.12); } to { transform: scale(1); } }
+@media (min-width: 760px) { html.home-v2 .hv-hero::before { animation: none; } }
 
 /* 말씀 본문은 어느 화면에서나 같은 명조체(첫 화면과 같은 고운바탕) */
 html[data-tone] #homeVerseCard .text { font-family: "Gowun Batang", "Noto Serif KR", serif; font-weight: 700; letter-spacing: -.02em; }
