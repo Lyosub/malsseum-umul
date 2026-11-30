@@ -28,7 +28,10 @@
   // 단축 칸에는 한 묶음만(최대 55, 도구·옷은 1) — 다 쓰면 가방의 다음 묶음이 채워짐
   function hotCount(id) { return Math.min(have(id), stackOf(id)); }
   var fullT = 0;
-  function bagFull() { var now = performance.now(); if (now - fullT > 4000) { fullT = now; toast('🎒 가방이 가득 찼어요 — 안 쓰는 것을 궤에 넣거나 가방에서 버려요'); } }
+  function bagFull() { var now = performance.now(); if (now - capJust < 300) return; if (now - fullT > 4000) { fullT = now; toast('🎒 가방이 가득 찼어요 — 안 쓰는 것을 궤에 넣거나 가방에서 버려요'); } }
+  // 한 가지 물건은 가방 + 내 궤를 합쳐 2500개까지(11/30 전도사님). 그보다 많이 캐거나 얻으면 더 담지 않는다. 관리자는 제외
+  var ITEM_CAP = 2500, capT = 0, capJust = 0;
+  function ownedAll(id) { var n = BAG[id] || 0; if (typeof CHESTS !== 'undefined') for (var ck in CHESTS) n += (CHESTS[ck] && CHESTS[ck][id]) || 0; return n; }
   // 가방 칸 정리: 물건마다 필요한 묶음 수만큼 칸을 두고(넘치면 빼고, 모자라면 빈 칸에), 최소 4줄 × 9칸
   function syncBagSlots() {
     var i, need = {}, cnt = {};
@@ -78,6 +81,13 @@
     if (INV.indexOf(id) < 0) return 0;
     if (isAdm()) return n;
     if (n > 0) n = Math.min(n, room(id));
+    if (n > 0) {
+      var capLeft = ITEM_CAP - ownedAll(id);
+      if (n > capLeft) {
+        n = Math.max(0, capLeft); capJust = performance.now();
+        if (capJust - capT > 4000) { capT = capJust; toast('📦 ' + nameOf(id) + '은(는) 가방과 궤를 합쳐 ' + ITEM_CAP + '개까지 가질 수 있어요'); }
+      }
+    }
     if (!n) return 0;
     BAG[id] = Math.max(0, Math.min(9999, have(id) + n));
     if (n > 0) {
