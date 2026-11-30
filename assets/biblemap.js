@@ -408,6 +408,27 @@
     var B = M && M.box ? M.box : { x0: -50, x1: 50, z0: -60, z1: 60 };
     cam.tx = Math.max(B.x0 - 2, Math.min(B.x1 + 2, cam.tx)); cam.tz = Math.max(B.z0 - 2, Math.min(B.z1 + 2, cam.tz));
     cam.dist = Math.max(6, Math.min(M && M.maxDist ? M.maxDist : 340, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
+    if (M && M.gbox) keepInside(M.gbox);
+  }
+  // 화면 네 귀퉁이가 땅의 어디를 비추는지 보고, 땅 밖(빈 곳)이 보이면 그만큼 되밀어 놓는다.
+  // 안개 끝보다 먼 곳은 어차피 배경색이라 거기까지만 센다. 화면보다 땅이 좁으면 가운데에 둔다.
+  var kv = new T.Vector3(), kd = new T.Vector3();
+  function keepInside(G) {
+    for (var pass = 0; pass < 2; pass++) {
+      applyCam(); camera.updateMatrixWorld();
+      var far = cam.dist * 3.2, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+        kv.set(c[0], c[1], 0.5).unproject(camera); kd.copy(kv).sub(camera.position).normalize();
+        var t = kd.y < -1e-4 ? Math.min(far, -camera.position.y / kd.y) : far;
+        var px = camera.position.x + kd.x * t, pz = camera.position.z + kd.z * t;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
+      });
+      var dx = 0, dz = 0;
+      if (x1 - x0 >= G.x1 - G.x0) dx = (G.x0 + G.x1) / 2 - (x0 + x1) / 2; else if (x0 < G.x0) dx = G.x0 - x0; else if (x1 > G.x1) dx = G.x1 - x1;
+      if (z1 - z0 >= G.z1 - G.z0) dz = (G.z0 + G.z1) / 2 - (z0 + z1) / 2; else if (z0 < G.z0) dz = G.z0 - z0; else if (z1 > G.z1) dz = G.z1 - z1;
+      if (Math.abs(dx) < 1e-3 && Math.abs(dz) < 1e-3) return;
+      cam.tx += dx; cam.tz += dz;
+    }
   }
   function fitAll(now) {
     // 지도 네 모서리를 실제로 화면에 비춰 보고, 위 제목줄과 아래 단추 사이를 꽉 채우는 거리를 찾는다
