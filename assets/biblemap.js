@@ -39,13 +39,17 @@
   function buildMap(key) {
     clearWorld();
     var m = D.maps[key], s = m.s, W = Math.sqrt(3) * s, H = 1.5 * s;
-    // 데이터에는 지도 둘레의 바깥 땅(C0칸·R0줄)이 같이 들어 있다. 화면 크기는 본래 지도(CC×CR칸)를 기준으로 잡는다.
+    // 칸 배열 = 처음 화면(CC×CR칸, 왼쪽 아래가 C0열·R0줄) ⊂ 실제 지도(KC 범위) ⊂ 흐린 바깥 땅(전체).
+    // 화면 크기는 처음 화면 가로를 100으로 잡는다.
     var CC = m.cc || m.cols, CR = m.cr || m.rows, C0 = m.c0 || 0, R0 = m.r0 || 0;
+    var KC = m.kc || [C0, C0 + CC - 1, R0, R0 + CR - 1], FW = Math.max(1, KC[0]), FE = Math.max(1, m.cols - 1 - KC[1]), FS = Math.max(1, KC[2]), FN = Math.max(1, m.rows - 1 - KC[3]);
     var U = 100 / (CC * W), R = s * U, depth = CR * H * U;
     var HS = R * (key === 'world' ? 0.75 : 4.2) / 1000, BASE = -2.2 * R;
     var N = m.cols * m.rows;
     M = { key: key, m: m, W: W, H: H, U: U, R: R, depth: depth, HS: HS, top: new Float32Array(N), C0: C0, R0: R0, CC: CC, CR: CR,
-      core: new Uint8Array(N), fade: new Float32Array(N), mxU: C0 * W * U, mzU: R0 * H * U };
+      core: new Uint8Array(N), fade: new Float32Array(N) };
+    function ubox(c0, c1, r0, r1) { return { x0: (c0 - C0) * W * U - 50, x1: ((c1 - C0) * W + W / 2) * U - 50, z0: depth / 2 - (r1 - R0) * H * U, z1: depth / 2 - (r0 - R0) * H * U }; }
+    M.box = ubox(KC[0], KC[1], KC[2], KC[3]); M.gbox = ubox(0, m.cols - 1, 0, m.rows - 1);
     var geo = new T.CylinderGeometry(R * 0.99, R * 0.99, 1, 6, 1); geo.translate(0, 0.5, 0);
     var mat = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true });
     var mesh = new T.InstancedMesh(geo, mat, N);
@@ -55,7 +59,7 @@
       var r = Math.floor(i / m.cols), c = i % m.cols, b = m.b[i], e = m.el[i];
       var x = ((c - C0) * W + (r % 2 ? W / 2 : 0)) * U - 50, z = depth / 2 - (r - R0) * H * U, top;
       // 바깥 땅: 지도 밖으로 멀어질수록 흐려져 배경으로 스며든다
-      var fd = Math.max(C0 ? Math.max(0, C0 - c, c - (C0 + CC - 1)) / C0 : 0, R0 ? Math.max(0, R0 - r, r - (R0 + CR - 1)) / R0 : 0);
+      var fd = Math.max(c < KC[0] ? (KC[0] - c) / FW : c > KC[1] ? (c - KC[1]) / FE : 0, r < KC[2] ? (KC[2] - r) / FS : r > KC[3] ? (r - KC[3]) / FN : 0);
       // 바깥 끝은 칸마다 조금씩 들쭉날쭉하게 끝나 네모 테두리가 보이지 않게
       if (fd > 0) fd = Math.max(0.02, fd + (hash(i * 1.7 + 3) - 0.5) * 0.4);
       M.core[i] = fd === 0 ? 1 : 0; M.fade[i] = fd;
@@ -207,7 +211,7 @@
     M.pathObj = g; M.pathCurve = curve; M.walker = [walker, glow]; M.pathT0 = performance.now(); M.walkTo = null;
     world.add(g);
   }
-  function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + M.CC * M.W / m.kx && P.lat <= m.lat0 + M.CR * M.H; }
+  function inMap(P) { var m = M.m, bx = m.box || [m.lon0, m.lon0 + M.CC * M.W / m.kx, m.lat0, m.lat0 + M.CR * M.H]; return P.lon >= bx[0] && P.lon <= bx[1] && P.lat >= bx[2] && P.lat <= bx[3]; }
 
 
   // ── 시대별 땅 나눔(대략적인 경계) ──
@@ -270,7 +274,7 @@
     'mat','mrk','luk','jhn','act','rom','1co','2co','gal','eph','php','col','1th','2th','1ti','2ti','tit','phm','heb','jas','1pe','2pe','1jn','2jn','3jn','jud','rev'];
   var mlabels = [];
   function loadMore() {
-    var sc = document.createElement('script'); sc.src = 'assets/biblemap-places.js?v=1';
+    var sc = document.createElement('script'); sc.src = 'assets/biblemap-places.js?v=2';
     sc.onload = function () { D.more = (window.BIBLEMAP_MORE || []).map(function (a, i) { return { i: i, ko: a[0], lon: a[1], lat: a[2], n: a[3], refs: a[4] }; }); buildMore(); };
     document.body.appendChild(sc);
   }
@@ -401,8 +405,8 @@
     scene.fog = new T.Fog(BG, f * 1.6, f * 3.6);
   }
   function clampCam() {
-    var hw = 52, hd = M ? M.depth / 2 + 2 : 60;
-    cam.tx = Math.max(-hw, Math.min(hw, cam.tx)); cam.tz = Math.max(-hd, Math.min(hd, cam.tz));
+    var B = M && M.box ? M.box : { x0: -50, x1: 50, z0: -60, z1: 60 };
+    cam.tx = Math.max(B.x0 - 2, Math.min(B.x1 + 2, cam.tx)); cam.tz = Math.max(B.z0 - 2, Math.min(B.z1 + 2, cam.tz));
     cam.dist = Math.max(6, Math.min(M && M.maxDist ? M.maxDist : 340, cam.dist)); cam.pitch = Math.max(0.42, Math.min(1.45, cam.pitch));
   }
   function fitAll(now) {
@@ -414,46 +418,51 @@
     var portrait = W < H, pitch = portrait ? 1.0 : 0.92, mx = portrait ? 2 : 18;
     // 세로 화면에서는 가로로 다 넣으면 지도가 작아지므로, 위아래를 꽉 채우고 양옆은 밀어서 본다
     var fillH = portrait;
-    var x0 = -50, x1 = 50, z0 = -M.depth / 2, z1 = M.depth / 2, save = Object.assign({}, cam), v = new T.Vector3();
-    var cx = 0, hz = (z1 - z0) / 2, zc = (z0 + z1) / 2;
-    function box(d, tz) {
-      cam.tx = cx; cam.tz = tz; cam.dist = d; cam.pitch = pitch; cam.yaw = 0; applyCam(); camera.updateMatrixWorld();
+    var save = Object.assign({}, cam), v = new T.Vector3(), cx = 0;
+    var homeB = { x0: -50, x1: 50, z0: -M.depth / 2, z1: M.depth / 2 }, coreB = M.box, gridB = M.gbox;
+    function corners(B) { return [[B.x0, B.z0], [B.x1, B.z0], [B.x0, B.z1], [B.x1, B.z1]]; }
+    function look(x, tz, d) { cam.tx = x; cam.tz = tz; cam.dist = d; cam.pitch = pitch; cam.yaw = 0; applyCam(); camera.updateMatrixWorld(); }
+    function box(B, x, d, tz) {
+      look(x, tz, d);
       var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
-      [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(function (c) {
+      corners(B).forEach(function (c) {
         v.set(c[0], 0, c[1]).project(camera);
         var sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H;
         b.x0 = Math.min(b.x0, sx); b.x1 = Math.max(b.x1, sx); b.y0 = Math.min(b.y0, sy); b.y1 = Math.max(b.y1, sy);
       });
       return b;
     }
-    function solve(widthToo) {
-      var tz = zc, d = 150;
+    // 네모 B가 위 제목줄과 아래 단추 사이에 꽉 차는 거리와 앞뒤 위치(widthToo면 가로도 화면 안에)
+    function solve(B, x, widthToo) {
+      var hz = (B.z1 - B.z0) / 2, tz = (B.z0 + B.z1) / 2, d = 150;
       for (var it = 0; it < 5; it++) {
-        var lo = 20, hi = 340;
-        for (var k = 0; k < 22; k++) {
-          var mid = (lo + hi) / 2, b0 = box(mid, tz);
+        var lo = 15, hi = 900;
+        for (var k = 0; k < 24; k++) {
+          var mid = (lo + hi) / 2, b0 = box(B, x, mid, tz);
           if ((!widthToo || b0.x1 - b0.x0 <= W - 2 * mx) && b0.y1 - b0.y0 <= low - top) hi = mid; else lo = mid;
         }
         d = hi;
-        var b = box(d, tz), dy = (b.y0 + b.y1) / 2 - (top + low) / 2;
+        var b = box(B, x, d, tz), dy = (b.y0 + b.y1) / 2 - (top + low) / 2;
         tz += dy * (2 * hz) / Math.max(1, b.y1 - b.y0);
       }
       return { d: d, tz: tz };
     }
-    var whole = solve(true), start = fillH ? solve(false) : whole;
-    // 가운데: 세계 지도는 구브로 바다 쪽(그리스~이스라엘·다메섹), 이스라엘 땅은 요단 강 줄기
-    if (fillH) cx = Math.max(-50, Math.min(50, M.key === 'world' ? ll2v(32.5, 35).x : ll2v(35.35, 32).x));
-    // 너무 멀리 빼서 지도가 콩알만 해지지 않게: 지도 전체가 들어오는 거리보다 조금 더까지만.
-    // 또 둘레 바깥 땅이 화면을 다 덮는 데까지만(그보다 멀리 빼면 바깥 땅 끝이 네모로 보인다)
-    var ex0 = x0 - M.mxU, ex1 = x1 + M.mxU, ez0 = z0 - M.mzU, ez1 = z1 + M.mzU;
+    // 처음 화면: 지금까지처럼 본래 지도 범위를 꽉 차게. 가운데는 세계 지도는 구브로 바다 쪽, 이스라엘 땅은 요단 강 줄기
+    if (fillH) cx = M.key === 'world' ? ll2v(32.5, 35).x : ll2v(35.35, 32).x;
+    var start = solve(homeB, 0, !fillH);
+    // 오므려 멀리 보기: 넓힌 지도 전체가 들어오는 데까지, 그리고 흐린 바깥 땅이 화면을 다 덮는 데까지만
+    var whole = solve(coreB, (coreB.x0 + coreB.x1) / 2, true);
     function covered(d) {
-      cam.tx = cx; cam.tz = start.tz; cam.dist = d; cam.pitch = pitch; cam.yaw = 0; applyCam(); camera.updateMatrixWorld();
-      var p = [[ex0, ez1], [ex1, ez1], [ex0, ez0], [ex1, ez0]].map(function (c) { v.set(c[0], 0, c[1]).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; });
-      return p[0][2] < 1 && p[0][0] <= 0 && p[1][0] >= W && p[0][1] >= H && p[1][1] >= H && p[2][1] <= 0 && p[3][1] <= 0 && p[2][0] <= 0 && p[3][0] >= W;
+      look(cx, start.tz, d);
+      var p = corners(gridB).map(function (c) { v.set(c[0], 0, c[1]).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; });
+      // p: 0 먼 왼쪽, 1 먼 오른쪽, 2 가까운 왼쪽, 3 가까운 오른쪽
+      return p[2][2] < 1 && p[2][0] <= 0 && p[3][0] >= W && p[2][1] >= H && p[3][1] >= H && p[0][1] <= 0 && p[1][1] <= 0 && p[0][0] <= 0 && p[1][0] >= W;
     }
-    var cmax = start.d;
-    if (covered(start.d)) { var lo2 = start.d, hi2 = whole.d * 1.15; for (var k2 = 0; k2 < 20; k2++) { var m2 = (lo2 + hi2) / 2; if (covered(m2)) lo2 = m2; else hi2 = m2; } cmax = lo2; }
-    M.maxDist = Math.max(start.d, Math.min(whole.d * 1.15, cmax));
+    var cmax = start.d, hiD = Math.max(start.d, whole.d * 1.05);
+    if (covered(start.d)) { var lo2 = start.d, hi2 = hiD; for (var k2 = 0; k2 < 20; k2++) { var m2 = (lo2 + hi2) / 2; if (covered(m2)) lo2 = m2; else hi2 = m2; } cmax = lo2; }
+    // 넓은 화면은 넓힌 지도 전체까지(바깥 끝은 들쭉날쭉 배경으로 스며든다).
+    // 세로 화면은 위아래가 길게 비어 보이므로 바깥 땅이 화면을 다 덮는 데까지만.
+    M.maxDist = Math.max(start.d, Math.min(hiD, portrait ? cmax : Math.max(cmax, whole.d)));
     Object.assign(cam, save); cam.yaw = 0; applyCam();   // 두 손가락으로 돌려 놓았어도 북쪽이 위로
     flyTo(cx, start.tz, start.d, pitch, now);
   }
@@ -562,7 +571,7 @@
     if (id) openEra(id); else if (state.sel) openPlace(state.sel, false); else closeSheet();
   }
   // 이스라엘 땅 안이면 지금 지도(넓은 지도에 있으면 그대로), 밖이면 성경 세계
-  function inIsraelBox(P) { return P.lon >= 34.15 && P.lon <= 36.75 && P.lat >= 29.95 && P.lat <= 33.55; }
+  function inIsraelBox(P) { var bx = D.maps.israel.box || [34.15, 36.75, 29.95, 33.55]; return P.lon >= bx[0] && P.lon <= bx[1] && P.lat >= bx[2] && P.lat <= bx[3]; }
   function mapFor(pk) {
     if (!inIsraelBox(D.places[pk])) return 'world';
     return state.map === 'world' && D.maps.world.places.indexOf(pk) >= 0 ? 'world' : 'israel';
@@ -599,7 +608,7 @@
     state.path = id; renderRows();
     if (id) {
       var P = D.paths.filter(function (p) { return p.id === id; })[0];
-      var inIsr = P.stops.every(function (k) { var q = D.places[k], m = D.maps.israel; return q.lon >= m.lon0 && q.lat >= m.lat0 && q.lon <= m.lon0 + 2.6 && q.lat <= m.lat0 + 3.6; });
+      var inIsr = P.stops.every(function (k) { return inIsraelBox(D.places[k]); });
       var want = inIsr ? 'israel' : 'world';
       state.era = P.era; renderRows(); applyTerritory();
       if (want !== state.map) { setMap(want, true); }

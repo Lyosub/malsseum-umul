@@ -13,7 +13,7 @@ FIX = {'Cauda': '가우다', 'Chorazin': '고라신', 'Cun': '군', 'En-hakkore'
 DROP = {'Abel-keramim', 'Ahlab', 'Beer-lahai-roi', 'Berothah', 'Beth-togarmah', 'Chephar-ammoni', 'Emek-keziz', 'En-gannim 2', 'Gedor 3',
         'Tamar 1', 'Valley of Jericho', 'Valley of Mizpeh'}
 CUR = {v[0] for v in PLACES.values()}
-LON0, LON1, LAT0, LAT1 = 11.0, 50.0, 26.5, 43.0
+LON0, LON1, LAT0, LAT1 = 7.0, 53.0, 23.0, 46.0   # 성경 세계 지도의 실제 지도 범위(build_data.py MAPS world area)
 out = []
 seen = set()
 for v in R.values():

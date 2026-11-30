@@ -15,10 +15,11 @@ RAW = os.path.join(HERE, 'raw'); TILES = os.path.join(HERE, 'tiles'); OUT = os.p
 os.makedirs(TILES, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 
 MAPS = {
-    'world':  dict(name='성경 세계', lon=(11.0, 50.0), lat=(26.5, 43.0), s=0.11, z=7, mx=14, mz=20),
-    'israel': dict(name='이스라엘 땅', lon=(34.15, 36.75), lat=(29.95, 33.55), s=0.016, z=10, mx=50, mz=16),
+    'world':  dict(name='성경 세계', lon=(11.0, 50.0), lat=(26.5, 43.0), area=((7.0, 53.0), (23.0, 46.0)), s=0.11, z=7, mx=8, mz=8),
+    'israel': dict(name='이스라엘 땅', lon=(34.15, 36.75), lat=(29.95, 33.55), area=((33.6, 37.4), (28.4, 35.2)), s=0.016, z=10, mx=10, mz=10),
 }
-# mx·mz: 지도 둘레에 더 그리는 바깥 땅 너비(화면 단위, 지도 가로 = 100). 바깥 땅은 지형만 있고 장소·땅 나눔은 없다.
+# lon·lat: 처음 화면에 꽉 차게 보이는 곳(화면 크기의 기준, 가로 = 100 단위)
+# area: 실제 지도로 그리는 곳(장소·이름·땅 나눔까지). 그 밖으로 mx·mz 단위만큼은 지형만 흐리게 그려 배경으로 스며들게 한다.
 OLD_LAKES_SKIP = ('Nasser', 'Assad', 'Tharthar', 'Vandmtor', 'Blommestein', 'Vanderkloof')
 
 # ── 지형 타일 ──
@@ -113,11 +114,16 @@ def build(key, M):
     lon0, lon1 = M['lon']; lat0, lat1 = M['lat']; s = M['s']; z = M['z']
     latc = (lat0 + lat1) / 2; kx = math.cos(math.radians(latc))
     W = math.sqrt(3) * s; H = 1.5 * s
-    cc0 = int((lon1 - lon0) * kx / W) + 1; cr0 = int((lat1 - lat0) / H) + 1   # 지도 본래 칸 수
+    cc0 = int((lon1 - lon0) * kx / W) + 1; cr0 = int((lat1 - lat0) / H) + 1   # 처음 화면 칸 수
     U = 100 / (cc0 * W)
-    mc = int(math.ceil(M['mx'] / (W * U))); mr = int(math.ceil(M['mz'] / (H * U))); mr += mr % 2   # 줄 홀짝이 그대로이도록 짝수
-    cols = cc0 + 2 * mc; rows = cr0 + 2 * mr
-    elon0 = lon0 - mc * W / kx; elon1 = lon1 + mc * W / kx; elat0 = lat0 - mr * H; elat1 = lat1 + mr * H
+    (alon0, alon1), (alat0, alat1) = M['area']
+    fc = int(math.ceil(M['mx'] / (W * U))); fr = int(math.ceil(M['mz'] / (H * U)))   # 흐린 바깥 칸 수
+    aw = int(math.ceil((lon0 - alon0) * kx / W)); ae = int(math.ceil((alon1 - lon1) * kx / W))
+    as_ = int(math.ceil((lat0 - alat0) / H)); an = int(math.ceil((alat1 - lat1) / H))
+    mc = aw + fc; mr = as_ + fr; mr += mr % 2   # 처음 화면 왼쪽 아래 칸까지의 거리(줄 홀짝이 그대로이도록 짝수)
+    cols = mc + cc0 + ae + fc; rows = mr + cr0 + an + fr
+    kc = [fc, cols - fc - 1, mr - as_, rows - fr - 1]   # 실제 지도 칸 범위(열 처음·끝, 줄 처음·끝)
+    elon0 = lon0 - mc * W / kx; elon1 = lon0 + (cols - mc) * W / kx; elat0 = lat0 - mr * H; elat1 = lat0 + (rows - mr) * H
     bb = box(elon0 - 1, elat0 - 1, elon1 + 1, elat1 + 1)
     land = prep(unary_union([g.intersection(bb) for g in LAND if g.intersects(bb)]))
     lakes = [(n, g) for n, g in LAKES if g.intersects(bb) and not any(k in n for k in OLD_LAKES_SKIP)]
@@ -125,7 +131,7 @@ def build(key, M):
     def center(c, r):
         x = (c - mc) * W + (W / 2 if r % 2 else 0); y = (r - mr) * H
         return lon0 + x / kx, lat0 + y
-    core = [mc <= (i % cols) < mc + cc0 and mr <= (i // cols) < mr + cr0 for i in range(cols * rows)]
+    core = [kc[0] <= (i % cols) <= kc[1] and kc[2] <= (i // cols) <= kc[3] for i in range(cols * rows)]
     N = cols * rows
     el = np.zeros(N); cls = np.zeros(N, dtype=np.int16)
     print(key, cols, 'x', rows, '=', N); sys.stdout.flush()
@@ -146,7 +152,7 @@ def build(key, M):
         if 'Canal' in n or 'canal' in n: continue
         parts = list(g.geoms) if g.geom_type == 'MultiLineString' else [g]
         for ln in parts:
-            core_pts = [(x, y) for x, y in ln.coords if lon0 - .5 <= x <= lon1 + .5 and lat0 - .5 <= y <= lat1 + .5]
+            core_pts = [(x, y) for x, y in ln.coords if alon0 - .3 <= x <= alon1 + .3 and alat0 - .3 <= y <= alat1 + .3]
             if len(core_pts) >= 2: lines.append({'n': n, 'p': [[round(x, 4), round(y, 4)] for x, y in core_pts]})
             pts = [(x, y) for x, y in ln.coords if elon0 <= x <= elon1 and elat0 <= y <= elat1]
             if len(pts) < 2: continue
@@ -208,11 +214,12 @@ def build(key, M):
     places = []
     for k, (oid, ko, major, unsure, evs) in PLACES.items():
         lo, la = ANC[oid]
-        if not (lon0 <= lo <= lon1 and lat0 <= la <= lat1): continue
-        if key == 'world' and not major and (34.15 <= lo <= 36.75 and 29.95 <= la <= 33.55): continue   # 이스라엘 땅 안의 작은 곳만 넓은 지도에서 뺌
+        if not (alon0 <= lo <= alon1 and alat0 <= la <= alat1): continue
+        (ilo0, ilo1), (ila0, ila1) = MAPS['israel']['area']
+        if key == 'world' and not major and (ilo0 <= lo <= ilo1 and ila0 <= la <= ila1): continue   # 이스라엘 땅 안의 작은 곳만 넓은 지도에서 뺌
         places.append(k)
     regions = regions_for(key, cols, rows, center, cls, [b if core[i] else 0 for i, b in enumerate(biome.tolist())], river.tolist(), hexkm, lambda i: list(nb(i)))
-    return dict(regions=regions, name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows, c0=mc, r0=mr, cc=cc0, cr=cr0,
+    return dict(regions=regions, name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows, c0=mc, r0=mr, cc=cc0, cr=cr0, kc=kc, box=[alon0, alon1, alat0, alat1],
                 el=[int(round(x)) for x in el], b=biome.tolist(), river=river.tolist(), lines=lines, places=places)
 
 data = {'maps': {}, 'eras': [{'id': a, 'name': b, 'desc': c} for a, b, c in ERAS], 'places': {}, 'paths': [], 'verses': VERSES}
