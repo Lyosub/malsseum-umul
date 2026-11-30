@@ -15,9 +15,10 @@ RAW = os.path.join(HERE, 'raw'); TILES = os.path.join(HERE, 'tiles'); OUT = os.p
 os.makedirs(TILES, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 
 MAPS = {
-    'world':  dict(name='성경 세계', lon=(11.0, 50.0), lat=(26.5, 43.0), s=0.11, z=7),
-    'israel': dict(name='이스라엘 땅', lon=(34.15, 36.75), lat=(29.95, 33.55), s=0.016, z=10),
+    'world':  dict(name='성경 세계', lon=(11.0, 50.0), lat=(26.5, 43.0), s=0.11, z=7, mx=14, mz=20),
+    'israel': dict(name='이스라엘 땅', lon=(34.15, 36.75), lat=(29.95, 33.55), s=0.016, z=10, mx=50, mz=16),
 }
+# mx·mz: 지도 둘레에 더 그리는 바깥 땅 너비(화면 단위, 지도 가로 = 100). 바깥 땅은 지형만 있고 장소·땅 나눔은 없다.
 OLD_LAKES_SKIP = ('Nasser', 'Assad', 'Tharthar', 'Vandmtor', 'Blommestein', 'Vanderkloof')
 
 # ── 지형 타일 ──
@@ -112,14 +113,19 @@ def build(key, M):
     lon0, lon1 = M['lon']; lat0, lat1 = M['lat']; s = M['s']; z = M['z']
     latc = (lat0 + lat1) / 2; kx = math.cos(math.radians(latc))
     W = math.sqrt(3) * s; H = 1.5 * s
-    cols = int((lon1 - lon0) * kx / W) + 1; rows = int((lat1 - lat0) / H) + 1
-    bb = box(lon0 - 1, lat0 - 1, lon1 + 1, lat1 + 1)
+    cc0 = int((lon1 - lon0) * kx / W) + 1; cr0 = int((lat1 - lat0) / H) + 1   # 지도 본래 칸 수
+    U = 100 / (cc0 * W)
+    mc = int(math.ceil(M['mx'] / (W * U))); mr = int(math.ceil(M['mz'] / (H * U))); mr += mr % 2   # 줄 홀짝이 그대로이도록 짝수
+    cols = cc0 + 2 * mc; rows = cr0 + 2 * mr
+    elon0 = lon0 - mc * W / kx; elon1 = lon1 + mc * W / kx; elat0 = lat0 - mr * H; elat1 = lat1 + mr * H
+    bb = box(elon0 - 1, elat0 - 1, elon1 + 1, elat1 + 1)
     land = prep(unary_union([g.intersection(bb) for g in LAND if g.intersects(bb)]))
     lakes = [(n, g) for n, g in LAKES if g.intersects(bb) and not any(k in n for k in OLD_LAKES_SKIP)]
     lakeU = prep(unary_union([g for n, g in lakes])) if lakes else None
     def center(c, r):
-        x = c * W + (W / 2 if r % 2 else 0); y = r * H
+        x = (c - mc) * W + (W / 2 if r % 2 else 0); y = (r - mr) * H
         return lon0 + x / kx, lat0 + y
+    core = [mc <= (i % cols) < mc + cc0 and mr <= (i // cols) < mr + cr0 for i in range(cols * rows)]
     N = cols * rows
     el = np.zeros(N); cls = np.zeros(N, dtype=np.int16)
     print(key, cols, 'x', rows, '=', N); sys.stdout.flush()
@@ -140,13 +146,14 @@ def build(key, M):
         if 'Canal' in n or 'canal' in n: continue
         parts = list(g.geoms) if g.geom_type == 'MultiLineString' else [g]
         for ln in parts:
-            pts = [(x, y) for x, y in ln.coords if lon0 - .5 <= x <= lon1 + .5 and lat0 - .5 <= y <= lat1 + .5]
+            core_pts = [(x, y) for x, y in ln.coords if lon0 - .5 <= x <= lon1 + .5 and lat0 - .5 <= y <= lat1 + .5]
+            if len(core_pts) >= 2: lines.append({'n': n, 'p': [[round(x, 4), round(y, 4)] for x, y in core_pts]})
+            pts = [(x, y) for x, y in ln.coords if elon0 <= x <= elon1 and elat0 <= y <= elat1]
             if len(pts) < 2: continue
-            lines.append({'n': n, 'p': [[round(x, 4), round(y, 4)] for x, y in pts]})
             L = LineString(pts); steps = max(2, int(L.length / (s * .3)))
             for k in range(steps + 1):
                 q = L.interpolate(k / steps, normalized=True)
-                rr = int(round((q.y - lat0) / H)); cc = int(round(((q.x - lon0) * kx - (W / 2 if rr % 2 else 0)) / W))
+                rr = int(round((q.y - lat0) / H)) + mr; cc = int(round(((q.x - lon0) * kx - (W / 2 if rr % 2 else 0)) / W)) + mc
                 if 0 <= rr < rows and 0 <= cc < cols and cls[rr * cols + cc] == 2: river[rr * cols + cc] = 1
     # 땅 종류: 지중해에서 멀수록·남쪽일수록 메마름, 높을수록 비가 더, 큰 강 곁은 기름진 땅
     med = np.zeros(N, dtype=bool)
@@ -204,8 +211,8 @@ def build(key, M):
         if not (lon0 <= lo <= lon1 and lat0 <= la <= lat1): continue
         if key == 'world' and not major and (34.15 <= lo <= 36.75 and 29.95 <= la <= 33.55): continue   # 이스라엘 땅 안의 작은 곳만 넓은 지도에서 뺌
         places.append(k)
-    regions = regions_for(key, cols, rows, center, cls, biome.tolist(), river.tolist(), hexkm, lambda i: list(nb(i)))
-    return dict(regions=regions, name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows,
+    regions = regions_for(key, cols, rows, center, cls, [b if core[i] else 0 for i, b in enumerate(biome.tolist())], river.tolist(), hexkm, lambda i: list(nb(i)))
+    return dict(regions=regions, name=M['name'], lon0=lon0, lat0=lat0, kx=round(kx, 6), s=s, cols=cols, rows=rows, c0=mc, r0=mr, cc=cc0, cr=cr0,
                 el=[int(round(x)) for x in el], b=biome.tolist(), river=river.tolist(), lines=lines, places=places)
 
 data = {'maps': {}, 'eras': [{'id': a, 'name': b, 'desc': c} for a, b, c in ERAS], 'places': {}, 'paths': [], 'verses': VERSES}

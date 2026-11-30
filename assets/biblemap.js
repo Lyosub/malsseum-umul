@@ -39,10 +39,13 @@
   function buildMap(key) {
     clearWorld();
     var m = D.maps[key], s = m.s, W = Math.sqrt(3) * s, H = 1.5 * s;
-    var U = 100 / (m.cols * W), R = s * U, depth = m.rows * H * U;
+    // 데이터에는 지도 둘레의 바깥 땅(C0칸·R0줄)이 같이 들어 있다. 화면 크기는 본래 지도(CC×CR칸)를 기준으로 잡는다.
+    var CC = m.cc || m.cols, CR = m.cr || m.rows, C0 = m.c0 || 0, R0 = m.r0 || 0;
+    var U = 100 / (CC * W), R = s * U, depth = CR * H * U;
     var HS = R * (key === 'world' ? 0.75 : 4.2) / 1000, BASE = -2.2 * R;
-    M = { key: key, m: m, W: W, H: H, U: U, R: R, depth: depth, HS: HS, top: new Float32Array(m.cols * m.rows) };
     var N = m.cols * m.rows;
+    M = { key: key, m: m, W: W, H: H, U: U, R: R, depth: depth, HS: HS, top: new Float32Array(N), C0: C0, R0: R0, CC: CC, CR: CR,
+      core: new Uint8Array(N), fade: new Float32Array(N), mxU: C0 * W * U, mzU: R0 * H * U };
     var geo = new T.CylinderGeometry(R * 0.99, R * 0.99, 1, 6, 1); geo.translate(0, 0.5, 0);
     var mat = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true });
     var mesh = new T.InstancedMesh(geo, mat, N);
@@ -50,7 +53,12 @@
     var trees = [], peaks = [];
     for (var i = 0; i < N; i++) {
       var r = Math.floor(i / m.cols), c = i % m.cols, b = m.b[i], e = m.el[i];
-      var x = (c * W + (r % 2 ? W / 2 : 0)) * U - 50, z = depth / 2 - r * H * U, top;
+      var x = ((c - C0) * W + (r % 2 ? W / 2 : 0)) * U - 50, z = depth / 2 - (r - R0) * H * U, top;
+      // 바깥 땅: 지도 밖으로 멀어질수록 흐려져 배경으로 스며든다
+      var fd = Math.max(C0 ? Math.max(0, C0 - c, c - (C0 + CC - 1)) / C0 : 0, R0 ? Math.max(0, R0 - r, r - (R0 + CR - 1)) / R0 : 0);
+      // 바깥 끝은 칸마다 조금씩 들쭉날쭉하게 끝나 네모 테두리가 보이지 않게
+      if (fd > 0) fd = Math.max(0.02, fd + (hash(i * 1.7 + 3) - 0.5) * 0.4);
+      M.core[i] = fd === 0 ? 1 : 0; M.fade[i] = fd;
       if (b === 0) {
         top = -0.28 * R;
         var d = Math.min(1, Math.max(0, -e / 1800));
@@ -62,13 +70,16 @@
         col.set(PAL[b] || PAL[4]);
         if (b !== 7) col.offsetHSL(0, 0, (hash(i) - 0.5) * 0.07 + Math.min(0.08, Math.max(0, e) / 30000));
         if (m.river[i] && b !== 8) col.lerp(tmp.set('#9cc25a'), 0.35);
-        if (b === 5) trees.push([x, top, z, 3, i]);
+        if (fd > 0.55) { /* 먼 바깥 땅은 나무·봉우리 없이 */ }
+        else if (b === 5) trees.push([x, top, z, 3, i]);
         else if (b === 4 && hash(i * 3.1) < 0.18) trees.push([x, top, z, 1, i]);
         else if (b === 8 && hash(i * 5.7) < 0.12) trees.push([x, top, z, 1, i]);
-        if (b === 6 || b === 7) peaks.push([x, top, z, b, i]);
+        if ((b === 6 || b === 7) && fd <= 0.55) peaks.push([x, top, z, b, i]);
       }
+      if (fd > 0) dimOut(col, fd);
       M.top[i] = top;
-      mtx.makeScale(1, top - BASE, 1); mtx.setPosition(x, BASE, z);
+      if (fd >= 0.95) mtx.makeScale(0.0001, 0.0001, 0.0001); else mtx.makeScale(1, top - BASE, 1);
+      mtx.setPosition(x, BASE, z);
       mesh.setMatrixAt(i, mtx); mesh.setColorAt(i, col);
     }
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
@@ -85,7 +96,8 @@
           var a = hash(t[4] * 7 + j) * Math.PI * 2, rr = (t[3] > 1 ? 0.45 : 0.2) * R * (0.4 + hash(t[4] * 11 + j));
           var sc = 0.75 + hash(t[4] * 13 + j) * 0.5;
           mtx.makeScale(sc, sc, sc); mtx.setPosition(t[0] + Math.cos(a) * rr, t[1], t[2] + Math.sin(a) * rr);
-          tmesh.setMatrixAt(k, mtx); tmesh.setColorAt(k, col.set('#2f5a2a').offsetHSL(0, 0, (hash(t[4] + j) - 0.5) * 0.08)); k++;
+          col.set('#2f5a2a').offsetHSL(0, 0, (hash(t[4] + j) - 0.5) * 0.08); if (M.fade[t[4]]) dimOut(col, M.fade[t[4]]);
+          tmesh.setMatrixAt(k, mtx); tmesh.setColorAt(k, col); k++;
         }
       });
       world.add(tmesh);
@@ -98,7 +110,8 @@
       peaks.forEach(function (p, j) {
         var sc = 0.7 + hash(p[4]) * 0.6;
         mtx.makeRotationY(hash(p[4] * 3) * 6.28); mtx.scale(new T.Vector3(sc, sc, sc)); mtx.setPosition(p[0], p[1], p[2]);
-        pmesh.setMatrixAt(j, mtx); pmesh.setColorAt(j, col.set(p[3] === 7 ? '#f4f6f8' : '#7d766d'));
+        col.set(p[3] === 7 ? '#f4f6f8' : '#7d766d'); if (M.fade[p[4]]) dimOut(col, M.fade[p[4]]);
+        pmesh.setMatrixAt(j, mtx); pmesh.setColorAt(j, col);
       });
       world.add(pmesh);
     }
@@ -141,18 +154,23 @@
     fitAll(true);
     dirty = true;
   }
+  function dimOut(col, fd) {
+    // 지도 경계 바로 밖도 지도와 구별되게 조금 흐리게, 바깥 끝은 배경색과 같게
+    col.offsetHSL(0, -0.2 * Math.min(1, fd * 2), 0).lerp(dimBG, Math.min(1, 0.06 + 0.94 * Math.pow(fd, 1.3)));
+  }
+  var dimBG = new T.Color(BG);
   function ll2v(lon, lat) {
     var m = M.m;
     return new T.Vector3((lon - m.lon0) * m.kx * M.U - 50, 0, M.depth / 2 - (lat - m.lat0) * M.U);
   }
   function hexIndex(x, z) {
-    var m = M.m, r = Math.round((M.depth / 2 - z) / (M.H * M.U)), best = -1, bd = 1e9;
+    var m = M.m, r = Math.round((M.depth / 2 - z) / (M.H * M.U)) + M.R0, best = -1, bd = 1e9;
     for (var dr = -1; dr <= 1; dr++) {
       var rr = r + dr; if (rr < 0 || rr >= m.rows) continue;
-      var c = Math.round(((x + 50) / M.U - (rr % 2 ? M.W / 2 : 0)) / M.W);
+      var c = Math.round(((x + 50) / M.U - (rr % 2 ? M.W / 2 : 0)) / M.W) + M.C0;
       for (var dc = -1; dc <= 1; dc++) {
         var cc = c + dc; if (cc < 0 || cc >= m.cols) continue;
-        var hx = (cc * M.W + (rr % 2 ? M.W / 2 : 0)) * M.U - 50, hz = M.depth / 2 - rr * M.H * M.U, d = (hx - x) * (hx - x) + (hz - z) * (hz - z);
+        var h = hexXZ(rr * m.cols + cc), d = (h[0] - x) * (h[0] - x) + (h[1] - z) * (h[1] - z);
         if (d < bd) { bd = d; best = rr * m.cols + cc; }
       }
     }
@@ -189,12 +207,12 @@
     M.pathObj = g; M.pathCurve = curve; M.walker = [walker, glow]; M.pathT0 = performance.now(); M.walkTo = null;
     world.add(g);
   }
-  function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + m.cols * M.W / m.kx && P.lat <= m.lat0 + m.rows * M.H; }
+  function inMap(P) { var m = M.m; return P.lon >= m.lon0 && P.lat >= m.lat0 && P.lon <= m.lon0 + M.CC * M.W / m.kx && P.lat <= m.lat0 + M.CR * M.H; }
 
 
   // ── 시대별 땅 나눔(대략적인 경계) ──
   var rlabels = [];
-  function hexXZ(i) { var m = M.m, r = Math.floor(i / m.cols), c = i % m.cols; return [(c * M.W + (r % 2 ? M.W / 2 : 0)) * M.U - 50, M.depth / 2 - r * M.H * M.U]; }
+  function hexXZ(i) { var m = M.m, r = Math.floor(i / m.cols), c = i % m.cols; return [((c - M.C0) * M.W + (r % 2 ? M.W / 2 : 0)) * M.U - 50, M.depth / 2 - (r - M.R0) * M.H * M.U]; }
   function nbIdx(i) {
     var m = M.m, r = Math.floor(i / m.cols), c = i % m.cols, od = r % 2, out = [];
     [[-1, 0], [1, 0], [od ? 0 : -1, -1], [od ? 1 : 0, -1], [od ? 0 : -1, 1], [od ? 1 : 0, 1]].forEach(function (d) {
@@ -209,7 +227,7 @@
     var cache = {};
     for (var i = 0; i < N; i++) {
       col.setRGB(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
-      if (R && M.m.b[i] >= 2) {
+      if (R && M.m.b[i] >= 2 && M.core[i]) {
         var ch = R.cells.charCodeAt(i);
         if (ch !== 46) { var k = ch - 97; if (!cache[k]) cache[k] = new T.Color(R.colors[k]); col.lerp(cache[k], 0.42); }
         else col.lerp(gray, 0.38);
@@ -425,8 +443,17 @@
     var whole = solve(true), start = fillH ? solve(false) : whole;
     // 가운데: 세계 지도는 구브로 바다 쪽(그리스~이스라엘·다메섹), 이스라엘 땅은 요단 강 줄기
     if (fillH) cx = Math.max(-50, Math.min(50, M.key === 'world' ? ll2v(32.5, 35).x : ll2v(35.35, 32).x));
-    // 너무 멀리 빼서 지도가 콩알만 해지지 않게: 지도 전체가 들어오는 거리보다 조금 더까지만
-    M.maxDist = whole.d * 1.15;
+    // 너무 멀리 빼서 지도가 콩알만 해지지 않게: 지도 전체가 들어오는 거리보다 조금 더까지만.
+    // 또 둘레 바깥 땅이 화면을 다 덮는 데까지만(그보다 멀리 빼면 바깥 땅 끝이 네모로 보인다)
+    var ex0 = x0 - M.mxU, ex1 = x1 + M.mxU, ez0 = z0 - M.mzU, ez1 = z1 + M.mzU;
+    function covered(d) {
+      cam.tx = cx; cam.tz = start.tz; cam.dist = d; cam.pitch = pitch; cam.yaw = 0; applyCam(); camera.updateMatrixWorld();
+      var p = [[ex0, ez1], [ex1, ez1], [ex0, ez0], [ex1, ez0]].map(function (c) { v.set(c[0], 0, c[1]).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; });
+      return p[0][2] < 1 && p[0][0] <= 0 && p[1][0] >= W && p[0][1] >= H && p[1][1] >= H && p[2][1] <= 0 && p[3][1] <= 0 && p[2][0] <= 0 && p[3][0] >= W;
+    }
+    var cmax = start.d;
+    if (covered(start.d)) { var lo2 = start.d, hi2 = whole.d * 1.15; for (var k2 = 0; k2 < 20; k2++) { var m2 = (lo2 + hi2) / 2; if (covered(m2)) lo2 = m2; else hi2 = m2; } cmax = lo2; }
+    M.maxDist = Math.max(start.d, Math.min(whole.d * 1.15, cmax));
     Object.assign(cam, save); cam.yaw = 0; applyCam();   // 두 손가락으로 돌려 놓았어도 북쪽이 위로
     flyTo(cx, start.tz, start.d, pitch, now);
   }
