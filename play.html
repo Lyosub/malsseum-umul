@@ -59,7 +59,7 @@
     <a href="harvest.html" class="pill-lime" style="background:#f2d27a;color:#2a3a12;">열매 모으러 가기 ›</a>
   </div>
 
-  <!-- 11/21 큰 게임 카드 둘: 실제 게임 화면을 배경으로 — In Odyssey(2026-10-04 19:30부터 모두에게 공개) · 나그네 마을(시험 중: 관리자 + 지정한 학생에게만, DB 함수 can_see_ark) -->
+  <!-- 11/21 큰 게임 카드 둘: 실제 게임 화면을 배경으로 — In Odyssey(2026-10-04 19:30부터 모두에게 공개) · 나그네 마을(2026-12-01 0시 정식 오픈, 그 전엔 관리자 + 지정한 학생에게만, DB 함수 can_see_ark) -->
   <a href="odyssey/" id="odysseyCard" class="game-banner gb-ody" style="display:none">
     <img class="gb-img" src="assets/games/odyssey-banner.jpg" alt="" loading="lazy">
     <span class="gb-body">
@@ -72,7 +72,7 @@
   <a href="ark.html" id="arkCard" class="game-banner gb-ark" style="display:none">
     <img class="gb-img" src="assets/games/ark-banner.jpg" alt="" loading="lazy">
     <span class="gb-body">
-      <span class="gb-tag">🏕️ 블록 게임 <b>시험 중</b></span>
+      <span class="gb-tag" id="arkTag">🏕️ 블록 게임 <b>시험 중</b></span>
       <span class="gb-title">나그네 마을</span>
       <span class="gb-sub">재료를 캐고 옷을 지어 입고<br>친구들과 함께 마을을 꾸며요</span>
       <span class="gb-go">마을로 들어가기 ›</span>
@@ -221,10 +221,19 @@
       });
     });
   })();
-  // 나그네 마을 카드: 시험 중이라 관리자 + 지정한 학생에게만(DB 함수 can_see_ark)
+  // 나그네 마을 카드: 2026-12-01 0시(KST) 정식 오픈부터 누구에게나(로그인하지 않으면 게임 안에서 구경·연습까지).
+  // 그 전에는 관리자 + 지정한 학생에게만(DB 함수 can_see_ark).
   (function () {
     var card = document.getElementById("arkCard");
-    if (!card || typeof getClient !== "function" || !getClient()) return;
+    if (!card) return;
+    if (Date.now() >= new Date("2026-12-01T00:00:00+09:00").getTime()) {
+      card.style.display = "block";
+      var tag = document.getElementById("arkTag");
+      if (tag && Date.now() < new Date("2026-12-15T00:00:00+09:00").getTime()) tag.innerHTML = "🏕️ 블록 게임 <b>새로 열림</b>";
+      else if (tag) tag.textContent = "🏕️ 블록 게임";
+      return;
+    }
+    if (typeof getClient !== "function" || !getClient()) return;
     getSession().then(function (session) {
       if (!session) return;
       getClient().rpc("can_see_ark").then(function (res) {
