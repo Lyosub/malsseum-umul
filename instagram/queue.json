@@ -674,6 +674,18 @@
       "posted_at": "2026-11-24 19:32"
     },
     {
+      "id": "2026-11-25-odyssey",
+      "type": "reels",
+      "publish_at": "2026-11-25 17:30",
+      "status": "posted",
+      "caption_file": "instagram/captions/2026-11-25-odyssey.txt",
+      "first_comment_file": "instagram/captions/2026-11-25-odyssey.tags.txt",
+      "video": "instagram/2026-11-25-odyssey.mp4",
+      "note": "In Odyssey 플레이 영상 v7(세로 64초, 실제 게임 화면 1~8편). BGM 팀룩워십 「주와 함께 걸어가네」(전도사님 지정). 전도사님 「너가 직접 올려」 11/25 즉시 게시. 원본 작업 E:/temp/claude-work/ody-trailer/",
+      "media_id": "18125164241294501",
+      "posted_at": "2026-11-25 17:18"
+    },
+    {
       "id": "2026-11-22-cartoon",
       "type": "image",
       "publish_at": "2026-11-26 19:30",
@@ -747,6 +759,47 @@
       "posted_at": "2026-11-29 19:32"
     },
     {
+      "id": "2026-12-01-ark-open",
+      "type": "carousel",
+      "publish_at": "2026-12-01 09:00",
+      "status": "posted",
+      "caption_file": "instagram/captions/2026-12-01-ark-open.txt",
+      "first_comment_file": "instagram/captions/2026-12-01-ark-open.tags.txt",
+      "images": [
+        "instagram/2026-12-01-ark-open-01.jpg",
+        "instagram/2026-12-01-ark-open-02.jpg",
+        "instagram/2026-12-01-ark-open-03.jpg",
+        "instagram/2026-12-01-ark-open-04.jpg",
+        "instagram/2026-12-01-ark-open-05.jpg",
+        "instagram/2026-12-01-ark-open-06.jpg"
+      ],
+      "note": "나그네 마을 정식 오픈 안내 6장 캐러셀(표지·함께 짓기·캐고 만들기·마을의 하루·먼 땅·들어오는 방법+히 11:13). 그림은 예고편 촬영 장면(실제 게임). 전도사님 시간 지정 11/30(오전 9시). 원본 볼트 10. Journal/20. Weekly/2026.11/5주차/나그네 마을 오픈 게시물 v0/",
+      "media_id": "18150900406565742",
+      "posted_at": "2026-12-01 09:02"
+    },
+    {
+      "id": "2026-12-01-word2027",
+      "type": "reels",
+      "publish_at": "2026-12-01 12:00",
+      "status": "posted",
+      "caption_file": "instagram/captions/2026-12-01-word2027.txt",
+      "first_comment_file": "instagram/captions/2026-12-01-word2027.tags.txt",
+      "video": "instagram/2026-12-01-word2027.mp4",
+      "note": "「2027 나에게 주는 말씀」 광고형 릴스 42초(뽑기 열리는 날). 실제 뽑기 화면 녹화+카드, BGM 다짐 3(말씀우물 BGM 모음). 전도사님 확정 11/25. 원본 작업 E:/temp/claude-work/word2027/ad/",
+      "media_id": "18136742659806701",
+      "posted_at": "2026-12-01 12:02"
+    },
+    {
+      "id": "2026-12-01-star",
+      "type": "reels",
+      "publish_at": "2026-12-01 17:00",
+      "status": "skip",
+      "caption_file": "instagram/captions/2026-12-01-star.txt",
+      "first_comment_file": "instagram/captions/2026-12-01-star.tags.txt",
+      "video": "instagram/2026-12-01-star.mp4",
+      "note": "성탄발표회 「별 밝히기」 감사 보내기 안내 릴스 27초(12/1 받기 시작). 실제 보내기 화면 단계(부서·이름·감사 한 줄·별 보내기) + 본당 하늘 화면(예시 감사, 서버에 보내지 않고 화면만) + QR·12/1~19·눅 2:10. BGM_제미나이 25초부터. 전도사님 「내일 올라가는 별 밝히기 릴스 올려줘」 11/30. 원본 작업 E:/temp/claude-work/star/reel/ — 11/30 전도사님이 원한 건 「선물 뽑기」(새해 말씀카드) 릴스였어서 게시 멈춤(skip). 쓰려면 status를 pending으로."
+    },
+    {
       "id": "2026-11-29-verse",
       "type": "carousel",
       "publish_at": "2026-12-01 19:30",
@@ -792,57 +845,37 @@
       "note": "말씀카툰 #011 「그 자리에서」 — 11/29 설교. 발표를 앞두고 무대 뒤에서 떨던 지호가 그 자리에서 기도하고 나간다. 하단 띠 요 20:19. 전도사님 컨펌 2026-11-23."
     },
     {
-      "id": "2026-11-25-odyssey",
-      "type": "reels",
-      "publish_at": "2026-11-25 17:30",
-      "status": "posted",
-      "caption_file": "instagram/captions/2026-11-25-odyssey.txt",
-      "first_comment_file": "instagram/captions/2026-11-25-odyssey.tags.txt",
-      "video": "instagram/2026-11-25-odyssey.mp4",
-      "note": "In Odyssey 플레이 영상 v7(세로 64초, 실제 게임 화면 1~8편). BGM 팀룩워십 「주와 함께 걸어가네」(전도사님 지정). 전도사님 「너가 직접 올려」 11/25 즉시 게시. 원본 작업 E:/temp/claude-work/ody-trailer/",
-      "media_id": "18125164241294501",
-      "posted_at": "2026-11-25 17:18"
-    },
-    {
-      "id": "2026-12-01-ark-open",
+      "id": "2026-12-06-verse",
       "type": "carousel",
-      "publish_at": "2026-12-01 09:00",
-      "status": "posted",
-      "caption_file": "instagram/captions/2026-12-01-ark-open.txt",
-      "first_comment_file": "instagram/captions/2026-12-01-ark-open.tags.txt",
+      "publish_at": "2026-12-08 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-06-verse.txt",
+      "first_comment_file": "instagram/captions/2026-12-06-verse.tags.txt",
       "images": [
-        "instagram/2026-12-01-ark-open-01.jpg",
-        "instagram/2026-12-01-ark-open-02.jpg",
-        "instagram/2026-12-01-ark-open-03.jpg",
-        "instagram/2026-12-01-ark-open-04.jpg",
-        "instagram/2026-12-01-ark-open-05.jpg",
-        "instagram/2026-12-01-ark-open-06.jpg"
+        "instagram/2026-12-06-verse-01.jpg",
+        "instagram/2026-12-06-verse-02.jpg",
+        "instagram/2026-12-06-verse-03.jpg",
+        "instagram/2026-12-06-verse-04.jpg",
+        "instagram/2026-12-06-verse-05.jpg",
+        "instagram/2026-12-06-verse-06.jpg",
+        "instagram/2026-12-06-verse-07.jpg",
+        "instagram/2026-12-06-verse-08.jpg",
+        "instagram/2026-12-06-verse-09.jpg",
+        "instagram/2026-12-06-verse-10.jpg"
       ],
-      "note": "나그네 마을 정식 오픈 안내 6장 캐러셀(표지·함께 짓기·캐고 만들기·마을의 하루·먼 땅·들어오는 방법+히 11:13). 그림은 예고편 촬영 장면(실제 게임). 전도사님 시간 지정 11/30(오전 9시). 원본 볼트 10. Journal/20. Weekly/2026.11/5주차/나그네 마을 오픈 게시물 v0/",
-      "media_id": "18150900406565742",
-      "posted_at": "2026-12-01 09:02"
+      "note": "말씀게시물 — 12/6 설교 「말씀대로」(눅 1:30-38). 10장 캐러셀, 4장 눅 1:37, 5~7장 대지 제목 그대로, 8장 약속 셋, 10장 이번 주 찬양(피아워십). 배경 밤의 갈릴리 마을(GPT). 전도사님 컨펌 2026-12-01."
     },
     {
-      "id": "2026-12-01-word2027",
-      "type": "reels",
-      "publish_at": "2026-12-01 12:00",
-      "status": "posted",
-      "caption_file": "instagram/captions/2026-12-01-word2027.txt",
-      "first_comment_file": "instagram/captions/2026-12-01-word2027.tags.txt",
-      "video": "instagram/2026-12-01-word2027.mp4",
-      "note": "「2027 나에게 주는 말씀」 광고형 릴스 42초(뽑기 열리는 날). 실제 뽑기 화면 녹화+카드, BGM 다짐 3(말씀우물 BGM 모음). 전도사님 확정 11/25. 원본 작업 E:/temp/claude-work/word2027/ad/",
-      "media_id": "18136742659806701",
-      "posted_at": "2026-12-01 12:02"
-    },
-    {
-      "id": "2026-12-01-star",
-      "type": "reels",
-      "publish_at": "2026-12-01 17:00",
-      "status": "skip",
-      "caption_file": "instagram/captions/2026-12-01-star.txt",
-      "first_comment_file": "instagram/captions/2026-12-01-star.tags.txt",
-      "video": "instagram/2026-12-01-star.mp4",
-      "note": "성탄발표회 「별 밝히기」 감사 보내기 안내 릴스 27초(12/1 받기 시작). 실제 보내기 화면 단계(부서·이름·감사 한 줄·별 보내기) + 본당 하늘 화면(예시 감사, 서버에 보내지 않고 화면만) + QR·12/1~19·눅 2:10. BGM_제미나이 25초부터. 전도사님 「내일 올라가는 별 밝히기 릴스 올려줘」 11/30. 원본 작업 E:/temp/claude-work/star/reel/ — 11/30 전도사님이 원한 건 「선물 뽑기」(새해 말씀카드) 릴스였어서 게시 멈춤(skip). 쓰려면 status를 pending으로."
+      "id": "2026-12-06-cartoon",
+      "type": "image",
+      "publish_at": "2026-12-10 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-06-cartoon.txt",
+      "first_comment_file": "instagram/captions/2026-12-06-cartoon.tags.txt",
+      "images": [
+        "instagram/2026-12-06-cartoon.jpg"
+      ],
+      "note": "말씀카툰 #012 「잊지 않으셨어」 — 12/6 설교. 저녁 버스 정류장에서 지키지 않은 약속 때문에 시무룩하던 지호가 성탄 별을 보고 하나님은 약속을 잊지 않으심을 떠올린다. 하단 띠 눅 1:37. 전도사님 컨펌 2026-12-01."
     }
   ],
   "skip_days": [
