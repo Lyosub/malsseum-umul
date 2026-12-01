@@ -1,13 +1,43 @@
 {
-  "generated_kst": "2026-11-30 12:33",
+  "generated_kst": "2026-12-01 19:58",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 144,
     "follows_count": 110,
-    "media_count": 189
+    "media_count": 194
   },
   "posts": [
+    {
+      "id": "18076199039779835",
+      "type": "FEED",
+      "media_type": "CAROUSEL_ALBUM",
+      "timestamp_utc": "2026-12-01T10:33:23+0000",
+      "permalink": "https://www.instagram.com/p/DgZxi-lFAFe/",
+      "caption_first_line": "작은 마을에서 나오신 이 왕은 어떤 분일까요?",
+      "likes": 1,
+      "comments": 1
+    },
+    {
+      "id": "18136742659806701",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-01T03:03:48+0000",
+      "permalink": "https://www.instagram.com/reel/DgY-EU0Rwgl/",
+      "caption_first_line": "🎁 2027 나에게 주는 말씀",
+      "likes": 3,
+      "comments": 2
+    },
+    {
+      "id": "18150900406565742",
+      "type": "FEED",
+      "media_type": "CAROUSEL_ALBUM",
+      "timestamp_utc": "2026-12-01T00:03:24+0000",
+      "permalink": "https://www.instagram.com/p/DgYpco1oBlm/",
+      "caption_first_line": "🏡 나그네 마을 — 문이 열렸어요",
+      "likes": 10,
+      "comments": 1
+    },
     {
       "id": "18081980114417195",
       "type": "REELS",
@@ -15,7 +45,7 @@
       "timestamp_utc": "2026-11-29T10:33:06+0000",
       "permalink": "https://www.instagram.com/reel/DgUn5C8OxHd/",
       "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「작을지라도」 (미가 5장 2-5절)",
-      "likes": 7,
+      "likes": 8,
       "comments": 1
     },
     {
@@ -25,7 +55,7 @@
       "timestamp_utc": "2026-11-29T10:03:44+0000",
       "permalink": "https://www.instagram.com/reel/DgUkdKfhT6m/",
       "caption_first_line": "11월의 말씀연결 · 성경 속 연결고리 · 엘리야에서 베들레헴까지",
-      "likes": 5,
+      "likes": 6,
       "comments": 1
     },
     {
@@ -75,7 +105,7 @@
       "timestamp_utc": "2026-11-24T10:33:23+0000",
       "permalink": "https://www.instagram.com/p/DgHv-ojIMMO/",
       "caption_first_line": "왜 예수님이 \"만물의 으뜸\"이실까요?",
-      "likes": 11,
+      "likes": 12,
       "comments": 1
     },
     {
@@ -226,36 +256,6 @@
       "permalink": "https://www.instagram.com/reel/DfbRwVNDzRl/",
       "caption_first_line": "야고보의 편지를 받은 사람들은 시련 속에 있었습니다.",
       "likes": 13,
-      "comments": 1
-    },
-    {
-      "id": "17975109729139135",
-      "type": "FEED",
-      "media_type": "IMAGE",
-      "timestamp_utc": "2026-11-05T10:32:33+0000",
-      "permalink": "https://www.instagram.com/p/DfW0x2Vm4Rc/",
-      "caption_first_line": "바쁜 아침, 1분이면 충분합니다.",
-      "likes": 6,
-      "comments": 1
-    },
-    {
-      "id": "18143005081533013",
-      "type": "FEED",
-      "media_type": "CAROUSEL_ALBUM",
-      "timestamp_utc": "2026-11-04T00:03:12+0000",
-      "permalink": "https://www.instagram.com/p/DfTH-FFEcLN/",
-      "caption_first_line": "말씀우물이 새로워졌어요 💧",
-      "likes": 7,
-      "comments": 1
-    },
-    {
-      "id": "18142657312714719",
-      "type": "FEED",
-      "media_type": "CAROUSEL_ALBUM",
-      "timestamp_utc": "2026-11-03T10:33:19+0000",
-      "permalink": "https://www.instagram.com/p/DfRrR30m6K_/",
-      "caption_first_line": "하나님이 먼저 부르셨으니, 이제 가까이 갑니다.",
-      "likes": 16,
       "comments": 1
     }
   ]
