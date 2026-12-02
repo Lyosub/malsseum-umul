@@ -235,7 +235,10 @@
     padding:6px 10px 7px; font-size:12px; line-height:1.45; display:flex; align-items:center; gap:8px; }
   #quest .qt { flex:1; } #qHead { color:#ffff8c; } #qText { color:#fff; }
   #qBtn, #qSkip { height:28px; font-size:12px; padding:0 6px; flex:none; }
-  #qSkip[hidden], #mapFriend[hidden], #mapPerson[hidden] { display:none; }
+  #qSkip[hidden], #mapFriend[hidden], #mapPerson[hidden], #mapSpot[hidden], #mapSendSpot[hidden] { display:none; }
+  body:not(.adm) #mapPerson .admOnly { display:none; }
+  #mapSpot { grid-column:1/-1; }
+  #mapSpot:not([hidden]) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   #mapLegend, #mapPerson { grid-column:1/-1; }
   #mapPerson:not([hidden]) { display:flex; align-items:center; gap:8px; }
   #mapPersonName { overflow-wrap:anywhere; }
@@ -473,7 +476,7 @@
   body.touch #pause.show { overflow:auto; }
   @media (max-height:460px) { body.touch #pause.show { justify-content:flex-start; } }
   #practice .panel { width:min(430px, 94vw); max-height:calc(100dvh - 24px); overflow:auto; }
-  #practice .mc, body.touch #friends .mc, body.touch #mapPerson .mc { min-height:44px; }
+  #practice .mc, body.touch #friends .mc, body.touch #mapPerson .mc, body.touch #mapSpot .mc { min-height:44px; }
   #practiceScene { position:relative; min-height:108px; padding:14px; background:linear-gradient(#91c3e2 55%,#7fa950 55%); border:2px solid #43594b; display:flex; align-items:center; justify-content:center; gap:12px; }
   #practiceDoor { min-height:88px !important; position:relative; padding-right:22px; background:#896344; color:white; }
   #practiceDoor::after { content:''; position:absolute; right:8px; top:50%; width:6px; height:6px; background:#efd07a; }
@@ -1041,7 +1044,8 @@
       <button id="go_sinai" class="mc">⛰ 시내 산</button>
       <button id="go_visit" class="mc">🏡 친구 집 구경</button>
       <div id="mapLegend" style="font-size:12px">지도 점 · 파랑 친구 / 연두 파티 / 회색 다른 사람</div>
-      <div id="mapPerson" hidden><b id="mapPersonName"></b> <button id="mapFriend" class="mc">친구 신청</button></div>
+      <div id="mapPerson" hidden><b id="mapPersonName"></b> <button id="mapFriend" class="mc">친구 신청</button> <button id="mapGoPeer" class="mc admOnly">🧭 그 사람에게 가기</button> <button id="mapCallPeer" class="mc admOnly">📍 내 곁으로 부르기</button></div>
+      <div id="mapSpot" hidden><b id="mapSpotXY"></b> <button id="mapGoSpot" class="mc">🧭 여기로 가기</button> <button id="mapSendSpot" class="mc"></button></div>
       <div id="mapPeople"></div>
       <input id="mapPinLabel" maxlength="20" aria-label="내 장소 이름" placeholder="장소 이름 (선택)">
       <button id="mapPinNow" class="mc">지금 장소 표시</button>
@@ -1121,7 +1125,7 @@
 <script src="assets/supabase-config.js"></script>
 <script src="assets/vendor/supabase-js.js"></script>
 <script src="assets/verses-data.js"></script>
-<script src="assets/ark-game.js?v=0409a320cf"></script>
+<script src="assets/ark-game.js?v=8957552f77"></script>
 <script>
 // 6초 동안 화면을 만지지 않으면 버튼·정보를 옅게(놀이에 집중), 만지면 바로 돌아온다(11/25)
 (function () { var t, b = document.body; function wake() { b.classList.remove('hud-idle'); clearTimeout(t); t = setTimeout(function () { b.classList.add('hud-idle'); }, 6000); }

@@ -830,6 +830,10 @@
     on('mapX', function () { closePanel(); });
     on('mMapVisible', function () { S.mapVisible = S.mapVisible === false; NET.sentKey = ''; saveSettings(); updateMenuLabels(); });
     $('bigmapc').addEventListener('click', selectMapPerson);
+    on('mapGoPeer', function () { var p = NET.peers[selectedMapPeer]; if (!isAdm() || !p) return; admTeleport(p.tx + 1, p.ty, p.tz, '🧭 「' + shortName(NET.names[selectedMapPeer], 8) + '」 곁으로 왔어요'); });
+    on('mapCallPeer', function () { if (!isAdm() || !NET.peers[selectedMapPeer]) return; admMoveOther(selectedMapPeer, P.x + 1, P.y, P.z); });
+    on('mapGoSpot', function () { if (!isAdm() || !mapSpotPt) return; var s = mapSpotPt; mapSpotPt = null; $('mapSpot').hidden = true; admTeleport(s.x, surfaceY(Math.floor(s.x), Math.floor(s.z)), s.z, '🧭 X ' + Math.floor(s.x) + ' · Z ' + Math.floor(s.z) + '로 왔어요'); });
+    on('mapSendSpot', function () { if (!isAdm() || !mapSpotPt || !NET.peers[admPeer]) return; var s = mapSpotPt; admMoveOther(admPeer, s.x, surfaceY(Math.floor(s.x), Math.floor(s.z)), s.z); });
     on('mapFriend', function () {
       var nick = NET.names[selectedMapPeer]; if (nick && canRequestMapFriend(selectedMapPeer)) friendRequest(nick);
     });

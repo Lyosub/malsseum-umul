@@ -334,6 +334,7 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ark_world_edits' }, function (r) { var w = r.new; if (w && w.user_id !== me.id) queueRemote(w.user_id, [w.x, w.y, w.z, w.id]); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ark_world_edits' }, function (r) { var w = r.new; if (w && w.user_id !== me.id) queueRemote(w.user_id, [w.x, w.y, w.z, w.id]); })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ark_world_edits' }, function (r) { var w = r.old; if (w && w.x !== undefined) queueRevert(w.x, w.y, w.z); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ark_admin_moves', filter: 'target=eq.' + me.id }, function (r) { if (r.new && r.new.target) adminMoved(r.new); })   // 12/2 관리자가 옮김(내 줄만 받음)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ark_plot_edits' }, function (r) { var w = r.new; if (w && w.user_id !== me.id) queueRemote(w.user_id, [w.x, w.y, w.z, w.b]); })
       .on('presence', { event: 'sync' }, function () {
         var st = ch.presenceState(); NET.meta = {};

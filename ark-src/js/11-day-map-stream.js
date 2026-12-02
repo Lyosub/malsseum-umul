@@ -463,7 +463,7 @@
       });
     });
   }
-  var mapPeople = [], selectedMapPeer = '';
+  var mapPeople = [], selectedMapPeer = '', mapView = null, mapSpotPt = null, admPeer = '';   // 12/2 관리자: 고른 자리·마지막으로 고른 사람
   function mapPeerColor(u) {
     return partyMate(u) ? '#a7e86e' : (FRIENDS.accepted.has(u) ? '#67c6ff' : '#c0c6cd');
   }
@@ -517,6 +517,21 @@
       else $('mapFriend').hidden = !canRequestMapFriend(selectedMapPeer);
     }
   }
+  // 12/2 관리자 옮기기: 나는 바로 순간 이동, 다른 사람은 서버(admin_ark_move)에 적으면 그 사람 화면이 실시간으로 받아 옮겨 감
+  function admTeleport(x, y, z, msg) { closePanel(); teleport(x, y, z); NET.sentKey = ''; toast(msg); }
+  function admMoveOther(u, x, y, z) {
+    var nm = NET.names[u] || '친구';
+    if (!client || !me) return toast('로그인해야 옮길 수 있어요');
+    client.rpc('admin_ark_move', { p_user: u, p_x: x, p_y: y, p_z: z }).then(function (r) {
+      toast(!r.error && r.data ? '📍 「' + shortName(nm, 8) + '」을(를) 옮겼어요 (X ' + Math.floor(x) + ' · Z ' + Math.floor(z) + ')' : '옮기지 못했어요' + (r.error ? ' — ' + r.error.message : ''));
+    }, function () { toast('옮기지 못했어요 — 연결을 확인해 주세요'); });
+  }
+  function adminMoved(m) {
+    if (!m || !me || m.target !== me.id || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
+    if (ui !== 'play') { try { closePanel(); } catch (e) {} }
+    teleport(m.x, m.y, m.z); NET.sentKey = '';
+    toast('🧭 선생님이 이곳으로 옮겼어요');
+  }
   function canRequestMapFriend(id) {
     return FRIENDS.ready && !FRIENDS.hidden.has(id) && !FRIENDS.rows.some(function (row) { return row.id === id; });
   }
@@ -561,7 +576,16 @@
     if (hit) {
       $('mapPersonName').textContent = NET.names[hit.u];
       $('mapFriend').hidden = !canRequestMapFriend(hit.u);
+      admPeer = hit.u; mapSpotPt = null; $('mapSpot').hidden = true;
+    } else if (isAdm() && mapView) {   // 12/2 관리자: 빈 자리를 누르면 그 좌표로 가기 · 마지막으로 고른 사람 보내기
+      var wx = (event.clientX - rect.left) * cv.width / rect.width / mapView.sc + mapView.ox, wz = (event.clientY - rect.top) * cv.height / rect.height / mapView.sc + mapView.oz;
+      mapSpotPt = { x: Math.max(1, Math.min(WS - 2, Math.floor(wx) + 0.5)), z: Math.max(1, Math.min(WS - 2, Math.floor(wz) + 0.5)) };
+      $('mapSpotXY').textContent = '📍 X ' + Math.floor(mapSpotPt.x) + ' · Z ' + Math.floor(mapSpotPt.z);
+      var pn = admPeer && NET.peers[admPeer] && NET.names[admPeer];
+      $('mapSendSpot').hidden = !pn; if (pn) $('mapSendSpot').textContent = '📍 「' + shortName(pn, 6) + '」 여기로 보내기';
+      $('mapSpot').hidden = false;
     }
+    if (isAdm()) drawMap(cv, true);
   }
   // 작은 지도: 내 둘레 320칸 / 큰 지도: 온 세계
   function drawMap(cv, big) {
@@ -585,6 +609,7 @@
     }
     drawMapRails(x, ox, oz, sc, w, h); drawMapBed(x, big, ox, oz, sc);
     drawMapPeople(x, big, ox, oz, sc, w, h);
+    if (big) { mapView = { ox: ox, oz: oz, sc: sc }; if (mapSpotPt && isAdm()) { var sx = (mapSpotPt.x - ox) * sc, sz = (mapSpotPt.z - oz) * sc; x.strokeStyle = '#ffd84a'; x.lineWidth = 3; x.beginPath(); x.moveTo(sx - 6, sz - 6); x.lineTo(sx + 6, sz + 6); x.moveTo(sx + 6, sz - 6); x.lineTo(sx - 6, sz + 6); x.stroke(); } }
     drawVillagePins(x, ox, oz, sc, w, h);
     drawFrontierMap(x,big,ox,oz,sc);
     if (forestRoute) {
