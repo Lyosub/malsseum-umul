@@ -1088,6 +1088,116 @@
         "instagram/qt/2026-12-20.jpg"
       ],
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py."
+    },
+    {
+      "id": "2026-12-21-qt",
+      "type": "story",
+      "publish_at": "2026-12-21 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-21.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-22-qt",
+      "type": "story",
+      "publish_at": "2026-12-22 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-22.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-23-qt",
+      "type": "story",
+      "publish_at": "2026-12-23 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-23.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-24-qt",
+      "type": "story",
+      "publish_at": "2026-12-24 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-24.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-25-qt",
+      "type": "story",
+      "publish_at": "2026-12-25 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-25.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-26-qt",
+      "type": "story",
+      "publish_at": "2026-12-26 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-26.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-27-qt",
+      "type": "story",
+      "publish_at": "2026-12-27 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-27.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-28-qt",
+      "type": "story",
+      "publish_at": "2026-12-28 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-28.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-29-qt",
+      "type": "story",
+      "publish_at": "2026-12-29 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-29.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-30-qt",
+      "type": "story",
+      "publish_at": "2026-12-30 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-30.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-31-qt",
+      "type": "story",
+      "publish_at": "2026-12-31 07:00",
+      "status": "pending",
+      "images": [
+        "instagram/qt/2026-12-31.jpg"
+      ],
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
     }
   ],
   "skip_days": [
