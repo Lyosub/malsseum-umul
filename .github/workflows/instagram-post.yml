@@ -7,6 +7,7 @@ name: 중등부 인스타 예약 게시 (말씀게시물·말씀카툰·설교�
 #  - 목요일 오후 4시 → **말씀카툰**: 그 설교가 아이 일상에 부딪히는 지점을 그린 4컷
 #  - 토요일 오후 1시 → **설교예고숏츠**: 다음날 설교 본문의 시대적 배경을 담은 9:16 릴스(영상)
 #  - 해시태그는 본문에 넣지 않고 첫 댓글로 단다(first_comment_file).
+#  - (2026-12-02) type=story: 말씀우물 「오늘의 QT」 한 장 스토리를 매일 올린다(images 만, 캡션 없음).
 #  - 전부 그 주 주일까지 만들어 전도사님 컨펌을 받은 뒤 대기열에 넣는다.
 #
 # 동작 방식
@@ -213,6 +214,40 @@ jobs:
           for ID in $SEL; do
             echo "──────────── $ID ────────────"
             TYPE=$(jq -r --arg id "$ID" '.posts[] | select(.id==$id) | .type' instagram/queue.json)
+
+            # ── 스토리만 올리기(2026-12-02, 말씀우물 「오늘의 QT」 한 장 스토리) ──────────
+            # images 의 9:16 JPEG 을 차례로 스토리로 올린다. 캡션·첫 댓글 없음.
+            if [ "$TYPE" = "story" ]; then
+              BASE="https://logoswell.kr"; SMID=""
+              mapfile -t SIMGS < <(jq -r --arg id "$ID" '.posts[] | select(.id==$id) | .images[]' instagram/queue.json)
+              for P in "${SIMGS[@]}"; do
+                CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$P"); echo "  확인: $P → HTTP $CODE"
+                if [ "$CODE" != "200" ]; then echo "::error::스토리 이미지에 접근할 수 없습니다: $BASE/$P"; exit 1; fi
+                SRESP=$(curl -s -X POST "$API/$IG_USER_ID/media" -d "media_type=STORIES" --data-urlencode "image_url=$BASE/$P" -d "access_token=$IG_TOKEN")
+                SC=$(echo "$SRESP" | jq -r '.id // empty' 2>/dev/null || true)
+                if [ -z "$SC" ]; then
+                  echo "::error::스토리 컨테이너 생성 실패: $SRESP"
+                  jq --arg id "$ID" '(.posts[] | select(.id==$id) | .status) = "failed"' instagram/queue.json > tmp && mv tmp instagram/queue.json
+                  exit 1
+                fi
+                for i in $(seq 1 12); do
+                  SST=$(curl -s "$API/$SC?fields=status_code&access_token=$IG_TOKEN" | jq -r '.status_code // empty'); echo "  상태($i/12): ${SST:-?}"
+                  [ "$SST" = "FINISHED" ] && break; [ "$SST" = "ERROR" ] && { echo "::error::메타가 스토리 이미지 처리에 실패했습니다"; exit 1; }
+                  sleep 5
+                done
+                SRES=$(curl -s -X POST "$API/$IG_USER_ID/media_publish" -d "creation_id=$SC" -d "access_token=$IG_TOKEN")
+                SMID=$(echo "$SRES" | jq -r '.id // empty' 2>/dev/null || true)
+                if [ -z "$SMID" ]; then
+                  echo "::error::스토리 게시 실패: $SRES"
+                  jq --arg id "$ID" '(.posts[] | select(.id==$id) | .status) = "failed"' instagram/queue.json > tmp && mv tmp instagram/queue.json
+                  exit 1
+                fi
+                echo "  📱 스토리 게시 완료. story_media_id=$SMID"
+              done
+              jq --arg id "$ID" --arg mid "$SMID" --arg at "$NOW_KST" '(.posts[] | select(.id==$id)) |= (.status = "posted" | .media_id = $mid | .posted_at = $at)' instagram/queue.json > tmp && mv tmp instagram/queue.json
+              POSTED=$((POSTED+1))
+              continue
+            fi
             CAPFILE=$(jq -r --arg id "$ID" '.posts[] | select(.id==$id) | .caption_file' instagram/queue.json)
 
             if [ ! -f "$CAPFILE" ]; then echo "::error::캡션 파일 없음: $CAPFILE"; exit 1; fi
