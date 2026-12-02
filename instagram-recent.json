@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-01 19:58",
+  "generated_kst": "2026-12-03 02:35",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 144,
     "follows_count": 110,
-    "media_count": 194
+    "media_count": 195
   },
   "posts": [
+    {
+      "id": "17957524710343189",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-02T10:34:04+0000",
+      "permalink": "https://www.instagram.com/reel/DgcWWi8vN6K/",
+      "caption_first_line": "약속에서 다시 오심까지, 예수 그리스도 ✦",
+      "likes": 6,
+      "comments": 1
+    },
     {
       "id": "18076199039779835",
       "type": "FEED",
@@ -15,7 +25,7 @@
       "timestamp_utc": "2026-12-01T10:33:23+0000",
       "permalink": "https://www.instagram.com/p/DgZxi-lFAFe/",
       "caption_first_line": "작은 마을에서 나오신 이 왕은 어떤 분일까요?",
-      "likes": 1,
+      "likes": 4,
       "comments": 1
     },
     {
@@ -75,7 +85,7 @@
       "timestamp_utc": "2026-11-27T10:33:29+0000",
       "permalink": "https://www.instagram.com/p/DgPeYHFFjkK/",
       "caption_first_line": "대림절이 뭘까요? 성탄을 기다리는 4주입니다.",
-      "likes": 9,
+      "likes": 10,
       "comments": 1
     },
     {
@@ -105,7 +115,7 @@
       "timestamp_utc": "2026-11-24T10:33:23+0000",
       "permalink": "https://www.instagram.com/p/DgHv-ojIMMO/",
       "caption_first_line": "왜 예수님이 \"만물의 으뜸\"이실까요?",
-      "likes": 12,
+      "likes": 13,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/reel/DfejKcvgqBF/",
       "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「서로 기도하는 자」 (야고보서 5장 13-20절)",
       "likes": 8,
-      "comments": 1
-    },
-    {
-      "id": "18109850102246205",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-07T04:02:59+0000",
-      "permalink": "https://www.instagram.com/reel/DfbRwVNDzRl/",
-      "caption_first_line": "야고보의 편지를 받은 사람들은 시련 속에 있었습니다.",
-      "likes": 13,
       "comments": 1
     }
   ]
