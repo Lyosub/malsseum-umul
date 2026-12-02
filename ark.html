@@ -599,7 +599,7 @@
   #tour .trow { display:flex; align-items:center; gap:6px; justify-content:flex-end; }
   #tour .trow small { margin-right:auto; opacity:.75; }
   #tour .tnext { background:#4f7d3c; color:#fff; }
-  #craftQ { width:100%; box-sizing:border-box; height:30px; margin:0 0 4px; padding:0 8px; font-size:14px; border:2px solid #373737; flex:none; }
+  #craftQ, #bagQ { width:100%; box-sizing:border-box; height:30px; margin:0 0 4px; padding:0 8px; font-size:14px; border:2px solid #373737; flex:none; }
   /* 가방·만들기 한 화면(11/20): 왼쪽 세로 탭 · 가운데 칸 · 오른쪽 자세히 · 아래 단축 칸 */
   #inv .panel.invPanel { width:min(980px, 100%); display:flex; flex-direction:column; }
   .invTop { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
@@ -895,6 +895,7 @@
         <div id="bagView">
           <div class="invHead"><b><img class="uic" src="assets/ark-ui/bag.png" alt=""> 가방</b> <small id="bagUse"></small> <button id="bagSort" class="mc"><img class="uic" src="assets/ark-ui/sort.png" alt=""> 정리</button></div>
           <div id="bagCats" class="bagCats"></div>
+          <input id="bagQ" placeholder="🔍 이름으로 찾기" aria-label="가방 물건 이름으로 찾기">
           <div id="invGrid"></div>
         </div>
         <div id="craftView" style="display:none">
@@ -1120,7 +1121,7 @@
 <script src="assets/supabase-config.js"></script>
 <script src="assets/vendor/supabase-js.js"></script>
 <script src="assets/verses-data.js"></script>
-<script src="assets/ark-game.js?v=1af1d6f36d"></script>
+<script src="assets/ark-game.js?v=7c6e73f778"></script>
 <script>
 // 6초 동안 화면을 만지지 않으면 버튼·정보를 옅게(놀이에 집중), 만지면 바로 돌아온다(11/25)
 (function () { var t, b = document.body; function wake() { b.classList.remove('hud-idle'); clearTimeout(t); t = setTimeout(function () { b.classList.add('hud-idle'); }, 6000); }

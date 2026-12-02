@@ -4932,7 +4932,7 @@
     more.addEventListener('click', function () { openPanel('inv'); sfx('click'); });
     bar.appendChild(more);
   }
-  var invTab = 'bag', craftCat = 'block', bagPick = null, craftQuery = '';
+  var invTab = 'bag', craftCat = 'block', bagPick = null, craftQuery = '', bagQuery = '', craftPick = null;   // 12/2 가방에도 이름 찾기 · 만들기에서 직접 누른 제작법
   var BAG_CATS = [['all', '전체'], ['block', '🧱 블록'], ['tool', '⛏ 도구·옷'], ['food', '🍞 먹을 것'], ['item', '💎 재료'], ['deco', '🪑 꾸미기']];
   function bagCat(id) {
     var k = B[id] && B[id][6];
@@ -4983,9 +4983,11 @@
         b.addEventListener('click', function (e) { e.stopPropagation(); S.bagCat = c[0]; saveSettings(); sfx('click'); bagPick = null; renderInv(); });
         cats.appendChild(b);
       });
+      var bq = $('bagQ'); if (bq && document.activeElement !== bq) bq.value = bagQuery;
       var showCat = S.bagCat || 'all', shown = 0;
       BAGSLOT.forEach(function (id, i) {
         if (showCat !== 'all' && (!id || bagCat(id) !== showCat)) return;
+        if (bagQuery && (!id || B[id][0].indexOf(bagQuery) < 0)) return;
         shown++;
         var d = document.createElement('button'), on = bagPick && bagPick.from === 'bag' && bagPick.i === i;
         d.className = 'islot' + (on ? ' pick' : '') + (id ? '' : ' empty'); d.innerHTML = id ? slotHTML(id, SC[i]) : ''; d.title = id ? B[id][0] + (isAdm() ? '' : ' ' + SC[i] + '개') : '빈 칸';
@@ -5013,7 +5015,7 @@
         });
         grid.appendChild(d);
       });
-      if (showCat !== 'all' && !shown) { var e0 = document.createElement('div'); e0.className = 'bagEmpty'; e0.textContent = '이 분류에 든 것이 없어요'; grid.appendChild(e0); }
+      if ((showCat !== 'all' || bagQuery) && !shown) { var e0 = document.createElement('div'); e0.className = 'bagEmpty'; e0.textContent = bagQuery ? '가방에 「' + bagQuery + '」이(가) 없어요' : '이 분류에 든 것이 없어요'; grid.appendChild(e0); }
     }
     // 아래 단축 칸(가방·만들기 모두)
     var row = $('invHot'); row.innerHTML = '';
@@ -5027,6 +5029,13 @@
           if (j >= 0 && j !== i) HOTBAR[j] = HOTBAR[i];   // 같은 것이 다른 칸에 있으면 서로 바꿈
           HOTBAR[i] = pid; saveSettings(); bagPick = null; setSel(i, true); renderHotbar(); renderInv();
           $('invName').textContent = B[pid][0] + ' → ' + (i + 1) + '번 단축 칸'; return;
+        }
+        // 12/2 만들기 쪽에서 제작법을 직접 누른 뒤 단축 칸을 누르면: 그 물건이 가방에 있으면(관리자는 언제나) 이 칸에 넣는다. 원래 있던 것은 가방에 그대로
+        if (invTab === 'craft' && craftPick && craftPick === invSel && craftPick.k === 'rec' && INV.indexOf(craftPick.rc.out[0]) >= 0 && have(craftPick.rc.out[0]) > 0) {
+          var cid = craftPick.rc.out[0], cj = HOTBAR.indexOf(cid), old = HOTBAR[i];
+          if (cj >= 0 && cj !== i) HOTBAR[cj] = HOTBAR[i];
+          HOTBAR[i] = cid; saveSettings(); craftPick = null; bagPick = null; setSel(i, true); renderHotbar(); renderInv();
+          $('invName').textContent = B[cid][0] + ' → ' + (i + 1) + '번 단축 칸' + (old && old !== cid && cj < 0 ? ' (' + jo(B[old][0], '은', '는') + ' 가방에 그대로 있어요)' : ''); return;
         }
         if (bagPick && bagPick.from === 'hot') {   // 단축 칸끼리 자리 바꾸기
           if (bagPick.i !== i) { var t2 = HOTBAR[i]; HOTBAR[i] = HOTBAR[bagPick.i]; HOTBAR[bagPick.i] = t2; saveSettings(); $('invName').textContent = '단축 칸 자리를 바꿨어요'; }
@@ -5073,7 +5082,10 @@
       if (it.k === 'rec' && it.ok && !isAdm()) { var n = craftTimes(it.rc) * it.rc.out[1]; if (n > 0) h += '<i>' + (n > 99 ? '99+' : n) + '</i>'; }
       if (it.k === 'rep') h += '<em>🔧</em>'; if (it.k === 'lock') h += '<em>🔒</em>';
       d.innerHTML = h; d.title = it.k === 'lock' ? '아직 모르는 제작법' : (it.k === 'rep' ? toolName(it.id) + ' 고치기' : B[out][0]);
-      d.addEventListener('click', function (e) { e.stopPropagation(); sfx('click'); invSel = it; renderInv(); });
+      d.addEventListener('click', function (e) {
+        e.stopPropagation(); sfx('click'); invSel = it; craftPick = it; renderInv();
+        if (it.k === 'rec' && have(it.rc.out[0]) > 0) $('invName').textContent = B[it.rc.out[0]][0] + ' — 아래 단축 칸을 누르면 가방에 있는 것을 그 칸에 넣어요';
+      });
       list.appendChild(d);
     });
     if (!items.length) { var e = document.createElement('div'); e.className = 'bagEmpty'; e.textContent = craftQuery ? '찾는 제작법이 없어요' : (craftCat === 'recent' ? '아직 만든 것이 없어요 — 만들면 여기에 모여요' : '아직 이 분류의 제작법이 없어요'); list.appendChild(e); }
@@ -5645,6 +5657,7 @@
     on('tabBag', function () { invTab = lastBC; renderInv(); sfx('click'); });
     on('tabDex', function () { invTab = 'dex'; renderInv(); sfx('click'); });
     $('craftQ').addEventListener('input', function () { craftQuery = this.value.trim(); invSel = null; renderInv(); });
+    $('bagQ').addEventListener('input', function () { bagQuery = this.value.trim(); bagPick = null; renderInv(); });
     $('craftStage').addEventListener('click', function () { $('invName').textContent = this.title + ' · 재료를 처음 얻으면 그 재료로 만드는 법이 열려요'; sfx('click'); });
     on('tLook', function () { openLooks(); });
     on('btnLook', function () { openLooks(); });
