@@ -1122,7 +1122,9 @@
   ];
   function ptRun(k) {
     var it = PT_LIST.filter(function (x) { return x[0] === k; })[0]; if (!it) return;
-    ptCur = k; S.f3 = S.f3 || {}; S.f4 = S.f4 || {}; S.f5 = S.f5 || {}; delete S.f3.astro; delete S.f4.bow; delete S.f5.lamp; S.walked = 0; S.herded = 0; S.psalmOk = 1; S.f1 = S.f1 || {}; S.f1.chord = 1; S.seenIntro[it[1]] = 1; save();
+    ptCur = k; S.f3 = S.f3 || {}; S.f4 = S.f4 || {}; S.f5 = S.f5 || {}; delete S.f3.astro; delete S.f4.bow; delete S.f5.lamp; S.walked = 0; S.herded = 0; S.psalmOk = 1; S.f1 = S.f1 || {}; S.f1.chord = 1; S.seenIntro[it[1]] = 1;
+    /* 12/2: 11/28에 앞 문제를 먼저 풀어야 열리게 바뀐 것들 — 폰 시험에서는 앞 단계를 푼 것으로(해시계·별 지도·예물 기억·숫자 쪽지·꿈에 본 길·분필 자국·물시계) */
+    S.f2 = S.f2 || {}; S.f2.sun = 1; S.f3.chart = 1; S.f3x = S.f3x || {}; S.f3x.memory = 1; S.f4x = S.f4x || {}; S.f4x.bookc = 1; S.f5x = S.f5x || {}; S.f5x.vision = 1; S.f5x.chalk = 1; S.f5.xt = 1; save();
     closeModal(); enterRoom(it[1]); $('dialog').hidden = true;
     setTimeout(function () {
       $('dialog').hidden = true; var R = BN.ROOMS[it[1]];

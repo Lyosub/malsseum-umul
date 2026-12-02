@@ -262,7 +262,7 @@
         if (got === want) { A.closeModal(); A.solve(R); } else A.wrong('stars3', '별들이 아무 모양도 이루지 않는다');
       };
       row.appendChild(clr); row.appendChild(go); w.appendChild(row);
-      w.appendChild(A.el('p', 'tiny-note howto', '별 둘을 차례로 누르면 선이 이어져요(다시 누르면 지워져요). 지붕에서는 남쪽 하늘을 본다.'));
+      w.insertBefore(A.el('p', 'tiny-note howto', '서고에서 베껴 둔 「박사의 별 지도」와 같은 모양을 이 하늘에서 찾아 이어요. 별 하나를 누르고 이어질 별을 누르면 선이 생겨요(같은 두 별을 다시 누르면 지워져요). 가짜 별도 섞여 있어요. 지도의 동쪽과 지붕에서 본 하늘의 동쪽을 맞춰 보세요.'), w.firstChild);
       if ((S.f3 || {}).chart) { var cb = A.el('button', 'btn ghost', '베껴 둔 별 지도 보기'); cb.onclick = function () { var bk = A.el('div'); bk.appendChild(chartBox(A)); var back = A.el('button', 'btn gold', '하늘로 돌아가기'); back.onclick = function () { A.modal('지붕 위 하늘', w); }; bk.appendChild(back); A.modal('베껴 둔 별 지도', bk); }; w.appendChild(cb); }
     }
     draw(); A.modal('지붕 위 하늘', w);
