@@ -42,6 +42,11 @@
     if (advD) document.getElementById("hvAdvent").href = "advent.html?day=" + advD;
   }
 
+  // 성탄 방탈출 「베들레헴의 밤」: 12/6 0시 ~ 12/31(KST 기준 시각으로 판단)
+  var bnNow = Date.now();
+  if (bnNow >= new Date("2026-12-06T00:00:00+09:00").getTime() && bnNow < new Date("2027-01-01T00:00:00+09:00").getTime()) {
+    document.getElementById("hvBethlehem").hidden = false;
+  }
   // 나그네 마을 정식 오픈: 12/1부터 2주(12/14까지) 첫 화면 띠로 알린다.
   if (today >= new Date(2026, 11, 1) && today <= new Date(2026, 11, 14)) {
     document.getElementById("hvArk").hidden = false;
