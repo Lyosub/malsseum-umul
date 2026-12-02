@@ -7006,26 +7006,47 @@
     return partyMate(u) ? '#a7e86e' : (FRIENDS.accepted.has(u) ? '#67c6ff' : '#c0c6cd');
   }
   function drawMapPeople(ctx, big, ox, oz, scale, w, h) {
-    var now = performance.now(), shown = [];
+    var now = performance.now(), shown = [], adm = isAdm(), off = [];
+    // 12/2 관리자: 거리·숨김과 상관없이 접속한 사람 모두(학생 살피기), 큰 지도엔 이름, 지도 밖은 가장자리 화살표
     if (NET.on) for (var u in NET.peers) {
       var p = NET.peers[u];
-      if (!NET.names[u] || p.mapHidden || FRIENDS.hidden.has(u) || now - p.t > 6000 ||
-          !Number.isFinite(p.tx) || !Number.isFinite(p.tz) || Math.hypot(p.tx - P.x, p.tz - P.z) > 160) continue;
+      if (!NET.names[u] || !Number.isFinite(p.tx) || !Number.isFinite(p.tz)) continue;
+      if (!adm && (p.mapHidden || FRIENDS.hidden.has(u) || now - p.t > 6000 || Math.hypot(p.tx - P.x, p.tz - P.z) > 160)) continue;
+      if (adm && now - p.t > 15000) continue;
       var x = (Math.round(p.tx / 4) * 4 - ox) * scale;
       var y = (Math.round(p.tz / 4) * 4 - oz) * scale;
-      if (x < 0 || x > w || y < 0 || y > h) continue;
+      if (x < 0 || x > w || y < 0 || y > h) { if (adm && big) off.push({ u: u, x: x, y: y, d: Math.round(Math.hypot(p.tx - P.x, p.tz - P.z)) }); continue; }
       shown.push({ u: u, x: x, y: y, color: mapPeerColor(u) });
     }
     shown.sort(function (a, b) {
       return Math.hypot(a.x - (P.x-ox)*scale, a.y - (P.z-oz)*scale) -
              Math.hypot(b.x - (P.x-ox)*scale, b.y - (P.z-oz)*scale);
     });
-    shown = shown.slice(0, 48);
+    if (!adm) shown = shown.slice(0, 48);
     drawMapPings(ctx, big, ox, oz, scale);
     shown.forEach(function (dot) {
       ctx.beginPath(); ctx.arc(dot.x, dot.y, big ? 5 : 3, 0, Math.PI * 2);
       ctx.fillStyle = dot.color; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#26302a'; ctx.stroke();
     });
+    if (adm && big) {
+      ctx.save(); ctx.font = '12px Galmuri11, sans-serif'; ctx.textBaseline = 'middle';
+      shown.forEach(function (dot) {   // 이름표
+        var nm = shortName(NET.names[dot.u], 6), tw = ctx.measureText(nm).width + 6, lx = Math.min(w - tw, dot.x + 7), ly = Math.max(8, dot.y - 9);
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(lx, ly - 7, tw, 14); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(nm, lx + 3, ly);
+      });
+      var cx = w / 2, cy = h / 2;
+      off.forEach(function (o) {   // 지도 밖: 그쪽 가장자리에 ▶ + 이름·거리
+        var dx = o.x - cx, dy = o.y - cy, k = Math.min((cx - 10) / Math.max(1e-6, Math.abs(dx)), (cy - 10) / Math.max(1e-6, Math.abs(dy))), ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.closePath();
+        ctx.fillStyle = mapPeerColor(o.u); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+        var t = shortName(NET.names[o.u], 6) + ' ' + o.d + '칸', tw = ctx.measureText(t).width + 6;
+        var side = Math.abs(ex - cx) >= cx - 11, tx, ty;
+        if (side) { tx = dx > 0 ? ex - tw - 9 : ex + 9; ty = ey; } else { tx = ex - tw / 2; ty = dy > 0 ? ey - 14 : ey + 14; }
+        tx = Math.max(2, Math.min(w - tw - 2, tx)); ty = Math.max(9, Math.min(h - 9, ty));
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx, ty - 7, tw, 14); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(t, tx + 3, ty);
+      });
+      ctx.restore();
+    }
     if (big) {
       mapPeople = shown;
       var active = shown.some(function (dot) { return dot.u === selectedMapPeer; });
@@ -7043,7 +7064,7 @@
     var box = $('mapPeople'); if (!box) return;
     var who = me ? Object.keys(NET.meta).filter(function (u) { return u !== me.id; }) : [];
     var rows = who.map(function (u) {
-      var p = NET.peers[u], d = p && !p.mapHidden ? Math.round(Math.hypot(p.x - P.x, p.z - P.z) / 10) * 10 : -1;
+      var p = NET.peers[u], d = p && (!p.mapHidden || isAdm()) ? Math.round(Math.hypot(p.x - P.x, p.z - P.z) / 10) * 10 : -1;
       var fr = FRIENDS.accepted.has(u) ? 'f' : (FRIENDS.hidden.has(u) ? 'h' : (FRIENDS.rows.some(function (r) { return r.id === u; }) ? 'p' : ''));
       return { u: u, nm: NET.names[u] || '친구', d: d, fr: fr, pm: partyMate(u) };
     }).sort(function (a, b) { return (a.d < 0 ? 1e9 : a.d) - (b.d < 0 ? 1e9 : b.d); });
@@ -7054,7 +7075,7 @@
     if (!me || !NET.ok) { var e0 = document.createElement('div'); e0.className = 'empty'; e0.textContent = '로그인하면 친구 신청·파티 초대를 할 수 있어요'; box.appendChild(e0); return; }
     if (!FRIENDS.ready) friendsFetch();
     if (!rows.length) { var e1 = document.createElement('div'); e1.className = 'empty'; e1.textContent = '지금 접속한 다른 사람이 없어요'; box.appendChild(e1); return; }
-    rows.slice(0, 12).forEach(function (r) {
+    rows.slice(0, isAdm() ? 60 : 12).forEach(function (r) {
       var row = document.createElement('div'); row.className = 'prow';
       var t = document.createElement('span'); t.textContent = '🧑 ' + shortName(r.nm, 8) + (r.d >= 0 ? ' · ' + r.d + '칸' : ''); row.appendChild(t);
       function b(label, fn, off) { var x = document.createElement('button'); x.className = 'mc'; x.textContent = label; x.disabled = !!off; if (fn) x.addEventListener('click', function (ev) { ev.stopPropagation(); sfx('click'); fn(); setTimeout(function () { renderMapPeople(true); }, 900); }); row.appendChild(x); }
