@@ -183,7 +183,7 @@ jobs:
               # 2026-12-02: 예약 실행이 하루 가까이 밀려 다음 날 낮에 도는 일이 있어(12/2 13:20에 전날 밤 백업이 돌아 거짓 실패, 11/27 06:23도 같음)
               # 「오늘」 대신 「최근 20시간 안에 올린 것」을 이미 올림으로 센다(더 길면 전날 다른 게시물이 오늘 빠진 것을 가릴 수 있음). 오늘 늦게 올릴 대기 항목이 있어도 정상(그때 올라감).
               CUT20=$(TZ=Asia/Seoul date -d '20 hours ago' '+%Y-%m-%d %H:%M')
-              DONE_TODAY=$(jq -r --arg c "$CUT20" '[.posts[] | select(.status=="posted" and ((.posted_at // "") >= $c))] | length' instagram/queue.json)
+              DONE_TODAY=$(jq -r --arg c "$CUT20" '[.posts[] | select(.status=="posted" and .type!="story" and ((.posted_at // "") >= $c))] | length' instagram/queue.json)   # 매일 스토리는 세지 않는다(화·목·토 게시가 빠진 것을 가리지 않게)
               LATER_TODAY=$(jq -r --arg d "$TODAY_KST" --arg now "$NOW_KST" '[.posts[] | select(.status=="pending" and (.publish_at | startswith($d)) and .publish_at > $now)] | length' instagram/queue.json)
               if [ "${LATER_TODAY:-0}" -gt 0 ]; then
                 echo "오늘 늦게 올릴 대기 항목이 ${LATER_TODAY}건 — 그 시각에 올라가므로 정상 종료"
