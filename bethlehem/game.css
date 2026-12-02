@@ -1051,3 +1051,10 @@ body.holding .room-stage .rspot.area { outline: 1.5px dashed rgba(255, 226, 150,
 /* 애굽 길 판: 판이 작아지면 그림 든 칸이 넓어져 오른쪽 끝 줄이 판 밖으로 밀려 잘리던 것(가로 화면·작은 폰) */
 .pm-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .pm-c { min-width: 0; overflow: hidden; }
+/* 2026-12-02 시상 안내(등록 화면) */
+.prize-note { color: rgba(246, 214, 140, .92); line-height: 1.5; margin: 2px 0 6px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .profile-panel .avatars { grid-row: 3 / span 4; }
+  .profile-panel .prize-note { font-size: 11px; line-height: 1.35; margin: 0 0 2px; align-self: start; }
+  .profile-panel .tiny-note { align-self: start; }
+}

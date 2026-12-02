@@ -45,6 +45,8 @@
         .catch(function (e) { if (!e.offline && /닉네임/.test(e.message)) { S.nick = S.nick.slice(0, 8) + Math.floor(10 + Math.random() * 90); G.save(); G.toast('닉네임이 겹쳐 「' + S.nick + '」로 바꿨어요'); } });
     }
     if (!has(S)) return;
+    // 주기 저장은 게임 화면(지도·방)에 있을 때만 — 서버가 재는 접속 시간이 플레이 시간과 맞게(12/2 순위 대조). 풀었을 때·화면을 떠날 때는 그대로 바로 저장.
+    if (!force && !document.querySelector('#map.on,#room.on')) return;
     var now = Date.now(); if (!force && (!dirty || now - lastSave < 20000)) return;
     lastSave = now; dirty = false;
     N.save(S, G.cur()).catch(function () { dirty = true; });

@@ -57,7 +57,7 @@
 
   // ── 첫 화면
   if (S && S.nick) { $('btnContinue').hidden = false; $('btnStart').textContent = '처음부터'; }
-  if (TRY) { document.querySelector('#title .eyebrow').textContent = '✦ 1장 시험판 · 이 기기에만 저장돼요'; $('btnCode').hidden = true; var rl = $('inReal').closest('label'); if (rl) rl.hidden = true; var tn = document.querySelector('.tiny-note'); if (tn) tn.textContent = '시험판이라 실명은 받지 않아요. 순위에도 올라가지 않아요.'; $('inNick').placeholder = '시험판에서 쓸 이름(10자 이내)'; }
+  if (TRY) { document.querySelector('#title .eyebrow').textContent = '✦ 1장 시험판 · 이 기기에만 저장돼요'; $('btnCode').hidden = true; var rl = $('inReal').closest('label'); if (rl) rl.hidden = true; var tn = document.querySelector('.tiny-note'); if (tn) tn.textContent = '시험판이라 실명은 받지 않아요. 순위에도 올라가지 않아요.'; $('inNick').placeholder = '시험판에서 쓸 이름(10자 이내)'; var pn = $('prizeNote'); if (pn) pn.hidden = true; }
   $('btnStart').onclick = function () { if (S && S.nick && !confirm('처음부터 다시 할까요? 이 기기의 진행이 지워져요.')) return; S = blank(); save(); music('bgm01_main'); show('profile'); };
   function startPrologue() { playOpening(function () { enterRoom('wellroom'); }, BN.PROLOGUE); }
   function afterPrologue() { playOpening(function () { S.opening = true; save(); enterMap(); }); }
