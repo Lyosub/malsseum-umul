@@ -551,13 +551,15 @@
   function throwItem(id, n) {
     if (!id || INV.indexOf(id) < 0) { toast('버릴 것을 골라요'); return; }
     n = Math.min(n, have(id), 64); if (n < 1) { toast(nameOf(id) + '이(가) 없어요'); return; }
-    var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), x = P.x + fx * 1.6, z = P.z + fz * 1.6, y = P.y + 1.2;
+    // 12/2: 벽·언덕을 보고 버리면 물건이 블록 속에 들어가 안 보였음 → 앞 칸이 막혀 있으면 빈 칸이 나올 때까지 내 쪽으로 당기고, 다 막혔으면 발밑에
+    var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), y = P.y + 1.2, x = P.x, z = P.z, far = 0;
+    for (var dd = 1.6; dd > 0.2; dd -= 0.35) { var tx = P.x + fx * dd, tz = P.z + fz * dd; if (!isSolid(get(Math.floor(tx), Math.floor(y), Math.floor(tz)))) { x = tx; z = tz; far = dd; break; } }
     take(id, n); bagChanged(); sfx('pop');
     if (socialOn()) {
       client.rpc('drop_ark_item', { p_x: x, p_y: y, p_z: z, p_item: id, p_amount: n }).then(function (r) {
         var nid = r && r.data;
         if (!nid || nid < 0) { give(id, n); bagChanged(); toast(nid === -3 ? '버린 물건이 너무 많아요. 조금 뒤에 다시 해요' : '버리지 못했어요'); return; }
-        addSDrop({ id: nid, x: x, y: y, z: z, item: id, amount: n, mine: true });
+        addSDrop({ id: nid, x: x, y: y, z: z, item: id, amount: n, mine: true, fresh: true, holdMs: far < 1.3 ? 8000 : 3000 });   // 바로 발 앞에 놓였으면 비켜설 시간을 더 준다
         toast('🫳 ' + nameOf(id) + ' ' + n + '개를 버렸어요 — 다른 사람도 주울 수 있어요');
       }, function () { give(id, n); bagChanged(); toast('버리지 못했어요'); });
     } else {
@@ -571,10 +573,11 @@
     dropMats();
     var flat = isFlat(d.item), geo = dropGeo[d.item] || (dropGeo[d.item] = flat ? itemGeometry(d.item) : blockGeometry(d.item));
     var m = new THREE.Mesh(geo, flat ? dropMatF : dropMatB); m.scale.setScalar(flat ? 0.5 : 0.3);
-    var ix = Math.floor(d.x), iz = Math.floor(d.z), gy = d.y;
-    for (var yy = Math.min(SY - 1, Math.floor(d.y)); yy > YMIN; yy--) { if (isSolid(get(ix, yy - 1, iz))) { gy = yy + 0.18; break; } }
+    var ix = Math.floor(d.x), iz = Math.floor(d.z), gy = d.y, yy = Math.min(SY - 1, Math.floor(d.y)), yTop = yy + 4;
+    while (yy < yTop && yy < SY - 1 && isSolid(get(ix, yy, iz))) yy++;   // 12/2: 그 칸이 블록 속이면 위로 빈 칸부터 찾는다(전에는 블록 속에 놓여 안 보였음)
+    for (; yy > YMIN; yy--) { if (isSolid(get(ix, yy - 1, iz))) { gy = yy + 0.18; break; } }
     m.position.set(d.x, gy, d.z); scene.add(m);
-    SDROPS[d.id] = { id: d.id, item: d.item, n: d.amount, x: d.x, y: gy, z: d.z, m: m, hold: d.mine ? performance.now() + 3000 : 0, rot: Math.random() * 6, fullT: 0, born: performance.now() - (d.age_s || 0) * 1000 };
+    SDROPS[d.id] = { id: d.id, item: d.item, n: d.amount, x: d.x, y: gy, z: d.z, m: m, hold: d.mine ? performance.now() + (d.holdMs || 3000) : 0, keep: d.fresh ? performance.now() + 9000 : 0, rot: Math.random() * 6, fullT: 0, born: performance.now() - (d.age_s || 0) * 1000 };
   }
   function removeSDrop(id) { var s = SDROPS[id]; if (!s) return; if (s.m) scene.remove(s.m); delete SDROPS[id]; }
   function fetchSDrops() {
@@ -583,7 +586,7 @@
     client.rpc('get_ark_drops', { p_x: P.x, p_z: P.z }).then(function (r) {
       sdropBusy = false; if (!r || r.error || !Array.isArray(r.data)) return;
       var seen = {}; r.data.forEach(function (d) { seen[d.id] = 1; addSDrop(d); });
-      for (var k in SDROPS) { var s = SDROPS[k]; if (!seen[k] && !takeBusy[k] && Math.abs(s.x - P.x) <= 60 && Math.abs(s.z - P.z) <= 60) removeSDrop(k); }
+      for (var k in SDROPS) { var s = SDROPS[k]; if (!seen[k] && !takeBusy[k] && !(s.keep > performance.now()) && Math.abs(s.x - P.x) <= 60 && Math.abs(s.z - P.z) <= 60) removeSDrop(k); }   // 12/2 keep: 방금 버린 것은 먼저 떠난 목록 요청이 늦게 와도 지우지 않음
     }, function () { sdropBusy = false; });
   }
   function stepSDrops(dt) {
