@@ -249,7 +249,7 @@
     var S = A.S(), pts = CHART.map(toSky).concat(DECOY), lines = {}, sel = -1, w = A.el('div', 'sky-pz');
     function key(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
     function draw() {
-      var svg = '<svg viewBox="0 0 100 100" class="sky-svg"><text x="3" y="97" class="c-n">동 ←</text><text x="97" y="97" class="c-n" text-anchor="end">→ 서</text>';
+      var svg = '<svg viewBox="0 0 100 100" class="sky-svg"><text x="3" y="97" class="c-n">동 ←</text><text x="97" y="97" class="c-n" style="text-anchor:end">→ 서</text>';
       Object.keys(lines).forEach(function (k) { var ab = k.split('-'), a = pts[+ab[0]], b = pts[+ab[1]]; svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; });
       pts.forEach(function (p, i) { svg += '<circle data-i="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === sel ? 3.6 : 2.4) + '" class="st' + (i === sel ? ' sel' : '') + '"/>'; });
       w.innerHTML = svg + '</svg>';
