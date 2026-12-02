@@ -33,6 +33,16 @@
   .gb-go { margin-top:8px; font-size:13px; font-weight:800; padding:8px 14px; border-radius:999px; box-shadow:0 4px 12px rgba(0,0,0,.25); }
   .gb-ody .gb-title { color:#ffe2a8; } .gb-ody .gb-go { background:#f2b544; color:#3a1d07; }
   .gb-ark .gb-title { color:#c9f59a; } .gb-ark .gb-go { background:#7ed957; color:#16330a; }
+  .gb-bn .gb-title { color:#ffd98a; } .gb-bn .gb-go { background:#e8b75a; color:#2a1606; }
+  /* 12/2: 성탄 방탈출 기간(12/6~12/23)에는 방탈출만 크게, In Odyssey·나그네 마을은 반 높이로 나란히 */
+  .gb-duo { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
+  .gb-duo .game-banner { min-height:148px; margin:0; }
+  .gb-duo .game-banner::after { background:linear-gradient(0deg, rgba(10,8,20,.88) 0%, rgba(10,8,20,.45) 55%, rgba(10,8,20,.1) 100%); }
+  .gb-duo .gb-body { position:absolute; left:0; right:0; bottom:0; max-width:100%; padding:12px; gap:2px; }
+  .gb-duo .gb-tag { font-size:10px; padding:3px 7px; }
+  .gb-duo .gb-title { font-size:18px; }
+  .gb-duo .gb-sub { display:none; }
+  .gb-duo .gb-go { margin-top:6px; font-size:12px; padding:6px 11px; }
 </style>
 </head>
 <body>
@@ -60,16 +70,17 @@
   </div>
 
   <!-- 11/21 큰 게임 카드 둘: 실제 게임 화면을 배경으로 — In Odyssey(2026-10-04 19:30부터 모두에게 공개) · 나그네 마을(2026-12-01 0시 정식 오픈, 그 전엔 관리자 + 지정한 학생에게만, DB 함수 can_see_ark) -->
-  <!-- 12/2: 성탄 방탈출 「베들레헴의 밤」 2026-12-06 0시 ~ 12-31 끝(KST)에만 보인다 -->
-  <a href="bethlehem/" id="bethlehemCard" class="game-banner gb-ark" style="display:none">
+  <!-- 12/2: 성탄 방탈출 「베들레헴의 밤」 2026-12-06 0시 ~ 12-23 끝(KST)에만 보인다(12/2 전도사님: 기간 12/23까지) -->
+  <a href="bethlehem/" id="bethlehemCard" class="game-banner gb-bn" style="display:none">
     <img class="gb-img" src="assets/games/bethlehem-banner.jpg" alt="" loading="lazy">
     <span class="gb-body">
-      <span class="gb-tag">⭐ 성탄 방탈출 <b>12/31까지</b></span>
+      <span class="gb-tag">⭐ 성탄 방탈출 <b>12/23까지</b></span>
       <span class="gb-title">베들레헴의 밤</span>
       <span class="gb-sub">왕은 어디서 태어나셨는가<br>다섯 장의 방을 풀고 아기 예수께로</span>
       <span class="gb-go">방탈출 시작하기 ›</span>
     </span>
   </a>
+  <div id="gbDuo">
   <a href="odyssey/" id="odysseyCard" class="game-banner gb-ody" style="display:none">
     <img class="gb-img" src="assets/games/odyssey-banner.jpg" alt="" loading="lazy">
     <span class="gb-body">
@@ -88,6 +99,7 @@
       <span class="gb-go">마을로 들어가기 ›</span>
     </span>
   </a>
+  </div>
 
 <!-- 게임들 -->
   <p class="msg" style="margin:16px 2px 8px;font-size:12px;">
@@ -231,11 +243,14 @@
       });
     });
   })();
-  // 성탄 방탈출 카드: 2026-12-06 0시 ~ 2027-01-01 0시(KST) 누구에게나
+  // 성탄 방탈출 카드: 2026-12-06 0시 ~ 2026-12-24 0시(KST) 누구에게나
   (function () {
     var card = document.getElementById("bethlehemCard");
     var t = Date.now();
-    if (card && t >= new Date("2026-12-06T00:00:00+09:00").getTime() && t < new Date("2027-01-01T00:00:00+09:00").getTime()) card.style.display = "block";
+    if (card && t >= new Date("2026-12-06T00:00:00+09:00").getTime() && t < new Date("2026-12-24T00:00:00+09:00").getTime()) {
+      card.style.display = "block";
+      var duo = document.getElementById("gbDuo"); if (duo) duo.className = "gb-duo";
+    }
   })();
   // 나그네 마을 카드: 2026-12-01 0시(KST) 정식 오픈부터 누구에게나(로그인하지 않으면 게임 안에서 구경·연습까지).
   // 그 전에는 관리자 + 지정한 학생에게만(DB 함수 can_see_ark).
