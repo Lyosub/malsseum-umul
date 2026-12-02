@@ -1008,3 +1008,46 @@ body.holding .room-stage .rspot.area { outline: 1.5px dashed rgba(255, 226, 150,
 .pm-c .pm-ic { font-size: 22px; line-height: 1; filter: drop-shadow(0 0 1px #2a1a08) drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
 .pm-c.town:not(.on) { background: #5c3b1e; box-shadow: inset 0 0 0 2px #e8b75a; }
 .pm-c.town small { color: #fff; }
+
+/* ── 2026-12-02 화면 전수 점검에서 고친 것 ── */
+/* 상자·그림 바로 밑 설명 글이 상자에 붙거나 겹치던 것 */
+.modal-body .tiny-note:not(.howto):not(:first-child) { margin-top: 8px; }
+/* 별 재는 기구: 높이 눈금 「0°」가 아래 「높이」 글자와 겹치던 것 */
+.scope-alt small { margin-top: 8px; font-size: 11px; }
+.sa-bar i { font-size: 10px; }
+/* 환전상 아홉 닢: 「가짜는 n번」 버튼이 너무 작아 누르기 어렵던 것 */
+.coin-p { padding: 8px 10px; font-size: 12.5px; min-width: 40px; min-height: 34px; }
+.coin-pick { gap: 6px; }
+/* 우물 문 다섯 원판: 다섯째 원판이 아랫줄로 떨어지던 것 → 한 줄에 다섯 */
+.dial-pz .wl-row { flex-wrap: nowrap; gap: 6px; align-items: end; }
+.dial-pz .wl-col { min-width: 0; flex: 1 1 0; }
+.dial-pz .wl-btn { width: 100%; max-width: 56px; }
+.dial-pz .wl-val { min-width: 0; width: 100%; max-width: 64px; box-sizing: border-box; padding: 10px 2px; }
+.dial-pz .wl-lbl { font-size: 10.5px; letter-spacing: 0; text-align: center; line-height: 1.25; min-height: 27px; word-break: keep-all; }
+/* 애굽 길 그리기·골목 빠져나가기: 설명이 길어 판 아래쪽이 창 밖으로 잘리던 것(길 그리기는 손을 떼지 못해 스크롤할 수 없음)
+   → 판을 먼저 보이고 이야기 글(.why·.think)은 판 아래로, 판 크기는 화면 높이에 맞춤 */
+.modal-body:has(> .route-pz), .modal-body:has(> .st-pz) { display: flex; flex-direction: column; }
+.modal-body:has(> .route-pz) > .why, .modal-body:has(> .route-pz) > .think, .modal-body:has(> .st-pz) > .why, .modal-body:has(> .st-pz) > .think { order: 2; margin-top: 10px; }
+@media (min-height: 521px) {
+  .route-pz .pm-grid { width: min(300px, 76vw, calc((90dvh - 262px) * .8)); }
+  .st-cv { width: min(280px, 74vw, calc((90dvh - 330px) * 7 / 9)); }
+}
+/* 숫자 올리고 내리는 작은 단추(돈궤·빗장·굴 돌문): 높이 25px라 누르기 어렵던 것 */
+.cb-slot .cb-up, .cb-slot .cb-dn { min-height: 34px; }
+.mg-dial .btn { min-width: 40px; min-height: 36px; padding: 6px 10px; font-size: 14px; }
+/* 찢긴 두루마리: 조각판 바로 밑 설명이 판에 붙던 것 */
+.jig-board + * { margin-top: 12px; }
+/* 가로로 눕힌 화면(높이 520px 이하)에서 찾은 것 */
+@media (max-height: 520px) and (orientation: landscape) {
+  /* 애굽 길 그리기: 판 오른쪽 끝 줄이 창 밖으로 잘리던 것 */
+  .route-pz { grid-template-columns: minmax(0, 1fr) auto; }
+  .route-pz > * { min-width: 0; }
+  /* 아치의 금빛 자국·벽의 분필 자국: 끌어 보는 그림이 창을 다 덮어 아래 답 칸까지 내려갈 수 없던 것 */
+  .ps-box { max-width: calc((100dvh - 170px) * 320 / 220); margin: 0 auto; }
+  /* 돌판 길(골목·굴 바닥·바닥 무늬): 판이 화면보다 커지던 것 */
+  .pt-wrap { max-width: calc(100dvh - 110px); margin-left: auto; margin-right: auto; }
+  .pt-grid.ms3 { max-width: calc(100dvh - 190px); }
+}
+/* 애굽 길 판: 판이 작아지면 그림 든 칸이 넓어져 오른쪽 끝 줄이 판 밖으로 밀려 잘리던 것(가로 화면·작은 폰) */
+.pm-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.pm-c { min-width: 0; overflow: hidden; }
