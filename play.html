@@ -34,6 +34,11 @@
   .gb-ody .gb-title { color:#ffe2a8; } .gb-ody .gb-go { background:#f2b544; color:#3a1d07; }
   .gb-ark .gb-title { color:#c9f59a; } .gb-ark .gb-go { background:#7ed957; color:#16330a; }
   .gb-bn .gb-title { color:#ffd98a; } .gb-bn .gb-go { background:#e8b75a; color:#2a1606; }
+  /* 12/2 밤: 열기 전(~12/5)에는 「오픈 예정」 카드 — 조금 낮게, 누를 수 없음 */
+  .game-banner.gb-soon { min-height:148px; cursor:default; }
+  .game-banner.gb-soon:active { transform:none; }
+  .game-banner.gb-soon .gb-img { filter:brightness(.82) saturate(.9); }
+  .game-banner.gb-soon .gb-go { background:transparent; color:#ffd98a; border:1.5px solid rgba(255,217,138,.75); box-shadow:none; }
   /* 12/2: 성탄 방탈출 기간(12/6~12/23)에는 방탈출만 크게, In Odyssey·나그네 마을은 반 높이로 나란히 */
   .gb-duo { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
   .gb-duo .game-banner { min-height:148px; margin:0; }
@@ -243,13 +248,24 @@
       });
     });
   })();
-  // 성탄 방탈출 카드: 2026-12-06 0시 ~ 2026-12-24 0시(KST) 누구에게나
+  // 성탄 방탈출 카드: 2026-12-06 0시 ~ 2026-12-24 0시(KST) 누구에게나, 그 전에는 「오픈 예정」
   (function () {
     var card = document.getElementById("bethlehemCard");
     var t = Date.now();
     if (card && t >= new Date("2026-12-06T00:00:00+09:00").getTime() && t < new Date("2026-12-24T00:00:00+09:00").getTime()) {
       card.style.display = "block";
       var duo = document.getElementById("gbDuo"); if (duo) duo.className = "gb-duo";
+    }
+    // 12/2 밤(전도사님 「오픈 예정이라고 놀이터에 올리자」): 12/6 0시 전에는 「오픈 예정」 카드로 — 누를 수 없고, 며칠 남았는지 보여 준다
+    else if (card && t < new Date("2026-12-06T00:00:00+09:00").getTime()) {
+      var kst = function (ms) { return Math.floor((ms + 9 * 3600000) / 86400000); };
+      var dleft = kst(new Date("2026-12-06T00:00:00+09:00").getTime()) - kst(t);
+      card.removeAttribute("href"); card.setAttribute("aria-disabled", "true"); card.className += " gb-soon";
+      card.querySelector(".gb-tag").innerHTML = "⭐ 성탄 방탈출 <b>오픈 예정" + (dleft > 0 ? " · D-" + dleft : "") + "</b>";
+      card.querySelector(".gb-sub").innerHTML = "왕은 어디서 태어나셨는가<br>다섯 장의 방을 풀고 아기 예수께로";
+      card.querySelector(".gb-go").textContent = "12월 6일(주일) 0시에 열려요";
+      card.style.display = "block";
+      var duo2 = document.getElementById("gbDuo"); if (duo2) duo2.className = "gb-duo";   // 12/2 전도사님이 고른 배치 그대로: 방탈출 크게, 둘은 반 높이로 나란히
     }
   })();
   // 나그네 마을 카드: 2026-12-01 0시(KST) 정식 오픈부터 누구에게나(로그인하지 않으면 게임 안에서 구경·연습까지).
