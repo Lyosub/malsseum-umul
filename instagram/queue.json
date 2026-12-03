@@ -862,13 +862,15 @@
       "id": "2026-11-29-cartoon",
       "type": "image",
       "publish_at": "2026-12-03 19:30",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-11-29-cartoon.txt",
       "first_comment_file": "instagram/captions/2026-11-29-cartoon.tags.txt",
       "images": [
         "instagram/2026-11-29-cartoon.jpg"
       ],
-      "note": "말씀카툰 #011 「그 자리에서」 — 11/29 설교. 발표를 앞두고 무대 뒤에서 떨던 지호가 그 자리에서 기도하고 나간다. 하단 띠 요 20:19. 전도사님 컨펌 2026-11-23."
+      "note": "말씀카툰 #011 「그 자리에서」 — 11/29 설교. 발표를 앞두고 무대 뒤에서 떨던 지호가 그 자리에서 기도하고 나간다. 하단 띠 요 20:19. 전도사님 컨펌 2026-11-23.",
+      "media_id": "18665036215007585",
+      "posted_at": "2026-12-03 19:32"
     },
     {
       "id": "2026-12-04-qt",
