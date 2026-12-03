@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-03 02:35",
+  "generated_kst": "2026-12-04 06:36",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
-    "followers_count": 144,
+    "followers_count": 145,
     "follows_count": 110,
-    "media_count": 195
+    "media_count": 197
   },
   "posts": [
+    {
+      "id": "18665036215007585",
+      "type": "FEED",
+      "media_type": "IMAGE",
+      "timestamp_utc": "2026-12-03T10:32:54+0000",
+      "permalink": "https://www.instagram.com/p/Dge7E9-m3GZ/",
+      "caption_first_line": "큰일을 앞두고 마음이 조여 올 때가 있나요?",
+      "likes": 4,
+      "comments": 1
+    },
     {
       "id": "17957524710343189",
       "type": "REELS",
@@ -15,7 +25,7 @@
       "timestamp_utc": "2026-12-02T10:34:04+0000",
       "permalink": "https://www.instagram.com/reel/DgcWWi8vN6K/",
       "caption_first_line": "약속에서 다시 오심까지, 예수 그리스도 ✦",
-      "likes": 6,
+      "likes": 7,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/p/DfhIBCsG1R-/",
       "caption_first_line": "성경에 나오는 그 땅들, 지금은 어디일까요?",
       "likes": 7,
-      "comments": 1
-    },
-    {
-      "id": "17954034591337223",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-08T10:32:45+0000",
-      "permalink": "https://www.instagram.com/reel/DfejKcvgqBF/",
-      "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「서로 기도하는 자」 (야고보서 5장 13-20절)",
-      "likes": 8,
       "comments": 1
     }
   ]
