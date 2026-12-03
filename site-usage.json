@@ -1,7 +1,7 @@
 {
   "members": 50,
   "new_members_7d": 1,
-  "active_today": 1,
+  "active_today": 3,
   "active_7d": 6,
   "active_prev_7d": 14,
   "returned_7d": 5,
@@ -12,7 +12,7 @@
   "features_7d": {
     "attendance": {
       "users": 4,
-      "count": 13
+      "count": 15
     },
     "devotion": {
       "users": 2,
@@ -24,7 +24,7 @@
     },
     "note_greeting": {
       "users": 3,
-      "count": 3
+      "count": 4
     },
     "note_prayer": {
       "users": 1,
@@ -35,8 +35,8 @@
       "count": 4
     },
     "quiz": {
-      "users": 1,
-      "count": 1
+      "users": 2,
+      "count": 2
     },
     "reading": {
       "users": 1,
@@ -114,9 +114,9 @@
       "week_start": "2026-11-30",
       "active": 5,
       "attendance_users": 3,
-      "attendance_count": 6
+      "attendance_count": 8
     }
   ],
-  "generated_kst": "2026-12-03 07:40",
+  "generated_kst": "2026-12-03 14:40",
   "ok": true
 }
