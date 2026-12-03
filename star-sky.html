@@ -160,7 +160,7 @@
 
   // 별을 자유롭게 흩뿌리되, 별 아래 문구 자리(상자)끼리는 겹치지 않게 놓는다
   function labelBox() {
-    var lw = Math.max(190, Math.min(290, W * .14)), lh = Math.max(92, Math.min(130, H * .11));
+    var lw = Math.max(220, Math.min(340, W * .17)), lh = Math.max(110, Math.min(170, H * .15));   // 12/3: 감사 60자도 잘리지 않게 칸을 넓힘
     return { bw: lw / W, bh: lh / H };
   }
   function blocked(x, y, bw, bh) {
@@ -211,15 +211,18 @@
       }
     });
     if (line) lines.push(line);
-    if (lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].slice(0, -1) + '…'; }
     return lines;
   }
   function makeLabel(s) {
     // 문구는 한 번만 그림으로 만들어 두고(그림자 포함), 매 장면에서는 그 그림만 찍는다
     var fs = Math.max(13, Math.min(22, W / 92)), maxW = labelBox().bw * W * .94;
     var c = document.createElement('canvas'), g = c.getContext('2d');
-    g.font = '700 ' + fs + 'px "Gowun Batang", serif';
-    var saved = cx; cx = g; var lines = wrap(s.body, maxW); cx = saved;
+    var saved = cx, lines;
+    for (;;) {   // 12/3: 글을 자르지 않는다 — 네 줄 안에 들 때까지 글씨만 조금씩 줄임
+      g.font = '700 ' + fs + 'px "Gowun Batang", serif'; cx = g; lines = wrap(s.body, maxW);
+      if (lines.length <= 4 || fs <= 11) break; fs -= 1;
+    }
+    cx = saved;
     var lw = Math.ceil(maxW + 24), lh = Math.ceil(lines.length * fs * 1.3 + fs * .78 + 22);
     c.width = Math.ceil(lw * DPR); c.height = Math.ceil(lh * DPR); c.lw = lw; c.lh = lh;
     g = c.getContext('2d'); g.scale(DPR, DPR); g.textAlign = 'center'; g.textBaseline = 'top';
