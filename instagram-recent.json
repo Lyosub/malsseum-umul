@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-04 06:36",
+  "generated_kst": "2026-12-04 20:06",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 145,
     "follows_count": 110,
-    "media_count": 197
+    "media_count": 198
   },
   "posts": [
+    {
+      "id": "18117195241885933",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-04T10:34:10+0000",
+      "permalink": "https://www.instagram.com/reel/Dghf-u_stxt/",
+      "caption_first_line": "⭐ 성탄 방탈출 「베들레헴의 밤」 12월 6일(주일) 0시 오픈",
+      "likes": 2,
+      "comments": 1
+    },
     {
       "id": "18665036215007585",
       "type": "FEED",
@@ -85,7 +95,7 @@
       "timestamp_utc": "2026-11-28T04:02:58+0000",
       "permalink": "https://www.instagram.com/reel/DgRWdhOK7c4/",
       "caption_first_line": "2,700년쯤 전, 가장 힘센 나라 앗수르가 유다 땅으로 쳐들어왔습니다.",
-      "likes": 6,
+      "likes": 7,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/p/DfhP3uPIA68/",
       "caption_first_line": "🧺 감사의 광주리 · 11월 15일 추수감사주일까지",
       "likes": 6,
-      "comments": 1
-    },
-    {
-      "id": "18127826114494007",
-      "type": "FEED",
-      "media_type": "CAROUSEL_ALBUM",
-      "timestamp_utc": "2026-11-09T10:33:02+0000",
-      "permalink": "https://www.instagram.com/p/DfhIBCsG1R-/",
-      "caption_first_line": "성경에 나오는 그 땅들, 지금은 어디일까요?",
-      "likes": 7,
       "comments": 1
     }
   ]
