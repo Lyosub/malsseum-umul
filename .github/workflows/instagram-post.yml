@@ -164,6 +164,39 @@ jobs:
           NOW_KST=$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')
           echo "지금(KST): $NOW_KST"
 
+          # 게시(media_publish) 재시도: 메타가 FINISHED 직후 「Media Not Found」(2207006)를 가끔 낸다(12/4 아침 QT 스토리 실패).
+          # id 가 안 나오면 10초 쉬고 최대 4번까지 다시 부른다. 성공하면 id 출력, 끝내 실패하면 마지막 응답을 PUB_ERR_FILE 에 남기고 빈 출력.
+          PUB_ERR_FILE=$(mktemp)
+          ig_publish() {
+            local cid="$1" res="" mid="" k
+            sleep 3
+            for k in 1 2 3 4; do
+              res=$(curl -s -X POST "$API/$IG_USER_ID/media_publish" -d "creation_id=$cid" -d "access_token=$IG_TOKEN")
+              mid=$(echo "$res" | jq -r '.id // empty' 2>/dev/null || true)
+              if [ -n "$mid" ]; then echo "$mid"; return 0; fi
+              echo "  게시 재시도 $k/4: $res" >&2
+              sleep 10
+            done
+            echo "$res" > "$PUB_ERR_FILE"; echo ""
+          }
+          # 스토리 한 장: 컨테이너 만들기 → FINISHED 기다리기 → 게시. 실패하면 컨테이너를 새로 만들어 한 번 더.
+          ig_story() {
+            local url="$1" sc="" sst="" mid="" r i
+            for r in 1 2; do
+              sc=$(curl -s -X POST "$API/$IG_USER_ID/media" -d "media_type=STORIES" --data-urlencode "image_url=$url" -d "access_token=$IG_TOKEN" | jq -r '.id // empty' 2>/dev/null || true)
+              if [ -z "$sc" ]; then echo "  스토리 컨테이너 생성 실패($r/2)" >&2; sleep 10; continue; fi
+              for i in $(seq 1 12); do
+                sst=$(curl -s "$API/$sc?fields=status_code&access_token=$IG_TOKEN" | jq -r '.status_code // empty'); echo "  상태($i/12): ${sst:-?}" >&2
+                if [ "$sst" = "FINISHED" ] || [ "$sst" = "ERROR" ]; then break; fi
+                sleep 5
+              done
+              if [ "$sst" = "FINISHED" ]; then mid=$(ig_publish "$sc"); fi
+              if [ -n "$mid" ]; then echo "$mid"; return 0; fi
+              echo "  스토리 다시 만들기($r/2)" >&2; sleep 10
+            done
+            echo ""
+          }
+
           # 올릴 항목 고르기
           if [ -n "${FORCE_ID}" ]; then
             SEL=$(jq -r --arg id "$FORCE_ID" '.posts[] | select(.id==$id and .status!="posted") | .id' instagram/queue.json)
@@ -223,22 +256,9 @@ jobs:
               for P in "${SIMGS[@]}"; do
                 CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$P"); echo "  확인: $P → HTTP $CODE"
                 if [ "$CODE" != "200" ]; then echo "::error::스토리 이미지에 접근할 수 없습니다: $BASE/$P"; exit 1; fi
-                SRESP=$(curl -s -X POST "$API/$IG_USER_ID/media" -d "media_type=STORIES" --data-urlencode "image_url=$BASE/$P" -d "access_token=$IG_TOKEN")
-                SC=$(echo "$SRESP" | jq -r '.id // empty' 2>/dev/null || true)
-                if [ -z "$SC" ]; then
-                  echo "::error::스토리 컨테이너 생성 실패: $SRESP"
-                  jq --arg id "$ID" '(.posts[] | select(.id==$id) | .status) = "failed"' instagram/queue.json > tmp && mv tmp instagram/queue.json
-                  exit 1
-                fi
-                for i in $(seq 1 12); do
-                  SST=$(curl -s "$API/$SC?fields=status_code&access_token=$IG_TOKEN" | jq -r '.status_code // empty'); echo "  상태($i/12): ${SST:-?}"
-                  [ "$SST" = "FINISHED" ] && break; [ "$SST" = "ERROR" ] && { echo "::error::메타가 스토리 이미지 처리에 실패했습니다"; exit 1; }
-                  sleep 5
-                done
-                SRES=$(curl -s -X POST "$API/$IG_USER_ID/media_publish" -d "creation_id=$SC" -d "access_token=$IG_TOKEN")
-                SMID=$(echo "$SRES" | jq -r '.id // empty' 2>/dev/null || true)
+                SMID=$(ig_story "$BASE/$P")
                 if [ -z "$SMID" ]; then
-                  echo "::error::스토리 게시 실패: $SRES"
+                  echo "::error::스토리 게시 실패(컨테이너 두 번·게시 재시도까지): $(cat "$PUB_ERR_FILE" 2>/dev/null)"
                   jq --arg id "$ID" '(.posts[] | select(.id==$id) | .status) = "failed"' instagram/queue.json > tmp && mv tmp instagram/queue.json
                   exit 1
                 fi
@@ -329,10 +349,7 @@ jobs:
               sleep 5
             done
 
-            RESULT=$(curl -s -X POST "$API/$IG_USER_ID/media_publish" \
-              -d "creation_id=$CREATION" \
-              -d "access_token=$IG_TOKEN")
-            MEDIA_ID=$(echo "$RESULT" | jq -r '.id // empty')
+            MEDIA_ID=$(ig_publish "$CREATION"); RESULT=$(cat "$PUB_ERR_FILE" 2>/dev/null)
 
             if [ -z "$MEDIA_ID" ]; then
               echo "::error::게시 실패: $RESULT"
@@ -377,8 +394,7 @@ jobs:
                     [ "$SST" = "FINISHED" ] && break
                     sleep 5
                   done
-                  SRES=$(curl -s -X POST "$API/$IG_USER_ID/media_publish" -d "creation_id=$SC" -d "access_token=$IG_TOKEN")
-                  SMID=$(echo "$SRES" | jq -r '.id // empty' 2>/dev/null || true)
+                  SMID=$(ig_publish "$SC"); SRES=$(cat "$PUB_ERR_FILE" 2>/dev/null)
                   if [ -n "$SMID" ]; then
                     echo "  📱 스토리 게시 완료. story_media_id=$SMID"
                   else
