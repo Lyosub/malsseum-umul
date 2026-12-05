@@ -1,18 +1,18 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 4,
+  "active_today": 0,
   "active_7d": 7,
-  "active_prev_7d": 12,
+  "active_prev_7d": 8,
   "returned_7d": 6,
-  "lapsed_7d": 6,
+  "lapsed_7d": 2,
   "first_time_7d": 0,
   "active_30d": 22,
   "push_subscribers": 6,
   "features_7d": {
     "attendance": {
       "users": 4,
-      "count": 15
+      "count": 13
     },
     "devotion": {
       "users": 3,
@@ -32,7 +32,7 @@
     },
     "odyssey": {
       "users": 1,
-      "count": 4
+      "count": 3
     },
     "qt_reflection": {
       "users": 1,
@@ -125,6 +125,6 @@
       "attendance_count": 13
     }
   ],
-  "generated_kst": "2026-12-05 23:40",
+  "generated_kst": "2026-12-06 07:40",
   "ok": true
 }
