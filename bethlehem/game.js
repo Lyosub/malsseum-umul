@@ -11,6 +11,8 @@
   var CT = +((location.search.match(/[?&]chtest=([1-5])(&|$)/) || [])[1] || 0);
   var KEY = PT ? 'bethlehem.phonetest' : CT ? 'bethlehem.chtest' + CT + (CT === 1 ? 'c' : '') : TRY ? 'bethlehem.try1b' : 'bethlehem.v1';
   var S = load() || null;
+  // 12/5: 받침에 맞는 조사(「을(를)」 대신) — 마지막 글자가 한글이나 숫자가 아니면 뒤 조사를 쓴다
+  BN.josa = function (w, a, b) { var s = String(w).replace(/[\s」』)\]]+$/, ''), c = s.charCodeAt(s.length - 1), j = -1; if (c >= 0xAC00 && c <= 0xD7A3) j = (c - 0xAC00) % 28; else if (/[0-9]$/.test(s)) j = [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][+s.slice(-1)]; if (j < 0) return b; if (a === '으로') return (j === 0 || j === 8) ? '로' : '으로'; return j ? a : b; };
   function blank() { return { v: 1, nick: '', dept: '', grade: '', av: 'm', ch: 1, ms: 0, hintMin: 0, rooms: {}, items: [], notes: [], stars: [], seenIntro: {}, opening: false, created: Date.now() }; }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (BN.netDirty) BN.netDirty(); }
@@ -288,7 +290,7 @@
     else if (a[0] === 'tile') { S.tiles = S.tiles || []; if (S.tiles.indexOf(a[1]) < 0) { S.tiles.push(a[1]); save(); sfx('ok'); toast('🧩 ' + sp.msg + ' (「' + a[1] + '」 · ' + S.tiles.length + '/9)'); el.remove(); } }
     else if (a[0] === 'scrap') { S.scraps = S.scraps || []; if (S.scraps.indexOf(a[1]) < 0) { S.scraps.push(a[1]); save(); sfx('ok'); toast('📜 ' + sp.msg + ' (' + S.scraps.length + '/3)'); el.remove(); } }
     else if (a[0] === 'card') { S.cards = S.cards || []; if (S.cards.indexOf(a[1]) < 0) { S.cards.push(a[1]); save(); sfx('ok'); toast('📜 ' + (sp.msg || '명부 조각을 찾았어요') + ' (「' + a[1] + '」)'); el.remove(); } }
-    else if (a[0] === 'pick') { S.taken = S.taken || []; if (S.taken.indexOf(sp.id) < 0) { S.taken.push(sp.id); if (S.items.indexOf(a[1]) < 0) S.items.push(a[1]); save(); sfx('ok'); toast((sp.msg || '') + ' — 「' + BN.ITEMS[a[1]][0] + '」을(를) 가방에 넣었어요'); el.remove(); } }
+    else if (a[0] === 'pick') { S.taken = S.taken || []; if (S.taken.indexOf(sp.id) < 0) { S.taken.push(sp.id); if (S.items.indexOf(a[1]) < 0) S.items.push(a[1]); save(); sfx('ok'); toast((sp.msg || '') + ' — 「' + BN.ITEMS[a[1]][0] + '」' + BN.josa(BN.ITEMS[a[1]][0], '을', '를') + ' 가방에 넣었어요'); el.remove(); } }
     else if (a[0] === 'bread') { S.bread = S.bread || []; if (S.bread.indexOf(sp.act) < 0) { S.bread.push(sp.act); save(); sfx('ok'); toast('🍞 길르앗이 흘린 빵 부스러기! (' + S.bread.length + '/12)' + (S.bread.length === 12 ? ' — 다 모았어요!' : '')); el.remove(); } }
     else if (a[0] === 'star') { if (S.stars.indexOf(sp.act) < 0) { S.stars.push(sp.act); var bonus = S.stars.length % 2 === 0; if (bonus) { oilInit(); S.oil[S.ch] += 1; } save(); updHud(); sfx('star'); toast('✦ 숨은 별! 기록 −1분' + (bonus ? ' · 등잔 기름 한 방울을 얻었어요' : '') + ' (' + S.stars.length + '/7)'); el.remove(); } }
   }
@@ -577,7 +579,7 @@
     function stage2() {
       w.innerHTML = '<p class="gen-help">다섯 방이 모두 찼어요. 그런데 문 앞에 나사렛에서 온 부부가 서 있어요.<br><b>요셉과 마리아는 어느 방에 묵을 수 있을까요?</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="inQ"></div>';
       var q = w.querySelector('#inQ');
-      rooms.concat([['∅', '있을 곳이 없다', '']]).forEach(function (rm, i) { var b = el('button', 'btn ghost', rm[0] + ' ' + rm[1]); b.onclick = function () { if (i < 5) { sfx('no'); toast(rm[1] + ' 방에는 이미 ' + guests[sol[i]] + '이(가) 있어요'); } else { closeModal(); solve(R); } }; q.appendChild(b); });
+      rooms.concat([['∅', '있을 곳이 없다', '']]).forEach(function (rm, i) { var b = el('button', 'btn ghost', rm[0] + ' ' + rm[1]); b.onclick = function () { if (i < 5) { sfx('no'); toast(rm[1] + ' 방에는 이미 ' + guests[sol[i]] + BN.josa(guests[sol[i]], '이', '가') + ' 있어요'); } else { closeModal(); solve(R); } }; q.appendChild(b); });
     }
     draw(); modal('여관 · 손님 쪽지', w);
   };

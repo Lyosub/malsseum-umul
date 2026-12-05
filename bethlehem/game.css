@@ -1058,3 +1058,10 @@ body.holding .room-stage .rspot.area { outline: 1.5px dashed rgba(255, 226, 150,
   .profile-panel .prize-note { font-size: 11px; line-height: 1.35; margin: 0 0 2px; align-self: start; }
   .profile-panel .tiny-note { align-self: start; }
 }
+
+/* 12/5 오픈 전 최종 점검(전도사님 「고칠꺼 다 고쳐」): 폰에서 8~10px로 작던 이름표를 키움 */
+.gcard > small { font-size: 11px; line-height: 1.15; }
+.wx-row small { font-size: 12px; }
+.mm-grid.vs .mm-c small { font-size: 11.5px; }
+.dial-pz .wl-lbl { font-size: 11.5px; }
+.pm-c small { font-size: 10px; }
