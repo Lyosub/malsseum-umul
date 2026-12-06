@@ -84,7 +84,7 @@
   #sheet button.on { background: rgba(95, 242, 255, .2); border-color: var(--holo); }
   #sheet button:focus-visible, #confirm button:focus-visible, #tut button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #floats { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
-  .win { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; min-width: 132px; max-width: 250px; padding: 8px 12px 10px; background: rgba(3, 20, 34, .8); border: 1px solid rgba(95, 242, 255, .55); color: var(--ink); font-size: 12.5px; line-height: 1.5; will-change: transform; -webkit-user-select: none; user-select: none; }
+  .win { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; word-break: keep-all; min-width: 132px; max-width: 250px; padding: 8px 12px 10px; background: rgba(3, 20, 34, .8); border: 1px solid rgba(95, 242, 255, .55); color: var(--ink); font-size: 12.5px; line-height: 1.5; will-change: transform; -webkit-user-select: none; user-select: none; }
   .win::before { content: attr(data-t); display: block; font-size: 9px; letter-spacing: .28em; color: rgba(160, 248, 255, .75); margin-bottom: 3px; }
   .win::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border: 0 solid var(--holo); border-right-width: 2px; border-bottom-width: 2px; }
   .win.held { border-color: var(--gold); cursor: grabbing; }
@@ -156,6 +156,16 @@
   #ui button:hover { border-color: var(--holo); }
   #ui button.on { background: rgba(95, 242, 255, .2); border-color: var(--holo); }
   #ui button:focus-visible, #start button:focus-visible, #helpBtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #trash { position: fixed; z-index: 9; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); width: 54px; height: 54px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid var(--holo-soft); background: var(--panel); color: var(--ink); cursor: pointer; transition: transform .18s, border-color .18s, background .18s, opacity .25s; }
+  #trash[hidden] { display: none; }
+  #trash svg { width: 24px; height: 24px; }
+  #trash.aim { border-color: var(--holo); transform: scale(1.08); }
+  #trash.hot { border-color: var(--gold); background: rgba(255, 226, 110, .28); color: var(--gold); transform: scale(1.32); }
+  #trash:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  body.tuton #trash { bottom: calc(188px + env(safe-area-inset-bottom, 0px)); }
+  .win.gone { transition: transform .2s ease-in, opacity .2s; opacity: 0; pointer-events: none; }
+  @media (min-width: 900px) { #trash { width: 64px; height: 64px; right: 28px; bottom: 92px; } #trash svg { width: 28px; height: 28px; } body.tuton #trash { bottom: 92px; } }
   #toast { position: fixed; z-index: 11; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.96); font-size: 20px; font-weight: 700; padding: 10px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--holo); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
   #toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
@@ -218,11 +228,13 @@
       <li><b>단면</b> 손을 칼날처럼 세워 우물지기를 가로질러요</li>
       <li><b>처음으로</b> 빈 곳에서 주먹을 쥐었다가 확 펴요</li>
       <li><b>여러 개 띄우기</b> 우물지기를 두 번 빠르게 집으면 그 자리에 하나가 남아요</li>
+      <li><b>창 버리기</b> 시계·말씀 창을 집어 오른쪽 아래 휴지통에 놓으면 버려져요. 휴지통을 누르면 모든 창을 치워요</li>
       <li><b>말로 하기</b> 「음성」을 켜고 「우물지기야, 분해해 줘」처럼 불러요</li>
     </ul>
   </section>
   <div id="status" role="status"><i></i><span id="statusText">준비 중</span></div>
 </div>
+<button id="trash" type="button" hidden aria-label="창 버리기 (누르면 창을 모두 치워요)" title="창을 여기에 놓으면 버려요. 누르면 모두 치워요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10 10.5v5.5M14 10.5v5.5"/></svg></button>
 <div id="toast" aria-live="polite"></div>
 
 <div id="info" role="status"><b id="infoT"></b><p id="infoD"></p></div>
@@ -345,8 +357,12 @@ function readHand(P, Q, Wd, key, t) {
     if (gh.length >= 2) { const a = gh[gh.length - 2], b = gh[gh.length - 1], tot = m - a.m, s1 = b.m - a.m, s2 = m - b.m;
       st.gv = tot / Math.max(0.04, (t - a.t) / 1000); mono = s1 * tot > 0 && s2 * tot > 0 && Math.min(Math.abs(s1), Math.abs(s2)) >= Math.abs(tot) * 0.2; }
     gh.push({ t, m }); if (gh.length > 2) gh.shift();
-    want = st.pinch ? m < (held ? 0.075 : 0.055) : m < 0.033;      // 잡고 있을 땐 손가락이 조금 벌어져도 놓지 않는다
     const r2 = d2(Q[4], Q[8]) / sz;                                                  // 화면에서 본 엄지·검지 간격(손 크기 대비): 집으면 0.3쯤, 펴면 1 넘음
+    let grip = false;
+    if (Wd[0] && Wd[9] && Wd[12] && Wd[16] && Wd[20]) { const dw = (i, j) => Math.hypot(Wd[i].x - Wd[j].x, Wd[i].y - Wd[j].y, Wd[i].z - Wd[j].z), Lw = dw(0, 9);
+      grip = Lw > 1e-4 && dw(8, 0) / Lw > 1.15 && (dw(12, 0) + dw(16, 0) + dw(20, 0)) / 3 / Lw < 1.5; }
+    st.grip = grip;
+    want = st.pinch ? m < (held ? 0.075 : grip ? 0.065 : 0.055) : m < 0.033 || (grip && m < 0.06 && r2 < 0.45);      // 잡고 있을 땐 손가락이 조금 벌어져도 놓지 않는다
     if (st.pinch) quick = (m > 0.05 && mono && st.gv > 0.3 && r2 > 0.5) || (m > 0.088 && r2 > 0.8);   // 빨리 벌리거나 활짝 벌리면 기다리지 않고 바로 놓는다
   } else {
     const r = d2(Q[4], Q[8]) / sz;
@@ -982,7 +998,7 @@ addEventListener("resize", () => { if (obj.mode !== "held") { obj.mode = "home";
 stage.addEventListener("pointerdown", e => { grab = { pointer: true, key: "pointer", dx: obj.x - e.clientX, dy: obj.y - e.clientY, seen: performance.now() }; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; });
 // 빈 곳을 옆으로 끌면 돌리기(손 인식 없이도 360도)
 let rot = null;
-addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start, #sheet, #confirm, #tut, .win, .tag")) return; rot = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start, #sheet, #confirm, #tut, #trash, .win, .tag")) return; rot = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 addEventListener("pointermove", e => {
   const now = performance.now();
   if (grab && grab.pointer) { obj.tx = e.clientX + grab.dx; obj.ty = e.clientY + grab.dy; (grab.hist = grab.hist || []).push({ t: now, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && now - grab.hist[0].t > 250) grab.hist.shift(); }
@@ -1102,9 +1118,9 @@ function addFloat(kind, title, html, x, y, node) {
   if (!f) {
     const el = document.createElement("div"); el.className = "win" + (kind === "pin" ? " pin" : ""); el.dataset.t = title; floatBox.appendChild(el);
     f = { kind, el, x: 0, y: 0, vx: 0, vy: 0, held: null, fly: false, hist: [] }; floats.push(f);
-    el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} f.held = "pointer"; f.fly = false; f.px = e.clientX - f.x; f.py = e.clientY - f.y; f.hist = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; });
-    el.addEventListener("pointermove", e => { if (f.held !== "pointer") return; const now = performance.now(); f.x = e.clientX - f.px; f.y = e.clientY - f.py; f.hist.push({ t: now, x: e.clientX, y: e.clientY }); while (f.hist.length > 2 && now - f.hist[0].t > 200) f.hist.shift(); });
-    const up = () => { if (f.held !== "pointer") return; f.held = null; const a = f.hist[0], b = f.hist[f.hist.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000); f.vx = (b.x - a.x) / dt; f.vy = (b.y - a.y) / dt; f.fly = Math.hypot(f.vx, f.vy) > 700; if (!f.fly) f.vx = f.vy = 0; };
+    el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} f.held = "pointer"; f.fly = false; f.px = e.clientX - f.x; f.py = e.clientY - f.y; f.gx = e.clientX; f.gy = e.clientY; f.hist = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; });
+    el.addEventListener("pointermove", e => { if (f.held !== "pointer") return; const now = performance.now(); f.x = e.clientX - f.px; f.y = e.clientY - f.py; f.gx = e.clientX; f.gy = e.clientY; f.hist.push({ t: now, x: e.clientX, y: e.clientY }); while (f.hist.length > 2 && now - f.hist[0].t > 200) f.hist.shift(); });
+    const up = () => { if (f.held !== "pointer") return; f.held = null; if (overTrash(f.gx, f.gy)) { trashFloat(f); return; } const a = f.hist[0], b = f.hist[f.hist.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000); f.vx = (b.x - a.x) / dt; f.vy = (b.y - a.y) / dt; f.fly = Math.hypot(f.vx, f.vy) > 700; if (!f.fly) f.vx = f.vy = 0; };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   }
   if (node) { f.el.textContent = ""; f.el.appendChild(node); } else if (html !== null && html !== undefined) f.el.innerHTML = html;
@@ -1114,6 +1130,18 @@ function addFloat(kind, title, html, x, y, node) {
 }
 function floatAt(p) { for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; if (p.x > f.x - 14 && p.x < f.x + f.w + 14 && p.y > f.y - 14 && p.y < f.y + f.h + 14) return f; } return null; }
 function removeFloat(f) { const i = floats.indexOf(f); if (i >= 0) floats.splice(i, 1); f.el.remove(); }
+// 휴지통: 떠 있는 창이 하나라도 있으면 오른쪽 아래에 보인다. 창을 끌어다 놓으면 그 창을, 그냥 누르면 모든 창을 치운다
+const trashEl = $("trash"); let trashR = null;
+function overTrash(x, y) { return !!trashR && x !== undefined && x > trashR.left - 22 && x < trashR.right + 22 && y > trashR.top - 22 && y < trashR.bottom + 22; }
+function trashFloat(f, quiet) {
+  const i = floats.indexOf(f); if (i < 0) return; floats.splice(i, 1);
+  const el = f.el; el.classList.add("gone");
+  if (trashR) el.style.transform = `translate3d(${(trashR.left + trashR.width / 2 - f.w / 2).toFixed(1)}px, ${(trashR.top + trashR.height / 2 - f.h / 2).toFixed(1)}px, 0) scale(.12)`;
+  setTimeout(() => el.remove(), 230);
+  if (!quiet) { sfx("drop"); buzz(14); toast("버렸어요"); }
+}
+function trashAll() { const n = floats.length; if (!n) return 0; floats.slice().forEach(f => trashFloat(f, true)); sfx("drop"); buzz(14); toast("창을 모두 치웠어요"); return n; }
+trashEl.onclick = () => trashAll();
 const DAYS = ["주일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];   // 공개 표기는 일요일 대신 「주일」
 const dateText = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}`;
 const p2 = n => String(n).padStart(2, "0");
@@ -1207,7 +1235,8 @@ function gestures(t) {
     const mine = h.key === gk || !!(two && two.keys && two.keys.includes(h.key)), sp = Math.hypot(h.vx, h.vy), started = h.pinch && !h._pp; h._pp = h.pinch;
     // (1) 떠 있는 창 집어서 옮기기·던져서 닫기
     if (h.fl) {
-      if (h.pinch && floats.includes(h.fl)) { h.busy = true; h.fl.x = h.pt.x + h.flx; h.fl.y = h.pt.y + h.fly; h.fl.vx = h.vx; h.fl.vy = h.vy; h.fl.held = h.key; h.fl.fly = false; }
+      if (h.pinch && floats.includes(h.fl)) { h.busy = true; h.fl.x = h.pt.x + h.flx; h.fl.y = h.pt.y + h.fly; h.fl.vx = h.vx; h.fl.vy = h.vy; h.fl.held = h.key; h.fl.fly = false; h.fl.gx = h.pt.x; h.fl.gy = h.pt.y; }
+      else if (floats.includes(h.fl) && overTrash(h.fl.gx, h.fl.gy)) { h.fl.held = null; trashFloat(h.fl); h.fl = null; }
       else { h.fl.held = null; if (Math.hypot(h.fl.vx, h.fl.vy) > 700) h.fl.fly = true; else h.fl.vx = h.fl.vy = 0; h.fl = null; sfx("drop"); }
     } else if (started && !mine) {
       const f = floatAt(h.pt);
@@ -1327,6 +1356,7 @@ const CMDS = [
   [/처음|리셋|초기화|원래대로/, () => (resetAll(), "처음 모습으로 돌렸어요")],
   [/분해|해체|펼쳐|벌려/, () => (setExplode(true), "분해합니다")],
   [/메뉴/, () => { sheet.hidden = false; $("bMenu").classList.add("on"); syncSheet(); return "메뉴를 열었어요"; }],
+  [/창.*(치워|버려|닫아|없애|지워)|휴지통/, () => (trashAll() ? "창을 모두 치웠어요" : "떠 있는 창이 없어요")],
   [/닫아|닫기/, () => { closeSheet(); select(null); hideInfo(); return "닫았어요"; }],
   [/합쳐|조립|모아/, () => (setExplode(false), "합칩니다")],
   [/단면|잘라|속을|안을/, () => (setSection(!J.section), J.section ? "단면을 보여 드려요" : "단면을 껐어요")],
@@ -1480,6 +1510,11 @@ function boosted() {
 
 // ---------- 매 화면: 창·음성 물결·연습·시간 지난 것 정리 ----------
 function tickExtras(dt, now) {
+  { const show = floats.length > 0 && !J.booting && !J.modal;
+    if (trashEl.hidden === show) trashEl.hidden = !show;
+    trashR = show ? trashEl.getBoundingClientRect() : null;
+    const drag = floats.find(f => f.held), hot = !!drag && overTrash(drag.gx, drag.gy);
+    trashEl.classList.toggle("aim", !!drag && !hot); trashEl.classList.toggle("hot", hot); }
   floats.slice().forEach(f => {
     if (!f.held && f.fly) { f.x += f.vx * dt; f.y += f.vy * dt; }
     if (f.x > W + 30 || f.x + f.w < -30 || f.y > H + 30 || f.y + f.h < -30) { removeFloat(f); return; }
@@ -1614,7 +1649,7 @@ function drawOverlays() {
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, trashAll: () => trashAll(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let landmarker = null, lastT = -1, lastDetect = 0, lastFrameAt = 0, detErr = 0, lmOpts = null, lmFs = null, detN = 0, detAt = 0, detFps = 0;
