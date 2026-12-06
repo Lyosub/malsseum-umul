@@ -198,6 +198,16 @@ function readHand(P, Q, Wd, key, t) {
   st.open = !st.pinch && ext >= 4;
   st.pt = { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 };
   st.pts = [P[0], P[5], P[9], P[13], P[17], P[8], P[12], P[16]];     // 손목·손바닥·손가락 끝 — 손의 어느 부분이든 우물지기에 닿았는지 볼 때
+  // 손이 향한 방향(위에서 내려다본 각도): 검지 뿌리→새끼 뿌리 선이 앞뒤로 얼마나 돌았는지. 손이 옆으로 누워 그 선이 세로에 가까우면 재지 않는다
+  st.hy = null;
+  if (Wd && Wd[5] && Wd[17]) {
+    const ax = (Wd[17].x - Wd[5].x) * (mirror ? -1 : 1), az = Wd[17].z - Wd[5].z, ay = Wd[17].y - Wd[5].y;
+    if (Math.hypot(ax, az) > 0.55 * Math.hypot(ax, ay, az)) {
+      const a = Math.atan2(az, ax);
+      st.hyF = st.hyF === undefined || st.hyF === null ? a : st.hyF + wrap(a - st.hyF) * 0.55;   // 떨림 줄이기
+      st.hy = st.hyF;
+    } else st.hyF = null;
+  }
   const palm = P[9];
   if (st.palm && st.t) { const dt = Math.max(0.008, (t - st.t) / 1000); st.vx += 0.5 * ((palm.x - st.palm.x) / dt - st.vx); st.vy += 0.5 * ((palm.y - st.palm.y) / dt - st.vy); }
   st.palm = palm; st.t = t; st.seen = t;
@@ -219,8 +229,9 @@ function flingVel(hist) {
 }
 function release(throwIt, quiet, keepV) {
   if (!grab) return;
-  const hist = grab.hist || [];
+  const hist = grab.hist || [], w = grab.w || 0;
   grab = null; obj.mode = "free";
+  if (Math.abs(w) > 1.5) { obj.yawV = clamp(w, -10, 10); spinAt = performance.now(); }   // 돌리면서 놓으면 그 속도로 계속 돈다
   if (keepV) { /* 이미 미끄러지는 중 */ }
   else if (throwIt && hist.length > 1) { const v = flingVel(hist); obj.vx = v.x; obj.vy = v.y; }
   else if (!throwIt) { obj.vx *= 0.3; obj.vy *= 0.3; }
@@ -240,7 +251,7 @@ function process(list, labels, now, world) {
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
       const p = hands.filter(h => h.pinch && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
-      if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
+      if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
       else if (t - grab.lostAt > 200 && hands.every(h => !h.pinch)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
     }
   }
@@ -263,6 +274,17 @@ function process(list, labels, now, world) {
         if (firstGrab) { firstGrab = false; setTimeout(() => $("help").classList.add("min"), 1500); $("helpBtn").textContent = "도움말"; }
       }
       if (grab) {
+        // 집은 손을 손목째 돌리면 우물지기도 같이 돈다(손이 돈 만큼 조금 더 크게). 프레임마다 돈 양만 더해서, 잠깐 못 재도 튀지 않는다
+        if (grab.yawT === undefined) { grab.yawT = obj.yaw; grab.w = 0; }
+        if (p.hy !== null && grab.hy !== null && grab.hy !== undefined && grab.key === p.key && grab.hyT) {
+          let d = wrap(p.hy - grab.hy); if (Math.abs(d) < 0.012) d = 0;
+          if (Math.abs(d) < 1.2) {
+            grab.yawT += d * 1.5;
+            const dt = Math.max(0.008, (t - grab.hyT) / 1000); grab.w = 0.6 * grab.w + 0.4 * (d * 1.5 / dt);
+            if (d) spinAt = performance.now();
+          }
+        } else grab.w *= 0.5;
+        grab.hy = p.hy; grab.hyT = t;
         grab.key = p.key; grab.seen = t; obj.tx = p.pt.x + grab.dx; obj.ty = p.pt.y + grab.dy;
         (grab.hist = grab.hist || []).push({ t, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && t - grab.hist[0].t > 250) grab.hist.shift();
       }
@@ -346,6 +368,7 @@ function step(dt) {
 
   // 돌기: 두 손이면 핸들을 따라, 아니면 관성(오래 돈다). 돌린 뒤 3초는 그 방향 그대로 두고, 그다음에만 손 쪽·앞쪽을 천천히 바라본다
   if (two && two.target !== undefined) { obj.yaw += wrap(two.target - obj.yaw) * Math.min(1, dt * 14); obj.yawV = 0; spinAt = performance.now(); }
+  else if (grab && !grab.pointer && !grab.lost && grab.yawT !== undefined) { obj.yaw += wrap(grab.yawT - obj.yaw) * Math.min(1, dt * 16); obj.yawV = 0; }
   else {
     if (!rot) { obj.yaw += obj.yawV * dt; obj.yawV *= Math.exp(-0.9 * dt); }
     const idle = performance.now() - spinAt;
