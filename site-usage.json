@@ -32,7 +32,7 @@
     },
     "odyssey": {
       "users": 1,
-      "count": 3
+      "count": 4
     },
     "qt_reflection": {
       "users": 1,
@@ -47,8 +47,8 @@
       "count": 1
     },
     "verse_draw": {
-      "users": 2,
-      "count": 5
+      "users": 3,
+      "count": 8
     }
   },
   "weekly": [
@@ -125,6 +125,6 @@
       "attendance_count": 18
     }
   ],
-  "generated_kst": "2026-12-06 21:40",
+  "generated_kst": "2026-12-06 23:40",
   "ok": true
 }
