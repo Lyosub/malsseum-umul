@@ -89,7 +89,7 @@
       <li><b>손에 쥐고 돌리기</b> 우물지기 위에서 주먹을 쥐거나 집은 채로 손을 뒤집고 눕히고 기울이면 그대로 따라 돌아요</li>
       <li><b>던지기</b> 잡은 채로 휙 움직이다 놓으면 미끄러져요</li>
       <li><b>키우기·돌리기</b> 두 손으로 집고 벌리거나 핸들처럼 돌려요</li>
-      <li><b>빙글 돌리기</b> 집지 말고 손으로 우물지기 앞을 옆으로 문질러요(빨리 쓸면 한 바퀴 넘게)</li>
+      <li><b>밀어 굴리기</b> 손가락이나 손으로 우물지기를 밀면 미는 쪽으로 굴러요(옆·위아래·비스듬히). 한 손으로 잡고 다른 손으로 밀어도 돼요</li>
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
     </ul>
   </section>
@@ -200,8 +200,9 @@ function readHand(P, Q, Wd, key, t) {
     // 3D 좌표가 있을 때만 본다(평면 사진만으로는 카메라 쪽을 가리킨 손이 주먹처럼 보여 잘못 잡힌다)
     const A = Wd && Wd[0] && Wd[9] ? Wd : null, dd = (i, j) => Math.hypot(A[i].x - A[j].x, A[i].y - A[j].y, A[i].z - A[j].z);
     const L = A ? dd(0, 9) : 0, r = L > 1e-4 ? [8, 12, 16, 20].reduce((s, i) => s + dd(i, 0), 0) / 4 / L : 9;   // 손 크기를 못 재면 주먹 아님
+    const mx = L > 1e-4 ? Math.max(...[8, 12, 16, 20].map(i => dd(i, 0))) / L : 9;   // 가장 펴진 손가락 — 검지만 편 「가리키기」는 주먹이 아니다
     st.fr = r;
-    const fw = st.fist ? r < (held ? 1.55 : 1.45) : r < 1.25;
+    const fw = st.fist ? r < (held ? 1.55 : 1.45) && mx < (held ? 1.85 : 1.7) : r < 1.25 && mx < 1.5;
     if (fw !== st.fist) { if (++st.fcnt >= (fw ? 3 : held ? 3 : 2)) { st.fist = fw; st.fcnt = 0; } } else st.fcnt = 0;
   }
   st.hold = st.pinch || st.fist;
@@ -236,6 +237,9 @@ function readHand(P, Q, Wd, key, t) {
   }
   const palm = P[9];
   if (st.palm && st.t) { const dt = Math.max(0.008, (t - st.t) / 1000); st.vx += 0.5 * ((palm.x - st.palm.x) / dt - st.vx); st.vy += 0.5 * ((palm.y - st.palm.y) / dt - st.vy); }
+  const tip = P[8];   // 검지 끝 속도(손가락으로 밀어 굴릴 때)
+  if (st.tip && st.t) { const dt = Math.max(0.008, (t - st.t) / 1000); st.tvx = (st.tvx || 0) + 0.5 * ((tip.x - st.tip.x) / dt - (st.tvx || 0)); st.tvy = (st.tvy || 0) + 0.5 * ((tip.y - st.tip.y) / dt - (st.tvy || 0)); }
+  st.tip = tip;
   st.palm = palm; st.t = t; st.seen = t;
   return st;
 }
@@ -253,12 +257,29 @@ function flingVel(hist) {
   }
   return { x: clamp(bx * 0.85, -2600, 2600), y: clamp(by * 0.85, -2600, 2600) };
 }
+// ---------- 아무 방향으로나 굴리기(자유 방향) ----------
+// fq: 지금 방향(화면 기준), fw: 도는 속도(축 방향 × 초당 각도). 옆으로 밀면 옆으로, 위아래로 밀면 앞뒤로, 비스듬히 밀면 비스듬히 구른다
+let fq = null; const fw = new THREE.Vector3();
+const vq = () => { const v = api.viewQuat(); return new THREE.Quaternion(v[0], v[1], v[2], v[3]); };
+const spinQ = (w, dt) => { const a = w.length() * dt; return a > 1e-6 ? new THREE.Quaternion().setFromAxisAngle(w.clone().normalize(), a) : null; };
+function freeStart() { if (!fq && api && api.viewQuat) fq = vq(); }
+function freeEnd() { if (!fq) return; const y = api.orient(null); if (y !== null) obj.yaw = y; obj.yawV = 0; fq = null; fw.set(0, 0, 0); spinAt = performance.now(); }
+// 화면에서 손가락이 (vx, vy)로 움직이면: 앞면이 그쪽으로 끌려가도록 x축(위아래)·y축(옆) 둘레로 돈다
+function pushSpin(vx, vy, k) {
+  const R = size() * 0.42, tx = vy / R, ty = vx / R;
+  fw.x += (tx - fw.x) * k; fw.y += (ty - fw.y) * k; fw.z *= 1 - k;
+  if (fw.length() > 16) fw.setLength(16);
+  spinAt = performance.now();
+}
+const grabOut = () => grab.g.clone().multiply(grab.oq);   // 잡은 손 방향 × 잡을 때 방향
+
 function release(throwIt, quiet, keepV) {
   if (!grab) return;
-  const hist = grab.hist || [], w = grab.w || 0, wasOriented = !!grab.oq;
+  const hist = grab.hist || [], w = grab.w || 0, wasOriented = !!(grab.oq && grab.g), out = wasOriented ? grabOut() : null, gw = grab.gw;
   grab = null; obj.mode = "free";
-  if (wasOriented && api && api.orient) { const y = api.orient(null); if (y !== null) obj.yaw = y; spinAt = performance.now(); }   // 손에서 놓으면 바라보던 쪽 그대로 천천히 똑바로 선다
-  if (Math.abs(w) > 1.5) { obj.yawV = clamp(w, -10, 10); spinAt = performance.now(); }   // 돌리면서 놓으면 그 속도로 계속 돈다
+  if (wasOriented) {   // 손에서 놓으면 그 방향 그대로, 돌리던 속도가 있으면 그대로 굴러간다(멈추면 천천히 똑바로 선다)
+    fq = out; fw.set(0, 0, 0); if (gw && gw.length() > 1.5) fw.copy(gw).clampLength(0, 12); spinAt = performance.now();
+  } else if (Math.abs(w) > 1.5) { obj.yawV = clamp(w, -10, 10); spinAt = performance.now(); }   // 돌리면서 놓으면 그 속도로 계속 돈다
   if (keepV) { /* 이미 미끄러지는 중 */ }
   else if (throwIt && hist.length > 1) { const v = flingVel(hist); obj.vx = v.x; obj.vy = v.y; }
   else if (!throwIt) { obj.vx *= 0.3; obj.vy *= 0.3; }
@@ -267,9 +288,15 @@ function release(throwIt, quiet, keepV) {
 
 function process(list, labels, now, world) {
   const t = now || performance.now();
-  // 손 이름은 화면 왼쪽부터 h0, h1(좌우 손 구분 값은 프레임마다 바뀌기도 해서 쓰지 않는다)
-  const items = list.map((lm, i) => ({ raw: lm.map(toScreen), w: world && world[i] })).sort((a, b) => a.raw[0].x - b.raw[0].x);
-  hands = items.map((it, i) => { const key = "h" + i; return readHand(smooth(key, it.raw, t), it.raw, it.w, key, t); });
+  // 손 이름은 바로 전 화면에서 가장 가까이 있던 손을 이어받는다(한 손이 다른 손을 가로질러 지나가도 잡은 손이 바뀌지 않게).
+  // 좌우 손 구분 값은 프레임마다 바뀌기도 해서 쓰지 않는다
+  const items = list.map((lm, i) => ({ raw: lm.map(toScreen), w: world && world[i] }));
+  const prev = [...handState.values()].filter(s => s.palm && t - s.seen < 400), keyOf = [], used = new Set(), pairs = [];
+  items.forEach((it, i) => prev.forEach(s => pairs.push([d2(it.raw[9], s.palm), i, s.key])));
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [d, i, k] of pairs) if (keyOf[i] === undefined && !used.has(k) && d < Math.max(260, W * 0.45)) { keyOf[i] = k; used.add(k); }
+  items.forEach((it, i) => { if (keyOf[i] === undefined) { keyOf[i] = ["h0", "h1", "h2", "h3"].find(k => !used.has(k)); used.add(keyOf[i]); } });
+  hands = items.map((it, i) => readHand(smooth(keyOf[i], it.raw, t), it.raw, it.w, keyOf[i], t)).sort((a, b) => a.key < b.key ? -1 : 1);
   for (const [k, F] of filters) if (t - F.seen > 400) { filters.delete(k); handState.delete(k); }
 
   // 잡은 채로 손을 놓쳤을 때(빨리 움직이면 카메라 화면이 흐려져 잠깐 안 보임): 그 속도로 계속 날아가게 두고 0.7초 기다린다
@@ -278,7 +305,7 @@ function process(list, labels, now, world) {
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
       const p = hands.filter(h => h.hold && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
-      if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; grab.ptk = p.ptk; if (grab.oq && p.hq) { grab.oq = api.viewQuat(); grab.h0 = p.hq.clone(); } obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
+      if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; grab.ptk = p.ptk; if (grab.oq && p.hq) { grab.oq = vq(); grab.g = new THREE.Quaternion(); grab.h0 = p.hq.clone(); } obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
       else if (t - grab.lostAt > 200 && hands.every(h => !h.hold)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
     }
   }
@@ -287,7 +314,7 @@ function process(list, labels, now, world) {
   // 두 손 집기: 키우기·돌리기
   if (pinched.length >= 2) {
     const a = pinched[0].pt, b = pinched[1].pt, dist = d2(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
-    if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); buzz(12); }
+    if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); freeEnd(); buzz(12); }
     obj.ts = clamp(two.s * dist / Math.max(20, two.dist), 0.4, 2.6);
     two.target = two.yaw - wrap(ang - two.ang) * 2.2;
     const dt = Math.max(0.008, (t - two.lastT) / 1000); two.w = 0.6 * two.w + 0.4 * (-wrap(ang - two.lastAng) * 2.2 / dt); two.lastAng = ang; two.lastT = t;
@@ -314,13 +341,17 @@ function process(list, labels, now, world) {
         grab.hy = p.hy; grab.hyT = t;
         // 손에 쥔 물건처럼: 잡은 순간부터 손이 3D로 돈 만큼 우물지기도 똑같이(조금 더 크게) 돈다 — 앞뒤로 뒤집기·눕히기·기울이기 모두
         if (p.hq && api && api.orient && grab.key === p.key) {
-          if (!grab.oq) { grab.oq = api.viewQuat(); grab.h0 = p.hq.clone(); }
+          if (!grab.oq) { freeStart(); grab.oq = fq ? fq.clone() : vq(); fq = null; fw.set(0, 0, 0); grab.h0 = p.hq.clone(); grab.gw = new THREE.Vector3(); }
           const rel = p.hq.clone().multiply(grab.h0.clone().invert());
           if (rel.w < 0) { rel.x = -rel.x; rel.y = -rel.y; rel.z = -rel.z; rel.w = -rel.w; }
           const ang = 2 * Math.acos(Math.min(1, rel.w)), sn = Math.sqrt(Math.max(1e-9, 1 - rel.w * rel.w));
           const g = ang > 0.03 ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(rel.x / sn, rel.y / sn, rel.z / sn), Math.min(Math.PI, ang * 1.25)) : new THREE.Quaternion();
-          const q0 = new THREE.Quaternion(grab.oq[0], grab.oq[1], grab.oq[2], grab.oq[3]), out = g.multiply(q0);
-          api.orient([out.x, out.y, out.z, out.w]);
+          // 손이 도는 속도(놓을 때 그 속도로 굴러가게)
+          if (grab.g && grab.gt) { const d = g.clone().multiply(grab.g.clone().invert()); if (d.w < 0) { d.x = -d.x; d.y = -d.y; d.z = -d.z; d.w = -d.w; }
+            const da = 2 * Math.acos(Math.min(1, d.w)), ds = Math.sqrt(Math.max(1e-9, 1 - d.w * d.w)), dt = Math.max(0.008, (t - grab.gt) / 1000);
+            const wv = da > 1e-4 ? new THREE.Vector3(d.x / ds, d.y / ds, d.z / ds).multiplyScalar(da / dt) : new THREE.Vector3();
+            grab.gw.multiplyScalar(0.6).addScaledVector(wv, 0.4); }
+          grab.g = g; grab.gt = t;
         }
         // 집기↔주먹으로 바꿔 쥐면 잡는 자리가 달라지니 그 자리에서 다시 맞춘다(튀지 않게)
         if (grab.ptk && grab.ptk !== p.ptk) { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; }
@@ -333,12 +364,15 @@ function process(list, labels, now, world) {
     }
   }
 
-  // 문질러 돌리기: 집지 않은 손이 우물지기 앞을 옆으로 지나가면, 표면을 잡고 돌리듯 손 속도만큼 돈다(빨리 쓸면 빙글빙글, 손을 떼면 관성으로 계속)
-  if (!grab && !two) hands.forEach(h => {
-    // 손바닥 한가운데가 아니어도 손 어느 부분이든 우물지기 둘레(크기의 1.3배 안)를 지나가면 돈다
-    if (h.hold || Math.abs(h.vx) < 70 || !h.pts.some(q => near(q, 1.3))) return;
-    const want = clamp(h.vx / (size() * 0.42), -16, 16);             // 손 속도(px/s) ÷ 반지름 = 도는 속도(rad/s)
-    obj.yawV += (want - obj.yawV) * 0.6; spinAt = performance.now();
+  // 밀어 굴리기: 잡지 않은 손(손가락·손바닥)이 우물지기 위를 지나가면, 표면을 밀듯 그 방향으로 구른다 — 옆·위아래·비스듬히 다 된다.
+  // 한 손으로 잡고 있어도 다른 손으로 밀면 잡은 채로 돈다(지구본 돌리듯). 빨리 밀면 빙글빙글, 손을 떼면 관성으로 계속
+  if (!two && !(grab && (grab.pointer || grab.lost))) hands.forEach(h => {
+    if (h.hold || (grab && h.key === grab.key)) return;
+    if (grab && !grab.oq) return;                                    // 잡은 손 방향을 못 잴 땐 잡은 채 굴리기를 하지 않는다
+    const tipOn = near(h.tip, grab ? 1.1 : 1.3), vx = tipOn ? h.tvx || 0 : h.vx, vy = tipOn ? h.tvy || 0 : h.vy;
+    if (Math.hypot(vx, vy) < 80 || !(tipOn || h.pts.some(q => near(q, 1.3)))) return;
+    if (!grab) freeStart();
+    pushSpin(vx, vy, 0.6);
   });
 
   // 손 흔들기: 펼친 손이 1.2초 안에 좌우로 네 번 방향을 바꾸면 인사
@@ -383,6 +417,14 @@ function tick(now) {
   const R = stage._r;
   stage.style.transform = `translate3d(${(obj.x - R / 2).toFixed(1)}px, ${(obj.y - R / 2).toFixed(1)}px, 0) rotate(${obj.roll.toFixed(2)}deg) scale(${(sz / R).toFixed(4)})`;
   if (api) api.pose(obj.yaw, null, null, obj.pitch);
+  if (api && api.orient) {
+    if (grab && grab.oq && grab.g && !grab.lost) { const o = grabOut(); api.orient([o.x, o.y, o.z, o.w]); }
+    else if (fq && !grab) {
+      api.orient([fq.x, fq.y, fq.z, fq.w]);
+      // 다 멈추고 손도 멀어진 지 2.5초가 지나면 바라보던 쪽 그대로 천천히 똑바로 선다
+      if (!rot && fw.length() < 0.15 && now - spinAt > 2500 && !hands.some(h => h.pts.some(q => near(q, 1.3)))) freeEnd();
+    }
+  }
 
   drawFx(sz); drawCursor();
   requestAnimationFrame(tick);
@@ -408,6 +450,11 @@ function step(dt) {
 
   // 돌기: 두 손이면 핸들을 따라, 아니면 관성(오래 돈다). 돌린 뒤 3초는 그 방향 그대로 두고, 그다음에만 손 쪽·앞쪽을 천천히 바라본다
   if (two && two.target !== undefined) { obj.yaw += wrap(two.target - obj.yaw) * Math.min(1, dt * 14); obj.yawV = 0; spinAt = performance.now(); }
+  else if (grab && grab.oq && grab.g) {   // 잡은 채 다른 손으로 밀면: 잡을 때 방향에 그만큼 더한다(화면 기준으로 돌도록 잡은 손 방향을 사이에 끼워 계산)
+    const d = spinQ(fw, dt); if (d) { const gi = grab.g.clone().invert(); grab.oq.premultiply(gi.multiply(d).multiply(grab.g)).normalize(); }
+    fw.multiplyScalar(Math.exp(-2.5 * dt));
+  }
+  else if (fq) { if (!rot) { const d = spinQ(fw, dt); if (d) fq.premultiply(d).normalize(); fw.multiplyScalar(Math.exp(-0.9 * dt)); } }
   else if (grab && !grab.pointer && !grab.lost && grab.yawT !== undefined) { obj.yaw += wrap(grab.yawT - obj.yaw) * Math.min(1, dt * 16); obj.yawV = 0; }
   else {
     if (!rot) { obj.yaw += obj.yawV * dt; obj.yawV *= Math.exp(-0.9 * dt); }
@@ -492,7 +539,7 @@ $("bHolo").onclick = e => { holo = !holo; document.body.classList.toggle("holo",
 $("bCursor").onclick = e => { showCursor = !showCursor; e.currentTarget.classList.toggle("on", showCursor); };
 $("bWave").onclick = () => api && api.play("wave");
 $("bJoy").onclick = () => api && api.play("joy");
-$("bReset").onclick = () => { release(false); obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; };
+$("bReset").onclick = () => { release(false); freeEnd(); obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; };
 $("helpBtn").onclick = () => { const h = $("help"), min = !h.classList.contains("min"); h.classList.toggle("min", min); $("helpBtn").textContent = min ? "도움말" : "접기"; store.set("holo-help", min ? "min" : "open"); };
 if (store.get("holo-help") === "min") { $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; }
 addEventListener("resize", () => { if (obj.mode !== "held") { obj.mode = "home"; obj.tx = clamp(obj.x, 0, W); obj.ty = clamp(obj.y, 0, H); } });
@@ -501,13 +548,17 @@ addEventListener("resize", () => { if (obj.mode !== "held") { obj.mode = "home";
 stage.addEventListener("pointerdown", e => { grab = { pointer: true, key: "pointer", dx: obj.x - e.clientX, dy: obj.y - e.clientY, seen: performance.now() }; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; });
 // 빈 곳을 옆으로 끌면 돌리기(손 인식 없이도 360도)
 let rot = null;
-addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start")) return; rot = { x: e.clientX, t: performance.now() }; });
+addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start")) return; rot = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 addEventListener("pointermove", e => {
   const now = performance.now();
   if (grab && grab.pointer) { obj.tx = e.clientX + grab.dx; obj.ty = e.clientY + grab.dy; (grab.hist = grab.hist || []).push({ t: now, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && now - grab.hist[0].t > 250) grab.hist.shift(); }
-  if (rot) { const dx = e.clientX - rot.x, dt = Math.max(0.008, (now - rot.t) / 1000); obj.yaw += dx / (size() * 0.42); obj.yawV = clamp(dx / (size() * 0.42) / dt, -16, 16); rot.x = e.clientX; rot.t = now; spinAt = now; }
+  if (rot && api && api.viewQuat) {   // 빈 곳을 끌면 끄는 방향으로 굴린다(옆·위아래·비스듬히)
+    const dx = e.clientX - rot.x, dy = e.clientY - rot.y, dt = Math.max(0.008, (now - rot.t) / 1000), R = size() * 0.42;
+    freeStart(); const w = new THREE.Vector3(dy / R, dx / R, 0), d = spinQ(w, 1); if (d) fq.premultiply(d).normalize();
+    fw.copy(w.multiplyScalar(1 / dt)).clampLength(0, 16); rot.x = e.clientX; rot.y = e.clientY; rot.t = now; spinAt = now;
+  }
 });
-addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); if (rot) { if (performance.now() - rot.t > 80) obj.yawV = 0; rot = null; } });
+addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); if (rot) { if (performance.now() - rot.t > 80) fw.set(0, 0, 0); rot = null; } });
 addEventListener("pointercancel", () => { if (grab && grab.pointer) release(false, true); rot = null; });
 
 // 시험용(카메라 없이 손 좌표 넣기)
