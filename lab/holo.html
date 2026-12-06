@@ -22,12 +22,42 @@
   #stage { position: fixed; z-index: 3; left: 0; top: 0; will-change: transform, opacity; }
   #stage canvas { width: 100%; height: 100%; display: block; }
   /* 홀로그램 색은 고정 필터 한 번만(매 화면 바꾸지 않음). 밝기 변화는 opacity와 뒤쪽 빛으로 */
-  body.holo #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(1.15); }
+  /* 빛 세 가지: 실물(제 색 + 푸른 빛, 기본) · 청록(한 가지 색 홀로그램) · 끔 */
+  body.holo #stage { filter: saturate(1.12) brightness(1.06) contrast(1.04); }
+  body.holo.mono #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(1.15); }
+  body.holo:not(.mono) #stage::after { opacity: .16; }
   body.holo #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
     background: repeating-linear-gradient(to bottom, rgba(200, 250, 255, .35) 0 1px, transparent 1px 4px);
     -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 58%); mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 58%); }
-  #stage.spawn { animation: spawn 1.5s cubic-bezier(.2, .7, .2, 1) both; }
-  @keyframes spawn { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+  /* 처음 나타날 때: 아래에서 위로 점으로 된 뼈대가 그려지고, 점이 커지며 실물로 채워진다 */
+  @property --dot { syntax: "<length>"; inherits: false; initial-value: 4px; }
+  #stage.spawn { animation: spawn 2s cubic-bezier(.2, .7, .2, 1) both, dots 2s ease-in both;
+    -webkit-mask-image: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + .8px)); mask-image: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + .8px));
+    -webkit-mask-size: 6px 6px; mask-size: 6px 6px; }
+  @keyframes spawn { 0% { clip-path: inset(100% 0 0 0); } 55%, 100% { clip-path: inset(0 0 0 0); } }
+  @keyframes dots { 0%, 50% { --dot: 1.2px; } 100% { --dot: 4.6px; } }
+
+  /* HUD: 화면 모서리 괄호, 위 가운데 상태 글, 우물지기 이름표·부위 꼬리표 */
+  #hud { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .corner { position: absolute; width: 26px; height: 26px; border: 0 solid rgba(95, 242, 255, .55); }
+  .corner.tl { left: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); border-left-width: 2px; border-top-width: 2px; }
+  .corner.tr { right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); border-right-width: 2px; border-top-width: 2px; }
+  .corner.bl { left: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-left-width: 2px; border-bottom-width: 2px; }
+  .corner.br { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-right-width: 2px; border-bottom-width: 2px; }
+  #hudTitle { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); font-size: 10.5px; letter-spacing: .34em; color: rgba(160, 248, 255, .78); white-space: nowrap; text-shadow: 0 0 8px rgba(95, 242, 255, .6); }
+  #hudTitle i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--holo); box-shadow: 0 0 8px var(--holo); margin-right: 8px; vertical-align: 1px; animation: blink 2.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #label { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; will-change: transform, opacity; opacity: 0; }
+  #label b { display: block; font-size: 26px; font-weight: 800; letter-spacing: .06em; color: #f4feff; text-shadow: 0 0 14px rgba(95, 242, 255, .85), 0 0 2px #fff; }
+  #label small { display: block; margin-top: 2px; font-size: 10px; letter-spacing: .3em; color: rgba(160, 248, 255, .85); }
+  .tag { position: absolute; left: 0; top: 0; font-size: 11.5px; padding: 3px 8px 3px 6px; white-space: nowrap; border: 1px solid rgba(95, 242, 255, .6); background: rgba(2, 18, 30, .72); color: #e8fbff; will-change: transform, opacity; opacity: 0; }
+  .tag::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: var(--holo); box-shadow: 0 0 6px var(--holo); vertical-align: 0; }
+  #help { position: relative; }
+  #help::before, #help::after { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--holo); pointer-events: none; }
+  #help::before { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 16px; }
+  #help::after { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 16px; }
+  #help .kicker { display: block; font-size: 9.5px; letter-spacing: .3em; color: rgba(160, 248, 255, .7); margin-bottom: 1px; }
+  #help.min .kicker { display: none; }
   .wk-fallback { display: none; }
 
   /* 위: 제목·도움말 / 오른쪽 위: 상태 */
@@ -70,7 +100,7 @@
   #start button.sub { background: transparent; border-color: var(--holo-soft); }
   #start button:disabled { opacity: .6; }
   @media (max-width: 600px) { #help { font-size: 12.5px; } #ui button { font-size: 13px; padding: 8px 12px; } }
-  @media (prefers-reduced-motion: reduce) { #stage.spawn { animation-duration: .01s; } }
+  @media (prefers-reduced-motion: reduce) { #stage.spawn { animation-duration: .01s; -webkit-mask-image: none; mask-image: none; } #hudTitle i { animation: none; } }
 </style>
 </head>
 <body class="holo">
@@ -79,11 +109,19 @@
 <div id="veil"></div>
 <canvas id="fx"></canvas>
 <div id="stage"></div>
+<div id="hud" aria-hidden="true">
+  <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+  <div id="hudTitle"><i></i>HOLODESK · ONLINE</div>
+  <div id="label"><b>우물지기</b><small id="labelSub">WELL KEEPER · 말씀우물 길잡이</small></div>
+  <div class="tag" id="tag0">주황 지붕 · 십자가</div>
+  <div class="tag" id="tag1">두레박</div>
+  <div class="tag" id="tag2">돌 우물 몸통</div>
+</div>
 <canvas id="cursor"></canvas>
 
 <div id="top">
   <section id="help" aria-label="손 동작 안내">
-    <header><h1>우물지기 홀로그램<small>시험판</small></h1><button id="helpBtn" type="button">접기</button></header>
+    <header><h1><span class="kicker">WELL · HOLODESK</span>우물지기 홀로그램<small>시험판</small></h1><button id="helpBtn" type="button">접기</button></header>
     <ul>
       <li><b>집어서 옮기기</b> 엄지와 검지를 붙여 잡고 움직여요</li>
       <li><b>손에 쥐고 돌리기</b> 우물지기 위에서 주먹을 쥐거나 집은 채로 손을 뒤집고 눕히고 기울이면 그대로 따라 돌아요</li>
@@ -98,7 +136,7 @@
 <div id="toast" aria-live="polite"></div>
 
 <div id="ui">
-  <button id="bHolo" class="on" type="button">홀로그램 빛</button>
+  <button id="bHolo" class="on" type="button">빛: 실물</button>
   <button id="bCursor" class="on" type="button">손 위치 빛</button>
   <button id="bWave" type="button">인사</button>
   <button id="bJoy" type="button">기뻐하기</button>
@@ -212,15 +250,29 @@ function readHand(P, Q, Wd, key, t) {
   st.ptk = st.pinch ? "pinch" : "fist";
   st.pt = st.pinch ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 } : { x: (P[5].x + P[9].x + P[13].x + P[17].x) / 4, y: (P[5].y + P[9].y + P[13].y + P[17].y) / 4 };
   // 손 전체의 3D 방향(화면 기준): 손목→가운뎃손가락 뿌리 = 위, 검지 뿌리→새끼 뿌리 = 옆, 둘에 수직 = 손바닥 방향
-  st.hq = null;
+  // 손 인식은 주먹 쥔 손의 손바닥·손등을 자주 반대로 읽어 한 프레임에 150~180도 뒤집힌 값을 낸다(12/6 녹화 실측).
+  // 그래서 ① 뒤집힌 해석 네 가지 중 바로 전과 가장 가까운 것을 고르고 ② 그래도 크게 튀면 몇 프레임 무시하고 ③ 작은 떨림은 강하게 거른다
+  st.hq = null; st.hqJump = false;
   if (Wd && Wd[0] && Wd[5] && Wd[9] && Wd[17] && window.THREE) {
-    const sx = mirror ? -1 : 1, V = i => new THREE.Vector3(Wd[i].x * sx, -Wd[i].y, -Wd[i].z);
-    const u = V(9).sub(V(0)), a = V(17).sub(V(5));
-    if (u.length() > 1e-4 && a.length() > 1e-4) {
+    const sx = mirror ? -1 : 1, basis = zs => {
+      const V = i => new THREE.Vector3(Wd[i].x * sx, -Wd[i].y, -Wd[i].z * zs), u = V(9).sub(V(0)), a = V(17).sub(V(5));
+      if (u.length() < 1e-4 || a.length() < 1e-4) return null;
       u.normalize(); const n = new THREE.Vector3().crossVectors(a, u).normalize(), s = new THREE.Vector3().crossVectors(u, n);
-      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, u, n));
-      if (st.hqS && st.hqS.dot(q) < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; }
-      st.hqS = st.hqS ? st.hqS.slerp(q, 0.55) : q;   // 떨림 줄이기
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, u, n));
+    };
+    const q1 = basis(1), q2 = basis(-1);
+    if (q1) {
+      const flipU = new THREE.Quaternion(0, 1, 0, 0);   // 손 위쪽 축 둘레 180도(손바닥↔손등)
+      let q = q1;
+      if (st.hqS) {
+        const cands = [q1, q1.clone().multiply(flipU)]; if (q2) cands.push(q2, q2.clone().multiply(flipU));
+        q = cands.reduce((b, c) => Math.abs(c.dot(st.hqS)) > Math.abs(b.dot(st.hqS)) ? c : b);
+        if (st.hqS.dot(q) < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; }
+        const a = 2 * Math.acos(Math.min(1, Math.abs(q.dot(st.hqS)))) * 180 / Math.PI;
+        if (a > 70 && (st.hqBad = (st.hqBad || 0) + 1) < 5) q = null;          // 한 프레임에 70도 넘게 튀면 4프레임까지는 잘못 읽은 것으로
+        else if (a > 70) { st.hqS = q.clone(); st.hqBad = 0; st.hqJump = true; } // 계속 그러면 정말 바뀐 것: 받아들이되 우물지기는 튀지 않게(잡은 쪽에서 다시 맞춤)
+        else { st.hqBad = 0; const k = 0.1 + 0.55 * Math.min(1, Math.max(0, (a - 6) / 34)); st.hqS.slerp(q, k); }   // 작게 흔들리면 조금만, 크게 돌리면 빨리 따라감
+      } else st.hqS = q.clone();
       st.hq = st.hqS;
     }
   }
@@ -321,7 +373,8 @@ function process(list, labels, now, world) {
   } else {
     if (two) { obj.yawV = clamp(two.w, -10, 10); two = null; }
     // 한 손 집기: 옮기기·던지기
-    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched[0] : pinched[0];
+    // 잡은 손이 아니면 우물지기 가까이에 있는 손만 이어 잡는다(멀리 있는 주먹이 끌고 가지 않게)
+    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 1.4)) : pinched[0];
     if (p) {
       if (!grab && near(p.pt, 0.75)) {
         grab = { key: p.key, dx: obj.x - p.pt.x, dy: obj.y - p.pt.y, seen: t }; obj.mode = "held"; buzz(15);
@@ -342,10 +395,11 @@ function process(list, labels, now, world) {
         // 손에 쥔 물건처럼: 잡은 순간부터 손이 3D로 돈 만큼 우물지기도 똑같이(조금 더 크게) 돈다 — 앞뒤로 뒤집기·눕히기·기울이기 모두
         if (p.hq && api && api.orient && grab.key === p.key) {
           if (!grab.oq) { freeStart(); grab.oq = fq ? fq.clone() : vq(); fq = null; fw.set(0, 0, 0); grab.h0 = p.hq.clone(); grab.gw = new THREE.Vector3(); }
-          const rel = p.hq.clone().multiply(grab.h0.clone().invert());
+          if (p.hqJump && grab.rel) grab.h0 = grab.rel.clone().invert().multiply(p.hq);   // 손 방향을 새로 받아들인 순간: 지금까지 돌린 양은 그대로 두고 기준만 옮긴다
+          const rel = p.hq.clone().multiply(grab.h0.clone().invert()); grab.rel = rel.clone();
           if (rel.w < 0) { rel.x = -rel.x; rel.y = -rel.y; rel.z = -rel.z; rel.w = -rel.w; }
           const ang = 2 * Math.acos(Math.min(1, rel.w)), sn = Math.sqrt(Math.max(1e-9, 1 - rel.w * rel.w));
-          const g = ang > 0.03 ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(rel.x / sn, rel.y / sn, rel.z / sn), Math.min(Math.PI, ang * 1.25)) : new THREE.Quaternion();
+          const g = ang > 0.06 ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(rel.x / sn, rel.y / sn, rel.z / sn), Math.min(Math.PI, (ang - 0.06) * 1.2)) : new THREE.Quaternion();   // 아주 작은 기울기(3도 남짓)는 무시
           // 손이 도는 속도(놓을 때 그 속도로 굴러가게)
           if (grab.g && grab.gt) { const d = g.clone().multiply(grab.g.clone().invert()); if (d.w < 0) { d.x = -d.x; d.y = -d.y; d.z = -d.z; d.w = -d.w; }
             const da = 2 * Math.acos(Math.min(1, d.w)), ds = Math.sqrt(Math.max(1e-9, 1 - d.w * d.w)), dt = Math.max(0.008, (t - grab.gt) / 1000);
@@ -426,8 +480,38 @@ function tick(now) {
     }
   }
 
+  placeLabels(now, sz);
   drawFx(sz); drawCursor();
   requestAnimationFrame(tick);
+}
+
+// 이름표·꼬리표: 가만히 있을 때만 천천히 나타나고, 잡거나 돌리면 숨는다(앞을 보고 똑바로 서 있을 때만 — 그래야 선이 제자리를 가리킨다)
+const labelEl = $("label"), labelSub = $("labelSub"), tagEls = [0, 1, 2].map(i => $("tag" + i));
+// 부위 위치(우물지기 가운데 기준, 크기에 대한 비율)와 꼬리표 방향
+const TAGS = [{ x: 0.1, y: -0.26, side: 1, ty: -0.46 }, { x: 0.03, y: -0.02, side: 1, ty: -0.12 }, { x: -0.12, y: 0.24, side: -1, ty: 0.34 }];   // 도움말 칸이 왼쪽 위에 있어 위 둘은 오른쪽으로
+let labelA = 0, tagAt = [];
+function placeLabels(now, sz) {
+  const spawning = spawnT >= 0, idle = now - spinAt > 1200 && Math.abs(obj.yawV) < 0.3;
+  const calm = !grab && !two && !fq && Math.hypot(obj.vx, obj.vy) < 40 && idle && Math.abs(wrap(obj.yaw)) < 0.5 && !spawning && holo;
+  labelA += ((calm ? 1 : 0) - labelA) * Math.min(1, fdt * (calm ? 2.2 : 9));
+  // 이름표는 투사판 아래(만드는 중엔 진행률)
+  if (spawning) { const k = Math.min(1, (now - spawnT) / 2000); labelSub.textContent = `형상화 중 · ${Math.round(k * 100)}%`; }
+  else if (labelSub.textContent !== "WELL KEEPER · 말씀우물 길잡이") labelSub.textContent = "WELL KEEPER · 말씀우물 길잡이";
+  const la = spawning ? 0.9 : Math.max(labelA, holo ? 0.0 : 0);
+  const lw = labelEl._w || (labelEl._w = labelEl.offsetWidth || 160);
+  labelEl.style.opacity = la.toFixed(3);
+  labelEl.style.transform = `translate3d(${(obj.x - lw / 2).toFixed(1)}px, ${(obj.y + sz * 0.56).toFixed(1)}px, 0)`;
+  tagAt = [];
+  TAGS.forEach((t, i) => {
+    const el = tagEls[i], w = el._w || (el._w = el.offsetWidth || 90), h = 22;
+    const ax = obj.x + t.x * sz, ay = obj.y + t.y * sz, ty = obj.y + t.ty * sz;
+    let ex = obj.x + t.side * sz * 0.5, tx = obj.x + t.side * sz * 0.62;
+    let left = t.side < 0 ? tx - w : tx;
+    left = clamp(left, 8, W - w - 8); tx = t.side < 0 ? left + w : left; if (t.side < 0 ? ex < tx + 6 : ex > tx - 6) ex = tx + (t.side < 0 ? 6 : -6);
+    el.style.opacity = labelA.toFixed(3);
+    el.style.transform = `translate3d(${left.toFixed(1)}px, ${(ty - h / 2).toFixed(1)}px, 0)`;
+    tagAt.push({ ax, ay, ex, tx, ty });
+  });
 }
 
 function step(dt) {
@@ -498,6 +582,29 @@ function drawFx(sz) {
     fc.setLineDash(dash.map(v => v * sz / 300)); fc.lineDashOffset = clock * sp; fc.beginPath(); fc.arc(0, 0, rx * k, 0, 7); fc.stroke();
   });
   fc.setLineDash([]); fc.restore();
+  // 투사판 앞쪽 테두리를 밝게(빛이 나오는 쪽)
+  fc.save(); fc.translate(bx, by); fc.scale(1, ry / rx);
+  fc.lineWidth = 2.4 / (ry / rx) * 0.5; fc.strokeStyle = `rgba(225,255,255,${0.55 + g * 0.35})`;
+  fc.beginPath(); fc.arc(0, 0, rx * 0.98, 0.15 * Math.PI, 0.85 * Math.PI); fc.stroke();
+  if (!lite) for (let i = 0; i < 24; i++) { const an = i / 24 * Math.PI * 2 + clock * 0.25, r1 = rx * 1.04, r2 = rx * (i % 6 ? 1.08 : 1.14);
+    fc.strokeStyle = `rgba(95,242,255,${0.28 + g * 0.2})`; fc.beginPath(); fc.moveTo(Math.cos(an) * r1, Math.sin(an) * r1); fc.lineTo(Math.cos(an) * r2, Math.sin(an) * r2); fc.stroke(); }
+  fc.restore();
+  // 왼쪽 눈금자: 지금 돌아간 각도·크기를 작게 적는다
+  { const x = obj.x - sz * 0.66, y0 = obj.y - sz * 0.46, y1 = obj.y + sz * 0.12;   // 아래쪽 꼬리표와 겹치지 않게 위쪽에만
+    if (x > 14) {
+      fc.strokeStyle = "rgba(95,242,255,.45)"; fc.lineWidth = 1; fc.beginPath(); fc.moveTo(x, y0); fc.lineTo(x, y1); fc.stroke();
+      for (let i = 0; i <= 16; i++) { const y = y0 + (y1 - y0) * i / 16; fc.beginPath(); fc.moveTo(x, y); fc.lineTo(x + (i % 4 ? 4 : 8), y); fc.stroke(); }
+      const deg = Math.round(((obj.yaw * 180 / Math.PI) % 360 + 360) % 360);
+      fc.save(); fc.translate(x - 6, (y0 + y1) / 2); fc.rotate(-Math.PI / 2); fc.fillStyle = "rgba(160,248,255,.7)"; fc.font = "600 9px system-ui, sans-serif"; fc.textAlign = "center";
+      fc.fillText(`ROTATE ${deg}° · SCALE ${obj.s.toFixed(2)}`, 0, 0); fc.restore();
+    }
+  }
+  // 부위 꼬리표로 가는 선
+  if (labelA > 0.02) tagAt.forEach(t => {
+    fc.strokeStyle = `rgba(95,242,255,${0.75 * labelA})`; fc.lineWidth = 1;
+    fc.beginPath(); fc.moveTo(t.ax, t.ay); fc.lineTo(t.ex, t.ay + (t.ty - t.ay) * 0.0); fc.lineTo(t.ex, t.ty); fc.lineTo(t.tx, t.ty); fc.stroke();
+    fc.fillStyle = `rgba(225,255,255,${labelA})`; fc.beginPath(); fc.arc(t.ax, t.ay, 2.6, 0, 7); fc.fill();
+  });
   // 떠오르는 빛 알갱이
   parts.forEach(p => {
     p.h += p.sp * fdt * (1 + g); if (p.h > 1) { p.h = 0; p.u = Math.random(); }
@@ -507,9 +614,15 @@ function drawFx(sz) {
   });
   // 처음 나타날 때 아래에서 위로 그려지는 빛줄
   if (spawnT >= 0) {
-    const k = (performance.now() - spawnT) / 1500;
+    const k = (performance.now() - spawnT) / 2000;
     if (k >= 1) spawnT = -1;
-    else { const e = 1 - Math.pow(1 - k, 3), yy = obj.y + sz * 0.5 - sz * e; fc.fillStyle = `rgba(220,255,255,${0.8 * (1 - k)})`; fc.fillRect(obj.x - sz * 0.42, yy - 1.5, sz * 0.84, 3); }
+    else {   // 아래에서 위로 훑는 빛줄(처음 절반) — 양 끝에 작은 빛 점
+      const k2 = Math.min(1, k / 0.55), e = 1 - Math.pow(1 - k2, 3), yy = obj.y + sz * 0.5 - sz * e, a = 0.9 * (1 - k);
+      const lg = fc.createLinearGradient(obj.x - sz * 0.5, 0, obj.x + sz * 0.5, 0);
+      lg.addColorStop(0, "rgba(220,255,255,0)"); lg.addColorStop(0.5, `rgba(235,255,255,${a})`); lg.addColorStop(1, "rgba(220,255,255,0)");
+      fc.fillStyle = lg; fc.fillRect(obj.x - sz * 0.5, yy - 1.5, sz, 3);
+      fc.fillStyle = `rgba(95,242,255,${a * 0.18})`; fc.fillRect(obj.x - sz * 0.5, yy, sz, sz * 0.5 * (1 - e));
+    }
   }
 }
 
@@ -518,12 +631,17 @@ function drawCursor() {
   if (!showCursor) return;
   hands.forEach(h => {
     const p = h.pt, held = (grab && grab.key === h.key) || (two && h.hold);
-    const r = h.hold ? 16 : 22;
-    const gr = cc.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
-    gr.addColorStop(0, held ? "rgba(255,226,110,.55)" : "rgba(95,242,255,.45)"); gr.addColorStop(1, "rgba(95,242,255,0)");
-    cc.fillStyle = gr; cc.beginPath(); cc.arc(p.x, p.y, r * 1.8, 0, 7); cc.fill();
-    cc.lineWidth = 2; cc.strokeStyle = held ? "rgba(255,226,110,.9)" : h.hold ? "rgba(232,251,255,.85)" : "rgba(232,251,255,.45)";
-    cc.beginPath(); cc.arc(p.x, p.y, h.hold ? 9 : 12, 0, 7); cc.stroke();
+    // 조준경 모양: 바깥 고리 + 도는 호 두 개 + 눈금 네 개 + 가운데 점. 잡으면 금색으로 바뀌고 네 모서리 괄호가 조여든다
+    const r = h.hold ? 13 : 18, col = held ? "255,226,110" : "120,246,255", a = held ? 0.95 : h.hold ? 0.85 : 0.6;
+    const gr = cc.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2);
+    gr.addColorStop(0, `rgba(${col},${held ? 0.4 : 0.25})`); gr.addColorStop(1, `rgba(${col},0)`);
+    cc.fillStyle = gr; cc.beginPath(); cc.arc(p.x, p.y, r * 2, 0, 7); cc.fill();
+    cc.strokeStyle = `rgba(${col},${a})`; cc.lineWidth = 1.3; cc.beginPath(); cc.arc(p.x, p.y, r, 0, 7); cc.stroke();
+    cc.lineWidth = 2.2; const sp = clock * (held ? 4 : 1.6);
+    [0, Math.PI].forEach(o => { cc.beginPath(); cc.arc(p.x, p.y, r + 5, sp + o, sp + o + 0.9); cc.stroke(); });
+    cc.lineWidth = 1.3; for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2; cc.beginPath(); cc.moveTo(p.x + Math.cos(an) * (r - 4), p.y + Math.sin(an) * (r - 4)); cc.lineTo(p.x + Math.cos(an) * (r + 2), p.y + Math.sin(an) * (r + 2)); cc.stroke(); }
+    cc.fillStyle = `rgba(${col},${a})`; cc.beginPath(); cc.arc(p.x, p.y, 2.2, 0, 7); cc.fill();
+    if (held) { const b = r + 11, L = 6; cc.lineWidth = 2; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { cc.beginPath(); cc.moveTo(p.x + sx * b, p.y + sy * (b - L)); cc.lineTo(p.x + sx * b, p.y + sy * b); cc.lineTo(p.x + sx * (b - L), p.y + sy * b); cc.stroke(); }); }
     if (held && grab) {                                              // 잡은 손과 우물지기를 잇는 빛줄
       const lg = cc.createLinearGradient(p.x, p.y, obj.x, obj.y);
       lg.addColorStop(0, "rgba(255,226,110,.5)"); lg.addColorStop(1, "rgba(255,226,110,0)");
@@ -535,7 +653,13 @@ function drawCursor() {
 requestAnimationFrame(t => { lastFrame = t; tick(t); });
 
 // ---------- 버튼 ----------
-$("bHolo").onclick = e => { holo = !holo; document.body.classList.toggle("holo", holo); e.currentTarget.classList.toggle("on", holo); };
+// 빛: 실물(제 색 + 푸른 빛) → 청록(한 가지 색) → 끔
+let lightMode = 0;
+$("bHolo").onclick = e => {
+  lightMode = (lightMode + 1) % 3; holo = lightMode < 2;
+  document.body.classList.toggle("holo", holo); document.body.classList.toggle("mono", lightMode === 1);
+  e.currentTarget.classList.toggle("on", holo); e.currentTarget.textContent = ["빛: 실물", "빛: 청록", "빛: 끔"][lightMode];
+};
 $("bCursor").onclick = e => { showCursor = !showCursor; e.currentTarget.classList.toggle("on", showCursor); };
 $("bWave").onclick = () => api && api.play("wave");
 $("bJoy").onclick = () => api && api.play("joy");
@@ -562,7 +686,7 @@ addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); i
 addEventListener("pointercancel", () => { if (grab && grab.pointer) release(false, true); rot = null; });
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, manual: false, get api() { return api; }, get grab() { return grab; }, get hands() { return hands; } };
+window.__holo = { process, obj, manual: false, get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; } };
 
 // ---------- 카메라·손 인식 ----------
 let landmarker = null, lastT = -1, lastDetect = 0;
@@ -619,7 +743,7 @@ async function begin(want) {
   }
   $("start").classList.add("gone"); setTimeout(() => $("start").remove(), 600);
   stage.classList.remove("spawn"); void stage.offsetWidth; stage.classList.add("spawn"); spawnT = performance.now();
-  setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); }, 1550);
+  setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); }, 2050);
   showFlipIfTwo();
   statusText.textContent = "손 인식 불러오는 중";
   try {
