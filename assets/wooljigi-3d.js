@@ -804,6 +804,7 @@ window.mountWooljigi = function (stage) {
   function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
   var clock = new THREE.Clock(), time = 0, nextBlink = 2.5, blink = 0;
+  var orientQ = null, settleQ = null, PIVOT_Y = 0.55;
   function frame(dt) {
     time += dt;
     if (action) { actionT += dt; if (actionT > DUR[action]) { action = null; Object.keys(buttons).forEach(function (b) { buttons[b].classList.remove("on"); }); } }
@@ -896,8 +897,19 @@ window.mountWooljigi = function (stage) {
         pitch = lerp(pitch, 0, Math.min(1, dt * 1.1));
       }
     }
-    root.rotation.y = yaw + (reduce || dragging ? 0 : Math.sin(time * 0.6) * 0.09);
-    root.rotation.x = pitch;
+    root.rotation.set(pitch, yaw + (reduce || dragging ? 0 : Math.sin(time * 0.6) * 0.09), 0);   // z도 0으로(아래에서 방향을 통째로 바꿨을 때 남지 않게)
+    // 손에 쥔 물건처럼 아무 방향으로나 돌리기(홀로그램 시험판에서만 씀): 화면 기준 방향을 받아 몸 가운데를 축으로 돌린다
+    if (orientQ || settleQ) {
+      var want = orientQ ? orientQ.clone() : root.quaternion.clone();   // 카메라가 살짝 내려다보지만 똑바로 선 축을 그대로 쓴다(그래야 옆으로 돌릴 때 기울지 않는다)
+      if (orientQ) { if (!settleQ) settleQ = root.quaternion.clone(); settleQ.slerp(want, Math.min(1, dt * 22)); }
+      else { settleQ.slerp(want, Math.min(1, dt * 3.2)); if (settleQ.angleTo(want) < 0.01) settleQ = null; }
+      if (settleQ) {
+        root.quaternion.copy(settleQ);
+        var c = new THREE.Vector3(0, PIVOT_Y * stageS, 0), rc = c.clone().applyQuaternion(settleQ);
+        root.position.x = c.x - rc.x; root.position.y += c.y - rc.y; root.position.z = c.z - rc.z;
+      }
+    }
+    if (!settleQ && (root.position.x || root.position.z)) { root.position.x = 0; root.position.z = 0; }
     shadow.visible = showShadow;
     shadow.position.y = -1.18 * stageS + stageY;
         var groundFade = Math.max(0, Math.min(1, 1 + pitch * 3));
@@ -915,5 +927,13 @@ window.mountWooljigi = function (stage) {
     requestAnimationFrame(loop);
   }
   loop();
-  return { play: play, setStage: setStage, setColor: setColor, setBase: function (b) { base = b; action = null; }, hideShadow: function () { showShadow = false; }, stopBlink: function () { nextBlink = 1e9; blink = 0; }, pose: function (y, k, t, p) { yaw = y; pitch = p || 0; idleBack = 0; yawV = 0; if (k) play(k); if (t) actionT = t; } };
+  return { play: play, setStage: setStage, setColor: setColor, setBase: function (b) { base = b; action = null; }, hideShadow: function () { showShadow = false; }, stopBlink: function () { nextBlink = 1e9; blink = 0; }, pose: function (y, k, t, p) { yaw = y; pitch = p || 0; idleBack = 0; yawV = 0; if (k) play(k); if (t) actionT = t; },
+    // 화면 기준 방향 [x,y,z,w]를 주면 그 방향으로, null을 주면 똑바로 선 자세로 천천히 돌아온다(돌아올 때 바라볼 방향을 돌려준다)
+    orient: function (q) {
+      if (q) { orientQ = (orientQ || new THREE.Quaternion()).set(q[0], q[1], q[2], q[3]); return null; }
+      orientQ = null;
+      var f = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+      return Math.hypot(f.x, f.z) > 0.2 ? Math.atan2(f.x, f.z) : null;
+    },
+    viewQuat: function () { var v = root.quaternion; return [v.x, v.y, v.z, v.w]; } };
 };
