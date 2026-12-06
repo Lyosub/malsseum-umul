@@ -1,10 +1,10 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 5,
+  "active_today": 1,
   "active_7d": 10,
-  "active_prev_7d": 8,
-  "returned_7d": 6,
+  "active_prev_7d": 6,
+  "returned_7d": 4,
   "lapsed_7d": 2,
   "first_time_7d": 0,
   "active_30d": 22,
@@ -52,12 +52,6 @@
     }
   },
   "weekly": [
-    {
-      "week_start": "2026-09-14",
-      "active": 27,
-      "attendance_users": 26,
-      "attendance_count": 101
-    },
     {
       "week_start": "2026-09-21",
       "active": 21,
@@ -123,8 +117,14 @@
       "active": 10,
       "attendance_users": 7,
       "attendance_count": 18
+    },
+    {
+      "week_start": "2026-12-07",
+      "active": 1,
+      "attendance_users": 1,
+      "attendance_count": 1
     }
   ],
-  "generated_kst": "2026-12-06 23:40",
+  "generated_kst": "2026-12-07 07:40",
   "ok": true
 }
