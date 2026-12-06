@@ -25,6 +25,7 @@
   /* 빛 세 가지: 실물(제 색 + 푸른 빛, 기본) · 청록(한 가지 색 홀로그램) · 끔 */
   #stage { filter: brightness(var(--br, 1)); }
   body.holo #stage { filter: saturate(1.12) brightness(calc(1.06 * var(--br, 1))) contrast(1.04); }
+  body.holo.wire #stage { filter: drop-shadow(0 0 3px rgba(95, 242, 255, .85)) brightness(calc(1.2 * var(--br, 1))); }
   body.holo.mono #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(calc(1.15 * var(--br, 1))); }
   body.holo:not(.mono) #stage::after { opacity: .16; }
   body.holo #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
@@ -230,6 +231,7 @@
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
       <li><b>분해·합치기</b> 두 손으로 집고 확 벌리면 부품이 벌어지고, 확 모으면 합쳐져요. 두 손바닥을 잠깐 모았다가 벌려도 분해되고, 박수를 치면 합쳐져요</li>
       <li><b>부품 고르기</b> 검지로 이름표(분해했을 땐 부품)를 잠깐 가리키면 설명이 떠요</li>
+      <li><b>부품 끌어내기</b> 분해했을 때 부품을 집어 끌어내요. 들고 있으면 설명이 뜨고, 놓으면 제자리로 돌아가요(분해한 채 통째로 옮길 땐 주먹으로)</li>
       <li><b>치우기·불러오기</b> 옆으로 세게 던지면 사라지고, 손바닥을 위로 펴면 손바닥 위로 돌아와요</li>
       <li><b>다음 모습</b> 편 손으로 빈 곳을 옆으로 휙 쓸어요</li>
       <li><b>메뉴</b> 편 손바닥을 빈 곳에 잠깐 가만히 두면 손 둘레에 떠요. 고를 쪽으로 손을 움직여요</li>
@@ -284,7 +286,7 @@
 </div></div>
 
 <script src="../assets/vendor/three-r128.min.js"></script>
-<script src="../assets/wooljigi-3d.js?v=1206j"></script>
+<script src="../assets/wooljigi-3d.js?v=1207a"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -1033,13 +1035,15 @@ function drawCursor() {
 requestAnimationFrame(t => { lastFrame = t; tick(t); });
 
 // ---------- 버튼 ----------
-// 빛: 실물(제 색 + 푸른 빛) → 청록(한 가지 색) → 끔
+// 빛: 실물(제 색 + 푸른 빛) → 설계도(모서리만 빛나는 선) → 청록(한 가지 색) → 끔
 let lightMode = 0;
-$("bHolo").onclick = e => {
-  lightMode = (lightMode + 1) % 3; holo = lightMode < 2;
-  document.body.classList.toggle("holo", holo); document.body.classList.toggle("mono", lightMode === 1);
-  e.currentTarget.classList.toggle("on", holo); e.currentTarget.textContent = ["빛: 실물", "빛: 청록", "빛: 끔"][lightMode];
-};
+function setLight(m) {
+  lightMode = ((m % 4) + 4) % 4; holo = lightMode < 3;
+  document.body.classList.toggle("holo", holo); document.body.classList.toggle("mono", lightMode === 2); document.body.classList.toggle("wire", lightMode === 1);
+  if (api && api.wire) api.wire(lightMode === 1);
+  const b = $("bHolo"); b.classList.toggle("on", holo); b.textContent = ["빛: 실물", "빛: 설계도", "빛: 청록", "빛: 끔"][lightMode];
+}
+$("bHolo").onclick = () => { setLight(lightMode + 1); toast(["실물", "설계도", "청록", "빛 끔"][lightMode]); };
 $("bCursor").onclick = e => { showCursor = !showCursor; e.currentTarget.classList.toggle("on", showCursor); };
 $("bWave").onclick = () => api && api.play("wave");
 $("bJoy").onclick = () => api && api.play("joy");
@@ -1102,8 +1106,10 @@ const LOOKS = [["classic", "기본 모습"], ["blue", "파랑 · 생수"], ["gre
 const STAGES = ["작은 물방울", "샘", "작은 우물", "두레박 우물", "우물지기", "큰 우물지기"];
 function flash() { stage.classList.remove("flick"); void stage.offsetWidth; stage.classList.add("flick"); }
 function applyBright() { document.documentElement.style.setProperty("--br", J.bright.toFixed(2)); }
+function pullEnd() { if (!J.pull) return; if (api && api.pull) api.pull(J.pull.id, null); J.pull = null; sfx("drop"); }
 function setExplode(on, quiet) {
   on = !!on; if (J.explode === on) return;
+  if (!on) pullEnd();
   J.explode = on; if (api && api.explode) api.explode(on ? 1 : 0);
   if (on) J.ev.exploded = 1; else select(null);
   spinAt = performance.now(); if (!quiet) { sfx(on ? "explode" : "join"); toast(on ? "분해" : "합치기"); buzz(18); }
@@ -1319,6 +1325,20 @@ function gestures(t) {
       const f = floatAt(h.pt);
       if (f && !near(h.pt, 0.45)) { h.fl = f; h.flx = f.x - h.pt.x; h.fly = f.y - h.pt.y; h.busy = true; h.dialC = null; sfx("grab"); }
     }
+    // (1-1) 분해했을 때: 부품 가까이를 집으면 그 부품만 끌려 나온다. 0.6초 들고 있으면 설명, 놓으면 제자리로
+    if (J.pull && J.pull.key === h.key) {
+      if (h.pinch && J.explode) {
+        h.busy = true; const dx = h.pt.x - J.pull.x0, dy = h.pt.y - J.pull.y0, rr = -obj.roll * Math.PI / 180, sz = size();
+        if (api && api.pull) api.pull(J.pull.id, (dx * Math.cos(rr) - dy * Math.sin(rr)) / sz, (dx * Math.sin(rr) + dy * Math.cos(rr)) / sz);
+        if (!J.pull.info && t - J.pull.t0 > 600) { J.pull.info = true; select(J.pull.id); }
+        return;
+      }
+      pullEnd();
+    } else if (started && !mine && J.explode && !J.pull && !J.hidden) {
+      let best = size() * 0.15, hit = null;
+      for (const id in partPos) { const d = d2(h.pt, partPos[id]); if (d < best) { best = d; hit = id; } }
+      if (hit) { J.pull = { id: hit, key: h.key, x0: h.pt.x, y0: h.pt.y, t0: t }; h.busy = true; h.dialC = null; sfx("grab"); buzz(10); bbEv("pull", hit); return; }
+    }
     if (h.busy) return;
     // (2) 다이얼: 빈 곳을 집은 채 손목을 돌리면 값이 바뀐다. 빈 곳을 두 번 집으면 다른 값으로
     if (J.dial && J.dial.key === h.key) {
@@ -1436,6 +1456,8 @@ const CMDS = [
   [/창.*(치워|버려|닫아|없애|지워)|휴지통/, () => (trashAll() ? "창을 모두 치웠어요" : "떠 있는 창이 없어요")],
   [/손.*(맞추|맞춰|보정)/, () => (calStart(), "손 모양을 하나씩 보여 주세요")],
   [/기록.*(저장|남겨|보내)|기록해/, () => (bbSave() ? "방금 20초를 파일로 저장했어요" : "아직 기록이 없어요")],
+  [/설계도|선으로|와이어/, () => (setLight(1), "설계도로 보여 드릴게요")],
+  [/실물|원래 색|본래 색/, () => (setLight(0), "실물로 보여 드릴게요")],
   [/닫아|닫기/, () => { closeSheet(); select(null); hideInfo(); return "닫았어요"; }],
   [/합쳐|조립|모아/, () => (setExplode(false), "합칩니다")],
   [/단면|잘라|속을|안을/, () => (setSection(!J.section), J.section ? "단면을 보여 드려요" : "단면을 껐어요")],
@@ -1842,7 +1864,7 @@ function drawOverlays() {
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let lmDel = "";

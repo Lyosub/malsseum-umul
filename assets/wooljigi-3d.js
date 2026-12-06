@@ -930,6 +930,7 @@ window.mountWooljigi = function (stage) {
       G.face.position.z = 0.42 * e;
       LEGS.forEach(function (l, i) { l.position.set((i ? 1 : -1) * (0.44 + 0.22 * e), -0.87 - 0.3 * e, 0.1); });
     }
+    pullTick(dt);
     if (hiMats) { var hp = 0.3 + 0.22 * Math.sin(time * 7); hiMats.forEach(function (m) { m.emissive.setRGB(0.3 * hp, 0.95 * hp, hp); }); }
     shadow.visible = showShadow;
     shadow.position.y = -1.18 * stageS + stageY;
@@ -945,6 +946,46 @@ window.mountWooljigi = function (stage) {
   var PART_AT = [["cross", G.cross, 0, 0.1, 0], ["roof", G.roof, 0.45, 2.3, 0.45], ["frame", G.frame, 0.92, 1.55, 0.1], ["bucket", bucket, 0, 0, 0.16, G.hang],
     ["rim", G.rim, -0.7, 0.72, 0.85], ["body", G.body, -0.62, -0.3, 0.82], ["face", G.face, 0.3, 0.04, 1.0]];
   var PART_GROUPS = { cross: [G.cross], roof: [G.roof], frame: [G.frame], bucket: [G.hang], rim: [G.rim, G.bricksHigh], body: [G.body, G.bricks], face: [G.face] };
+  // 홀로그램 시험판 전용: 분해한 부품 하나를 화면에서 끌어낸다(놓으면 제자리로 돌아온다). 움직일 양은 세상 좌표로 받아 묶음마다 제 좌표로 바꾼다
+  var PULL = {};
+  function pullTick(dt) {
+    Object.keys(PULL).forEach(function (id) {
+      var P = PULL[id], back = P.want.lengthSq() === 0;
+      P.cur.lerp(P.want, Math.min(1, dt * (back ? 7 : 16)));
+      var done = back && P.cur.lengthSq() < 1e-6;
+      PART_GROUPS[id].forEach(function (g) {
+        if (!g.userData.pb) return;
+        if (done) { g.position.copy(g.userData.pb); g.userData.pb = null; return; }
+        var par = g.parent, o = g.userData.pb.clone(); par.localToWorld(o);
+        var a = par.worldToLocal(o.clone()), b = par.worldToLocal(o.clone().add(P.cur));
+        g.position.copy(g.userData.pb).add(b.sub(a));
+      });
+      if (done) delete PULL[id];
+    });
+  }
+  // 홀로그램 시험판 전용: 설계도 빛 — 면은 거의 투명하게, 모서리만 푸르게 빛나게(물결·그림자처럼 원래 투명한 것은 그대로)
+  var wireOn = false, wireMats = null;
+  function wire(on) {
+    wireOn = !!on;
+    if (!wireMats) wireMats = {
+      face: new THREE.MeshBasicMaterial({ color: 0x2fd6ff, transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }),
+      line: new THREE.LineBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }) };
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.material || o.userData.wireLine) return;
+      var m0 = o.userData.mat0 || o.material;
+      if (m0.isShaderMaterial || m0.transparent || m0.isShadowMaterial) return;
+      o.userData.mat0 = m0;
+      if (wireOn && !o.userData.edges) {
+        var e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), wireMats.line);
+        e.userData.wireLine = true; e.raycast = function () {}; o.add(e); o.userData.edges = e;
+      }
+      if (o.userData.edges) o.userData.edges.visible = wireOn;
+      o.material = wireOn ? wireMats.face : m0;
+      if (o.userData.cs0 === undefined) o.userData.cs0 = o.castShadow;
+      o.castShadow = wireOn ? false : o.userData.cs0;   // 선 홀로그램은 바닥에 그림자를 드리우지 않는다
+    });
+    HULLS.forEach(function (m) { m.visible = !wireOn && !sectionOn; });
+  }
   setStage(4);
   armL.rotation.z = -1.95; armR.rotation.z = 0.42;
   function loop() {
@@ -989,7 +1030,7 @@ window.mountWooljigi = function (stage) {
     section: function (on) {
       sectionOn = !!on;
       renderer.clippingPlanes = sectionOn ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.02)] : [];
-      HULLS.forEach(function (m) { m.visible = !sectionOn; });
+      HULLS.forEach(function (m) { m.visible = !sectionOn && !wireOn; });
       root.traverse(function (o) {
         if (!o.isMesh || !o.material || o.material.isShaderMaterial) return;
         if (o.material._side0 === undefined) o.material._side0 = o.material.side;
@@ -1005,5 +1046,21 @@ window.mountWooljigi = function (stage) {
     },
     // 지금 모습을 다른 그림판에 그린다(화면 찍기)
     snap: function (ctx, x, y, w, h) { renderer.render(scene, camera); ctx.drawImage(renderer.domElement, x, y, w, h); },
+    wire: function (on) { wire(on); },
+    pulled: function () { return Object.keys(PULL).length; },
+    // 부품 끌어내기: fx·fy는 3D 그림판 크기에 대한 비율(오른쪽·아래가 +). null이면 제자리로
+    pull: function (id, fx, fy) {
+      var gs = PART_GROUPS[id]; if (!gs) return;
+      var P = PULL[id] || (PULL[id] = { cur: new THREE.Vector3(), want: new THREE.Vector3() });
+      if (fx === null || fx === undefined) { P.want.set(0, 0, 0); return; }
+      gs.forEach(function (g) { if (!g.userData.pb) g.userData.pb = g.position.clone(); });
+      // 깊이는 이름표가 가리키는 그 부품 자리에서, 카메라 앞쪽 방향으로 잰다(직선거리로 재면 25%쯤 더 끌려 나왔다)
+      var at = PART_AT.filter(function (q) { return q[0] === id; })[0], wp = new THREE.Vector3();
+      if (at) { at[1].updateWorldMatrix(true, false); wp.set(at[2], at[3], at[4]).applyMatrix4(at[1].matrixWorld); } else gs[0].getWorldPosition(wp);
+      var fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+      var hgt = 2 * Math.max(0.5, wp.clone().sub(camera.position).dot(fwd)) * Math.tan(camera.fov * Math.PI / 360);
+      var right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      P.want.copy(right.multiplyScalar(fx * hgt * camera.aspect)).add(up.multiplyScalar(-fy * hgt));
+    },
     info: function () { return { tiles: placed.length, bricks: G.bricks.children.length + G.bricksHigh.children.length, rim: 14, stage: stageNow, color: colorNow }; } };
 };
