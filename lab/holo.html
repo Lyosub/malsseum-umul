@@ -86,7 +86,7 @@
       <li><b>집어서 옮기기</b> 엄지와 검지를 붙여 잡고 움직여요</li>
       <li><b>던지기</b> 잡은 채로 휙 움직이다 놓으면 미끄러져요</li>
       <li><b>키우기·돌리기</b> 두 손으로 집고 벌리거나 핸들처럼 돌려요</li>
-      <li><b>팽이 돌리기</b> 손바닥을 펴서 옆으로 쓸어요</li>
+      <li><b>빙글 돌리기</b> 집지 말고 손으로 우물지기 앞을 옆으로 문질러요(빨리 쓸면 한 바퀴 넘게)</li>
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
     </ul>
   </section>
@@ -202,7 +202,7 @@ function readHand(P, Q, Wd, key, t) {
 }
 
 // ---------- 동작 ----------
-let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true;
+let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true, spinAt = -1e9;
 const near = (p, f) => d2(p, obj) < size() * f;
 
 // 놓기 직전 0.25초 안에서 가장 빨랐던 순간의 속도
@@ -248,8 +248,8 @@ function process(list, labels, now, world) {
     const a = pinched[0].pt, b = pinched[1].pt, dist = d2(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
     if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); buzz(12); }
     obj.ts = clamp(two.s * dist / Math.max(20, two.dist), 0.4, 2.6);
-    two.target = two.yaw - wrap(ang - two.ang) * 1.6;
-    const dt = Math.max(0.008, (t - two.lastT) / 1000); two.w = 0.6 * two.w + 0.4 * (-wrap(ang - two.lastAng) * 1.6 / dt); two.lastAng = ang; two.lastT = t;
+    two.target = two.yaw - wrap(ang - two.ang) * 2.2;
+    const dt = Math.max(0.008, (t - two.lastT) / 1000); two.w = 0.6 * two.w + 0.4 * (-wrap(ang - two.lastAng) * 2.2 / dt); two.lastAng = ang; two.lastT = t;
   } else {
     if (two) { obj.yawV = clamp(two.w, -10, 10); two = null; }
     // 한 손 집기: 옮기기·던지기
@@ -268,8 +268,12 @@ function process(list, labels, now, world) {
     }
   }
 
-  // 손바닥 쓸기: 팽이
-  hands.forEach(h => { if (h.open && near(h.palm, 0.85) && Math.abs(h.vx) > 500) obj.yawV = clamp(obj.yawV + Math.sign(h.vx) * Math.min(2.2, Math.abs(h.vx) / 900), -12, 12); });
+  // 문질러 돌리기: 집지 않은 손이 우물지기 앞을 옆으로 지나가면, 표면을 잡고 돌리듯 손 속도만큼 돈다(빨리 쓸면 빙글빙글, 손을 떼면 관성으로 계속)
+  if (!grab && !two) hands.forEach(h => {
+    if (h.pinch || !near(h.palm, 0.95) || Math.abs(h.vx) < 90) return;
+    const want = clamp(h.vx / (size() * 0.42), -16, 16);             // 손 속도(px/s) ÷ 반지름 = 도는 속도(rad/s)
+    obj.yawV += (want - obj.yawV) * 0.6; spinAt = performance.now();
+  });
 
   // 손 흔들기: 펼친 손이 1.2초 안에 좌우로 네 번 방향을 바꾸면 인사
   const op = hands.find(h => h.open && near(h.palm, 1.15) && Math.abs(h.vx) > 220);
@@ -336,14 +340,15 @@ function step(dt) {
   // 크기: 용수철
   obj.vs += ((obj.ts - obj.s) * 140 - obj.vs * 2 * Math.sqrt(140)) * dt; obj.s += obj.vs * dt;
 
-  // 돌기: 두 손이면 핸들을 따라, 아니면 관성. 멈춰 있으면 가까운 손 쪽을 살짝 바라본다
-  if (two && two.target !== undefined) { obj.yaw += wrap(two.target - obj.yaw) * Math.min(1, dt * 14); obj.yawV = 0; }
+  // 돌기: 두 손이면 핸들을 따라, 아니면 관성(오래 돈다). 돌린 뒤 3초는 그 방향 그대로 두고, 그다음에만 손 쪽·앞쪽을 천천히 바라본다
+  if (two && two.target !== undefined) { obj.yaw += wrap(two.target - obj.yaw) * Math.min(1, dt * 14); obj.yawV = 0; spinAt = performance.now(); }
   else {
-    obj.yaw += obj.yawV * dt; obj.yawV *= Math.exp(-1.4 * dt);
-    if (Math.abs(obj.yawV) < 0.25) {
+    if (!rot) { obj.yaw += obj.yawV * dt; obj.yawV *= Math.exp(-0.9 * dt); }
+    const idle = performance.now() - spinAt;
+    if (Math.abs(obj.yawV) < 0.2 && idle > 3000) {
       const h = hands[0];
       homeLook = h ? clamp((h.pt.x - obj.x) / W * 1.6, -0.6, 0.6) : 0;
-      obj.yaw += wrap(homeLook - obj.yaw) * Math.min(1, dt * 2.2);
+      obj.yaw += wrap(homeLook - obj.yaw) * Math.min(1, dt * (h ? 1.6 : 0.8));
     }
   }
   // 기울기: 움직이는 쪽으로 몸이 살짝 따라온다(관성)
@@ -427,9 +432,16 @@ addEventListener("resize", () => { if (obj.mode !== "held") { obj.mode = "home";
 
 // 손가락·마우스로도 끌어 옮기고 던질 수 있게(손 인식이 안 될 때 대신)
 stage.addEventListener("pointerdown", e => { grab = { pointer: true, key: "pointer", dx: obj.x - e.clientX, dy: obj.y - e.clientY, seen: performance.now() }; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; });
-addEventListener("pointermove", e => { if (grab && grab.pointer) { obj.tx = e.clientX + grab.dx; obj.ty = e.clientY + grab.dy; } });
-addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); });
-addEventListener("pointercancel", () => { if (grab && grab.pointer) release(false, true); });
+// 빈 곳을 옆으로 끌면 돌리기(손 인식 없이도 360도)
+let rot = null;
+addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start")) return; rot = { x: e.clientX, t: performance.now() }; });
+addEventListener("pointermove", e => {
+  const now = performance.now();
+  if (grab && grab.pointer) { obj.tx = e.clientX + grab.dx; obj.ty = e.clientY + grab.dy; (grab.hist = grab.hist || []).push({ t: now, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && now - grab.hist[0].t > 250) grab.hist.shift(); }
+  if (rot) { const dx = e.clientX - rot.x, dt = Math.max(0.008, (now - rot.t) / 1000); obj.yaw += dx / (size() * 0.42); obj.yawV = clamp(dx / (size() * 0.42) / dt, -16, 16); rot.x = e.clientX; rot.t = now; spinAt = now; }
+});
+addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); if (rot) { if (performance.now() - rot.t > 80) obj.yawV = 0; rot = null; } });
+addEventListener("pointercancel", () => { if (grab && grab.pointer) release(false, true); rot = null; });
 
 // 시험용(카메라 없이 손 좌표 넣기)
 window.__holo = { process, obj, manual: false };
