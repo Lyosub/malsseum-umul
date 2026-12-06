@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-05 12:41",
+  "generated_kst": "2026-12-06 12:19",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
-    "followers_count": 145,
-    "follows_count": 110,
-    "media_count": 198
+    "followers_count": 143,
+    "follows_count": 108,
+    "media_count": 199
   },
   "posts": [
+    {
+      "id": "18130844995848502",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-05T04:03:13+0000",
+      "permalink": "https://www.instagram.com/reel/DgjYCf0vq-y/",
+      "caption_first_line": "하나님은 다윗 왕에게 약속하셨습니다. 왕의 자리가 영원히 이어질 것이라고.",
+      "likes": 9,
+      "comments": 1
+    },
     {
       "id": "18117195241885933",
       "type": "REELS",
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/p/Dfjs1RrG0e4/",
       "caption_first_line": "내 기도에도 힘이 있습니다.",
       "likes": 4,
-      "comments": 1
-    },
-    {
-      "id": "18222987193344826",
-      "type": "FEED",
-      "media_type": "CAROUSEL_ALBUM",
-      "timestamp_utc": "2026-11-09T11:41:40+0000",
-      "permalink": "https://www.instagram.com/p/DfhP3uPIA68/",
-      "caption_first_line": "🧺 감사의 광주리 · 11월 15일 추수감사주일까지",
-      "likes": 6,
       "comments": 1
     }
   ]
