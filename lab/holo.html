@@ -102,8 +102,17 @@
   #confirm button.sub, #tut button.sub { background: transparent; border-color: var(--holo-soft); }
   #tut { position: fixed; z-index: 12; left: 50%; top: calc(98px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(360px, calc(100% - 24px)); padding: 10px 14px 12px; background: var(--panel); border: 1px solid var(--gold); text-align: center; font-size: 14.5px; line-height: 1.5; }
   #tut[hidden] { display: none; }
-  #tut small { display: block; font-size: 10px; letter-spacing: .26em; color: var(--gold); margin-bottom: 2px; }
-  #tut .bar { height: 3px; background: rgba(255, 226, 110, .2); margin: 8px 0; }
+  #tut small { font-size: 10px; letter-spacing: .2em; color: var(--gold); margin-right: auto; white-space: nowrap; }
+  #tut .row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  #tut .row button { margin: 0; white-space: nowrap; }
+  #tut #tutT { display: block; word-break: keep-all; }
+  #tut .bar { height: 3px; background: rgba(255, 226, 110, .2); margin: 7px 0 0; }
+  @media (max-width: 899px) {
+    #tut { top: auto; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); padding: 7px 12px 9px; font-size: 13.5px; line-height: 1.42; background: rgba(6, 16, 26, .72); }
+    #tut button { font-size: 11.5px; padding: 4px 10px; }
+    body.tuton #voiceBar { bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+    body.tuton #info { bottom: calc(226px + env(safe-area-inset-bottom, 0px)); }
+  }
   #tut .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .4s; }
   #tut button { font-size: 12.5px; padding: 5px 14px; }
   #boot { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 12px/1.9 ui-monospace, Menlo, Consolas, "Malgun Gothic", monospace; letter-spacing: .12em; color: rgba(190, 250, 255, .92); text-shadow: 0 0 8px rgba(95, 242, 255, .7); white-space: pre; pointer-events: none; opacity: 0; transition: opacity .35s; }
@@ -219,7 +228,7 @@
 <div id="voiceBar" hidden><canvas id="wave" width="128" height="44"></canvas><span id="heard">「우물지기야」라고 불러 주세요</span></div>
 <div id="chip" hidden>어두워요 · 밝은 곳에서 더 잘 돼요</div>
 <div id="boot" aria-hidden="true"></div>
-<div id="tut" hidden><small id="tutN"></small><span id="tutT"></span><div class="bar"><i id="tutBar"></i></div><button id="tutSkip" class="sub" type="button">건너뛰기</button><button id="tutEnd" class="sub" type="button">그만하기</button></div>
+<div id="tut" hidden><div class="row"><small id="tutN"></small><button id="tutHand" class="sub" type="button" hidden>한 손으로</button><button id="tutSkip" class="sub" type="button">건너뛰기</button><button id="tutEnd" class="sub" type="button">그만</button></div><span id="tutT"></span><div class="bar"><i id="tutBar"></i></div></div>
 
 <div id="ui">
   <button id="bVoice" type="button">음성: 끔</button>
@@ -352,8 +361,8 @@ function readHand(P, Q, Wd, key, t) {
   }
   st.hold = st.pinch || st.fist;
   st.fdt = st.t ? clamp((t - st.t) / 1000, 0.008, 0.1) : 0.033;
-  const ext = [8, 12, 16, 20].filter(i => d2(P[i], P[0]) > sz * 1.55).length;
-  st.open = !st.hold && ext >= 4;
+  const ext = [8, 12, 16, 20].filter(i => d2(P[i], P[0]) > sz * (st.open2 ? 1.38 : 1.55)).length;
+  st.open2 = ext >= 4; st.open = !st.hold && st.open2;
   // 잡는 자리: 집기는 엄지·검지 사이, 주먹은 손가락 뿌리 네 곳의 가운데
   st.ptk = st.pinch ? "pinch" : st.fist ? "fist" : st.point ? "point" : "fist";
   st.pt = st.pinch ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 } : st.point && !st.fist ? { x: P[8].x, y: P[8].y } : { x: (P[5].x + P[9].x + P[13].x + P[17].x) / 4, y: (P[5].y + P[9].y + P[13].y + P[17].y) / 4 };
@@ -403,6 +412,7 @@ function readHand(P, Q, Wd, key, t) {
       let pa = 0, pb = 0; [[0, 5], [0, 17], [5, 17], [0, 9]].forEach(([i, j]) => { pa += d2(P[i], P[j]); pb += Math.hypot(Wd[i].x - Wd[j].x, Wd[i].y - Wd[j].y); });
       if (pb > 1e-4) st.ppm = st.ppm ? st.ppm + 0.3 * (pa / pb - st.ppm) : pa / pb;
     } else st.ppm = 0;
+    if (st.open3 && !st.hold) st.open = true;   // 손바닥이 비스듬해 화면에서는 짧아 보여도, 실제로 다 편 손이면 편 손
   }
   st.pts = [P[0], P[5], P[9], P[13], P[17], P[8], P[12], P[16]];     // 손목·손바닥·손가락 끝 — 손의 어느 부분이든 우물지기에 닿았는지 볼 때
   // 손이 향한 방향(위에서 내려다본 각도): 검지 뿌리→새끼 뿌리 선이 앞뒤로 얼마나 돌았는지. 손이 옆으로 누워 그 선이 세로에 가까우면 재지 않는다
@@ -426,7 +436,7 @@ function readHand(P, Q, Wd, key, t) {
 
 // ---------- 동작 ----------
 let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true, spinAt = -1e9;
-const near = (p, f) => !J.hidden && d2(p, obj) < size() * f;
+const near = (p, f) => !J.hidden && d2(p, obj) < Math.max(size(), BASE() * 0.8) * f;
 
 // 놓기 직전 0.25초 안에서 가장 빨랐던 순간의 속도
 function flingVel(hist) {
@@ -468,6 +478,22 @@ function release(throwIt, quiet, keepV) {
   if (!quiet && api) api.play("joy");
 }
 
+// 두 손 잡기가 끝난 직후: 손이 처음 자리에서 양옆으로 1.4배 넘게 벌어졌으면(한 손만 보여도 그 손이 제 쪽으로 1.55배 넘게 갔으면) 분해.
+// 빨리 벌리던 중에 두 손이 다 사라졌으면(화면 밖·흐려짐) 그것도 분해로 본다. 천천히 키우다 놓는 것은 여기에 걸리지 않는다
+function spreadWatch(t) {
+  const S = J.spread; if (!S) return;
+  if (t - S.t0 > 650 || J.explode) { J.spread = null; return; }
+  const ax = S.pb.x - S.pa.x, ay = S.pb.y - S.pa.y, L = Math.hypot(ax, ay) || 1, ux = ax / L, uy = ay / L, mx = (S.pa.x + S.pb.x) / 2, my = (S.pa.y + S.pb.y) / 2;
+  let lo = null, hi = null;
+  hands.forEach(h => { const q = ((h.palm.x - mx) * ux + (h.palm.y - my) * uy) / (L / 2); if (q < 0) lo = lo === null ? q : Math.min(lo, q); else hi = hi === null ? q : Math.max(hi, q); });
+  let hit = false;
+  if (lo !== null && hi !== null) hit = (hi - lo) / 2 > 1.4;
+  else if (lo !== null || hi !== null) hit = Math.abs(lo !== null ? lo : hi) > 1.55;
+  else { S.gone = S.gone || t; hit = S.rr > 1.2 && t - S.gone >= 60; }
+  if (lo !== null || hi !== null) S.gone = 0;
+  if (hit) { J.spread = null; obj.ts = S.s; setExplode(true); }
+}
+
 function process(list, labels, now, world) {
   const t = now || performance.now();
   // 손 이름은 바로 전 화면에서 가장 가까이 있던 손을 이어받는다(한 손이 다른 손을 가로질러 지나가도 잡은 손이 바뀌지 않게).
@@ -501,22 +527,29 @@ function process(list, labels, now, world) {
     else h.dwell = Math.max(0, h.dwell - h.fdt * 2);
   });
   const pinched = hands.filter(holding);   // 집기·주먹 쥐기·손가락으로 붙이기·손바닥에 올리기
+  if (!two) spreadWatch(t);                // 방금 놓친 두 손이 벌어진 채 다시 보이는지(아직 집은 손으로 읽히더라도 먼저 본다)
   // 두 손 집기: 키우기·돌리기
   if (pinched.length >= 2 && (two || pinched.every(h => near(h.pt, 0.9)))) {   // 두 손 다 우물지기 가까이를 잡았을 때만(멀리서 집은 손은 다이얼)
     const a = pinched[0].pt, b = pinched[1].pt, dist = d2(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
-    if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); freeEnd(); buzz(12); }
+    if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); freeEnd(); buzz(12); J.spread = null; }
+    two.keys = [pinched[0].key, pinched[1].key]; pinched[0].heldAt = pinched[1].heldAt = t;
     obj.ts = clamp(two.s * dist / Math.max(20, two.dist), 0.4, 2.6);
     if (obj.ts > two.s * 1.2) J.ev.scaled = 1;
-    // 확 벌리면 분해, 확 모으면 합치기(0.3초 안에 1.4배 넘게). 천천히 벌리면 지금처럼 크기만 바뀐다
-    (two.h = two.h || []).push({ t, d: dist, s: obj.ts }); while (two.h.length > 2 && t - two.h[0].t > 320) two.h.shift();
+    // 확 벌리면 분해, 확 모으면 합치기(0.36초 안에 1.38배 넘게). 천천히 벌리면 지금처럼 크기만 바뀐다
+    (two.h = two.h || []).push({ t, d: dist, s: obj.ts, pa: { x: pinched[0].palm.x, y: pinched[0].palm.y }, pb: { x: pinched[1].palm.x, y: pinched[1].palm.y } }); while (two.h.length > 2 && t - two.h[0].t > 360) two.h.shift();
     { const h0 = two.h[0], r0 = dist / Math.max(20, h0.d);
-      if (t - h0.t > 90 && t - (two.exAt || -1e9) > 700 && ((r0 > 1.42 && !J.explode) || (r0 < 0.7 && J.explode))) {
+      if (t - h0.t > 90 && t - (two.exAt || -1e9) > 700 && ((r0 > 1.38 && !J.explode) || (r0 < 0.72 && J.explode))) {
         two.exAt = t; obj.ts = h0.s; two.s = h0.s; two.dist = dist; two.h = []; setExplode(!J.explode);
       } }
     two.target = two.yaw - wrap(ang - two.ang) * 2.2;
     const dt = Math.max(0.008, (t - two.lastT) / 1000); two.w = 0.6 * two.w + 0.4 * (-wrap(ang - two.lastAng) * 2.2 / dt); two.lastAng = ang; two.lastT = t;
   } else {
-    if (two) { obj.yawV = clamp(two.w, -10, 10); two = null; }
+    if (two) {
+      // 벌리는 도중에 손가락이 풀리거나 손이 화면 밖으로 나가 두 손 잡기가 끝났을 때: 0.65초 동안 손이 어디까지 벌어지는지 지켜본다
+      const h0 = two.h && two.h[0], hl = two.h && two.h[two.h.length - 1];
+      if (h0 && hl && !J.explode && t - (two.exAt || -1e9) > 700) J.spread = { t0: h0.t, end: t, pa: h0.pa, pb: h0.pb, s: h0.s, rr: hl.d / Math.max(20, h0.d), gone: 0 };
+      obj.yawV = clamp(two.w, -10, 10); two = null;
+    }
     // 한 손 집기: 옮기기·던지기
     // 잡은 손이 아니면 우물지기 가까이에 있는 손만 이어 잡는다(멀리 있는 주먹이 끌고 가지 않게)
     const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 1.4)) : pinched.find(h => h.carry || near(h.pt, 0.75)) || pinched[0];
@@ -559,13 +592,13 @@ function process(list, labels, now, world) {
         if (grab.key === p.key && (p.ptk === "pinch" || p.ptk === "fist") && p.ppm > 0) {
           if (!grab.ppm0) { if ((grab.ppmN = (grab.ppmN || 0) + 1) > 8) { grab.ppm0 = p.ppm; grab.zk = 1; } }
           else { const r = p.ppm / grab.ppm0, e = Math.abs(r - 1) > 0.15 ? r - Math.sign(r - 1) * 0.15 : 1, zk = grab.zk + 0.22 * (Math.pow(e, 1.4) - grab.zk);
-            obj.ts = clamp(obj.ts * zk / grab.zk, 0.4, 2.6); grab.zk = zk; }
+            obj.ts = clamp(obj.ts * zk / grab.zk, 0.4, 2.6); grab.zk = zk; if (Math.abs(zk - 1) > 0.1) J.ev.scaled = 1; }
         }
         if (grab.x0 !== undefined && Math.hypot(obj.tx - grab.x0, obj.ty - grab.y0) > 70) J.ev.moved = 1;
         // 집기↔주먹으로 바꿔 쥐면 잡는 자리가 달라지니 그 자리에서 다시 맞춘다(튀지 않게)
         if (grab.ptk && grab.ptk !== p.ptk) { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; }
         grab.ptk = p.ptk;
-        grab.key = p.key; grab.seen = t; obj.tx = p.pt.x + grab.dx; obj.ty = p.pt.y + grab.dy;
+        grab.key = p.key; grab.seen = t; p.heldAt = t; obj.tx = p.pt.x + grab.dx; obj.ty = p.pt.y + grab.dy;
         (grab.hist = grab.hist || []).push({ t, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && t - grab.hist[0].t > 250) grab.hist.shift();
       }
     } else if (grab && !grab.pointer && !grab.lost && hands.length) {
@@ -584,11 +617,12 @@ function process(list, labels, now, world) {
     if (h.stopT > 0.25) {
       const moving = fw.length() > 0.3 || Math.abs(obj.yawV) > 0.3 || J.spin || (!grab && Math.hypot(obj.vx, obj.vy) > 40);
       if (!h.braking && moving) { toast("멈춤"); buzz(10); sfx("stop"); }
+      if (!h.braking && (moving || tutKey() === "stop")) h.halt = true;
       h.braking = true; J.spin = 0; J.ev.stopped = 1;
       fw.set(0, 0, 0); obj.yawV = 0; if (grab && grab.gw) grab.gw.set(0, 0, 0);
       if (!grab) { obj.vx = 0; obj.vy = 0; }
       spinAt = performance.now();
-    } else if (!ok) h.braking = false;
+    } else if (!ok) { h.braking = false; h.halt = false; }
   });
 
   if (!two && !(grab && (grab.pointer || grab.lost))) hands.forEach(h => {
@@ -1113,7 +1147,7 @@ function gestures(t) {
   }
   const gk = grab && !grab.pointer ? grab.key : null;
   hands.forEach(h => {
-    const mine = h.key === gk, sp = Math.hypot(h.vx, h.vy), started = h.pinch && !h._pp; h._pp = h.pinch;
+    const mine = h.key === gk || !!(two && two.keys && two.keys.includes(h.key)), sp = Math.hypot(h.vx, h.vy), started = h.pinch && !h._pp; h._pp = h.pinch;
     // (1) 떠 있는 창 집어서 옮기기·던져서 닫기
     if (h.fl) {
       if (h.pinch && floats.includes(h.fl)) { h.busy = true; h.fl.x = h.pt.x + h.flx; h.fl.y = h.pt.y + h.fly; h.fl.vx = h.vx; h.fl.vy = h.vy; h.fl.held = h.key; h.fl.fly = false; }
@@ -1129,7 +1163,8 @@ function gestures(t) {
       else {
         h.busy = true;
         const D = DIALS[J.dialParam], d = wrap(h.roll - J.dial.last); J.dial.last = h.roll;
-        if (Math.abs(d) < 0.6) {
+        if (!J.dial.live && Math.abs(d) < 0.6 && Math.abs(J.dial.acc = (J.dial.acc || 0) + d) > 0.16) J.dial.live = true;
+        else if (J.dial.live && Math.abs(d) < 0.6) {
           J.dial.val = clamp(J.dial.val + d * (D.max - D.min) / 2.6, D.min, D.max); D.set(J.dial.val);
           const stp = Math.round((J.dial.val - D.min) / (D.max - D.min) * 20); if (stp !== J.dial.stp) { J.dial.stp = stp; sfx("tick"); }
         }
@@ -1143,7 +1178,7 @@ function gestures(t) {
     if (h.dialC) {
       if (!h.pinch) { if (t - h.dialC.t < 380) J.emptyTap = t; h.dialC = null; }
       else if (mine || d2(h.pt, h.dialC) > 46) h.dialC = null;                      // 집은 채 움직이면 다이얼이 아니라 우물지기를 잡으러 가는 것
-      else if (t - h.dialC.t > 220) { const D = DIALS[J.dialParam]; J.dial = { key: h.key, last: h.roll, val: D.get(), x: h.pt.x, y: h.pt.y, stp: -1 }; h.dialC = null; h.busy = true; sfx("grab"); return; }
+      else if (t - h.dialC.t > 400) { const D = DIALS[J.dialParam]; J.dial = { key: h.key, last: h.roll, val: D.get(), x: h.pt.x, y: h.pt.y, stp: -1 }; h.dialC = null; h.busy = true; sfx("grab"); return; }
       else { h.busy = true; return; }
     }
     // (3) 가리켜 고르기: 검지 끝을 이름표(분해했을 땐 부품)에 0.4초
@@ -1163,9 +1198,9 @@ function gestures(t) {
     }
     h.carry = false;
     // (5) 빈 곳에서 주먹을 쥐었다가 확 펴기: 처음으로
-    if (h.fist && !mine) h.fistT = (h.fistT || 0) + h.fdt;
-    else { if (!h.fist && !mine && h.fistT > 0.3) h.burstUntil = t + 380; h.fistT = 0; }
-    if (h.burstUntil && t < h.burstUntil && h.open3) { h.burstUntil = 0; J.burst = { x: h.palm.x, y: h.palm.y, t: performance.now() }; resetAll(); h.busy = true; return; }
+    if (h.fist && !h.pinch && !mine && !near(h.pt, 1.0) && t - (h.heldAt || -1e9) > 900) h.fistT = (h.fistT || 0) + h.fdt;
+    else { if (!h.fist && !h.pinch && !mine && h.fistT > 0.45) h.burstUntil = t + 380; h.fistT = 0; }
+    if (h.burstUntil && t < h.burstUntil && h.open3 && !mine) { h.burstUntil = 0; J.burst = { x: h.palm.x, y: h.palm.y, t: performance.now() }; resetAll(); h.busy = true; return; }
     // (6) 손날로 가로지르기: 단면
     if (h.blade && sp > 420 && near(h.palm, 0.6) && t - J.lastSlice > 1300 && !gk) { J.lastSlice = t; setSection(!J.section); }
     // (7) 편 손으로 빈 곳을 옆으로 휙 쓸기: 다음 모습
@@ -1177,9 +1212,11 @@ function gestures(t) {
     } else if (h.sw && t - h.sw.last > 200) h.sw = null;
     // (8) 손 둘레 메뉴: 편 손바닥을 빈 곳에 0.9초 가만히(한 손으로 우물지기를 잡고 있어도 다른 손으로 열 수 있다)
     if (!J.menu && !mine) {
-      const ok = h.open && !h.flat && !h.blade && sp < 90 && (J.hidden || !near(h.palm, 1.2)) && !h.braking && t - J.menuCool > 900;
-      h.menuT = ok ? (h.menuT || 0) + h.fdt : 0;
-      if (h.menuT > 0.9) { h.menuT = 0; openMenu(h, t); }
+      const ok = (h.open || h.open3) && !h.hold && !h.flat && !h.blade && sp < 110 && (J.hidden || !near(h.palm, 0.7)) && !h.halt && t - J.menuCool > 900;
+      if (ok) { h.menuT = (h.menuT || 0) + h.fdt; h.menuBad = 0; }
+      else if (h.menuT && !h.hold && !h.halt && sp < 220 && (h.menuBad = (h.menuBad || 0) + h.fdt) < 0.2) { /* 잠깐 흐트러진 것은 봐준다 */ }
+      else { h.menuT = 0; h.menuBad = 0; }
+      if (h.menuT > 0.8) { h.menuT = 0; openMenu(h, t); }
     } else h.menuT = 0;
   });
   // 메뉴가 떠 있을 때: 손을 고를 쪽으로 움직이면 고른다. 주먹을 쥐거나 손을 치우면 닫힌다
@@ -1330,26 +1367,39 @@ async function bootUp() {
 }
 
 // ---------- 연습(하나씩 따라 하기) ----------
-const TUT = [
+// 폰을 손에 들고 쓰면 한 손뿐이라(뒤 카메라) 두 손 단계를 한 손 동작으로 바꾼다. 「한 손으로 / 두 손으로」 버튼으로 바꿀 수 있다
+const TUT_A = [
   { t: "손을 카메라에 비춰 보세요", ok: () => hands.length > 0 },
   { t: "엄지와 검지를 붙여 우물지기를 집고, 옮겨 보세요", ok: () => J.ev.moved },
   { t: "잡은 채로 손을 뒤집거나 기울여 보세요. 우물지기도 같이 돌아요", ok: () => J.ev.turned },
   { t: "손을 펴서 놓고, 손가락으로 밀어 굴려 보세요", ok: () => J.ev.pushed && !grab },
-  { t: "손바닥을 펴서 우물지기 앞에 가만히 대 보세요. 멈춰요", ok: () => J.ev.stopped },
+  { k: "stop", t: "손바닥을 펴서 우물지기 앞에 가만히 대 보세요. 멈춰요", ok: () => J.ev.stopped }];
+const TUT_TWO = [
   { t: "두 손으로 집고 천천히 벌려 키워 보세요", ok: () => J.ev.scaled },
   { t: "이번엔 두 손으로 집고 확! 벌려 보세요. 분해돼요", ok: () => J.ev.exploded },
-  { t: "편 손바닥을 빈 곳에 가만히 두면 손 둘레에 메뉴가 떠요", ok: () => J.ev.menu },
-  { t: "다 배웠어요! 「음성」을 켜고 「우물지기야, 합쳐 줘」라고 말해 보세요", ok: null }];
+  { t: "편 손바닥을 우물지기 옆 빈 곳에 가만히 두면 손 둘레에 메뉴가 떠요", ok: () => J.ev.menu }];
+const TUT_ONE = [
+  { t: "우물지기를 집은 손을 카메라 쪽으로 천천히 밀어 보세요. 커져요(당기면 작아져요)", ok: () => J.ev.scaled },
+  { t: "편 손바닥을 우물지기 옆 빈 곳에 가만히 두면 손 둘레에 메뉴가 떠요", ok: () => J.ev.menu },
+  { t: "한 번 더 메뉴를 띄우고, 손을 위쪽 「분해」로 움직여 보세요", ok: () => J.ev.exploded }];
+const TUT_Z = [{ t: "다 배웠어요! 「음성」을 켜고 「우물지기야, 합쳐 줘」라고 말해 보세요", ok: null }];
 let tut = null;
-function tutShow() { const s = TUT[tut.i]; $("tutN").textContent = `연습 ${tut.i + 1} / ${TUT.length}`; $("tutT").textContent = s.t; $("tutBar").style.width = (tut.i / (TUT.length - 1) * 100) + "%"; $("tutSkip").textContent = s.ok ? "건너뛰기" : "마치기"; J.ev = {}; }
-function tutStart() { closeSheet(); if (J.hidden) summon(); tut = { i: 0, wait: false }; $("tut").hidden = false; $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; tutShow(); }
-function tutEnd() { tut = null; $("tut").hidden = true; }
-function tutNext() { if (!tut) return; tut.wait = false; if (++tut.i >= TUT.length) tutEnd(); else tutShow(); }
+const tutSteps = () => TUT_A.concat(tut && tut.one ? TUT_ONE : TUT_TWO, TUT_Z);
+const tutKey = () => (tut && !tut.wait && tutSteps()[tut.i] ? tutSteps()[tut.i].k || "" : "");
+function tutShow() {
+  const L = tutSteps(), s = L[tut.i]; $("tutN").textContent = `연습 ${tut.i + 1} / ${L.length}`; $("tutT").textContent = s.t; $("tutBar").style.width = (tut.i / (L.length - 1) * 100) + "%";
+  $("tutSkip").textContent = s.ok ? "건너뛰기" : "마치기"; $("tutHand").textContent = tut.one ? "두 손으로" : "한 손으로"; $("tutHand").hidden = tut.i < TUT_A.length || !s.ok; J.ev = {};
+}
+function tutStart() { closeSheet(); if (J.hidden) summon(); tut = { i: 0, wait: false, one: facing === "environment" }; $("tut").hidden = false; document.body.classList.add("tuton"); $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; tutShow(); }
+function tutEnd() { tut = null; $("tut").hidden = true; document.body.classList.remove("tuton"); }
+function tutNext() { if (!tut) return; tut.wait = false; if (++tut.i >= tutSteps().length) tutEnd(); else tutShow(); }
 function tutTick() {
-  if (!tut || tut.wait) return; const s = TUT[tut.i];
+  if (!tut || tut.wait) return; const s = tutSteps()[tut.i];
   if (s.ok && s.ok()) { tut.wait = true; sfx("ok"); if (api) api.play("joy"); $("tutT").textContent = "잘했어요!"; setTimeout(tutNext, 1200); }
 }
-$("tutSkip").onclick = () => tutNext(); $("tutEnd").onclick = () => tutEnd();
+// 한 손·두 손 바꾸기: 두 손 단계(6~8번)의 처음으로 돌아가 그 방식으로 다시 안내한다
+function tutHands(one) { if (!tut || tut.one === one) return; tut.one = one; if (tut.i >= TUT_A.length && tut.i < TUT_A.length + 3) { tut.i = TUT_A.length; tut.wait = false; tutShow(); } }
+$("tutSkip").onclick = () => tutNext(); $("tutEnd").onclick = () => tutEnd(); $("tutHand").onclick = () => tutHands(!tut.one);
 
 // ---------- 어두운 곳 보정: 카메라 화면이 어두우면 밝게 만든 화면으로 손을 찾고, 알려 준다 ----------
 const lumaC = document.createElement("canvas"); lumaC.width = 32; lumaC.height = 24; const lumaX = lumaC.getContext("2d", { willReadFrequently: true });
@@ -1492,13 +1542,13 @@ function drawOverlays() {
     cc.globalAlpha = 1; cc.textAlign = "left"; cc.textBaseline = "alphabetic";
   }
   hands.forEach(h => {
-    if (!J.menu && h.menuT > 0.3 && h.palm) { cc.strokeStyle = "rgba(120,246,255,.9)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(h.palm.x, h.palm.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp((h.menuT - 0.3) / 0.6, 0, 1)); cc.stroke(); }
+    if (!J.menu && h.menuT > 0.3 && h.palm) { cc.strokeStyle = "rgba(120,246,255,.9)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(h.palm.x, h.palm.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp((h.menuT - 0.3) / 0.5, 0, 1)); cc.stroke(); }
     if (h.selId && h.selT > 0.03 && J.sel !== h.selId) { cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(h.tip.x, h.tip.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(h.selT / 0.4, 0, 1)); cc.stroke(); }
   });
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let landmarker = null, lastT = -1, lastDetect = 0, lastFrameAt = 0, detErr = 0, lmOpts = null, lmFs = null;
@@ -1585,6 +1635,7 @@ async function openCamera(want) {
   document.body.classList.toggle("rear", !mirror);
   lastT = -1; filters.clear(); handState.clear(); hands = []; release(false); two = null;
   $("bFlip").textContent = mirror ? "뒤 카메라로" : "앞 카메라로";
+  if (typeof tutHands === "function") tutHands(!mirror);
   restartLoop();
 }
 async function showFlipIfTwo() {
