@@ -212,7 +212,7 @@
       <li><b>손가락으로 옮기기</b> 검지만 펴서 손끝을 우물지기에 잠깐 대면 붙어요. 손가락을 펴거나 접으면 놓여요</li>
       <li><b>손에 쥐고 돌리기</b> 우물지기 위에서 주먹을 쥐거나 집은 채로 손을 뒤집고 눕히고 기울이면 그대로 따라 돌아요</li>
       <li><b>던지기</b> 잡은 채로 휙 움직이다 놓으면 미끄러져요</li>
-      <li><b>두 손가락으로 키우기</b> 우물지기를 집었다가 엄지와 검지를 크게 벌리면 그 자리에서 커져요(나머지 손가락은 접은 채로). 벌린 두 손가락을 우물지기에 잠깐 대고 오므리면 작아져요</li>
+      <li><b>크기 바꾸기</b> 엄지와 검지 사이를 넓히면 커지고 좁히면 작아져요(나머지 손가락은 접은 채로). 우물지기를 집었다가 벌리거나, 벌린 두 손가락을 우물지기에 잠깐 댄 뒤 좁혀요</li>
       <li><b>키우기·돌리기</b> 두 손으로 집고 벌리거나 핸들처럼 돌려요</li>
       <li><b>밀어 굴리기</b> 손가락이나 손으로 우물지기를 밀면 미는 쪽으로 굴러요(옆·위아래·비스듬히). 한 손으로 잡고 다른 손으로 밀어도 돼요</li>
       <li><b>멈추기</b> 손바닥을 펴서 우물지기 앞에 잠깐 가만히 대면 그 자리에서 멈춰요</li>
@@ -223,7 +223,6 @@
       <li><b>다음 모습</b> 편 손으로 빈 곳을 옆으로 휙 쓸어요</li>
       <li><b>메뉴</b> 편 손바닥을 빈 곳에 잠깐 가만히 두면 손 둘레에 떠요. 고를 쪽으로 손을 움직여요</li>
       <li><b>다이얼</b> 빈 곳을 집은 채 손목을 돌리면 크기·밝기·도는 속도·자라기가 바뀌어요. 빈 곳을 두 번 집으면 다른 값으로 넘어가요</li>
-      <li><b>멀리·가까이</b> 잡은 손을 카메라 쪽으로 밀거나 당겨요</li>
       <li><b>사진</b> 두 손 검지로 네모 틀의 두 모서리를 잡고 잠깐 멈춰요. 엄지를 올리면 저장, 손을 내저으면 취소</li>
       <li><b>단면</b> 손을 칼날처럼 세워 우물지기를 가로질러요</li>
       <li><b>처음으로</b> 빈 곳에서 주먹을 쥐었다가 확 펴요</li>
@@ -545,7 +544,7 @@ function zoomTick(t) {
     if (h.offMine && t - (h.offAt || -1e9) < 350 && near(m, 1.0)) {   // 방금 집었다 놓은 손: 7cm 넘게 벌린 만큼부터 커진다(그냥 놓을 때 살짝 벌어지는 것은 무시)
       J.zoom = { key: h.key, from: "pinch", g0: 0.07, s0: obj.ts, seen: t, x: m.x, y: m.y, hist: [] }; h.offMine = false; h.zT = 0; return;
     }
-    if (h.thOut && near(m, 0.7) && Math.hypot(h.vx, h.vy) < 170) { h.zT = (h.zT || 0) + h.fdt; if (h.zT > 0.25) { h.zT = 0; J.zoom = { key: h.key, from: "dwell", g0: h.gapS, s0: obj.ts, seen: t, x: m.x, y: m.y, hist: [] }; sfx("tick"); buzz(8); } }
+    if (h.thOut && near(m, 0.8) && Math.hypot(h.vx, h.vy) < 170) { h.zT = (h.zT || 0) + h.fdt; if (h.zT > 0.2) { h.zT = 0; J.zoom = { key: h.key, from: "dwell", g0: h.gapS, s0: obj.ts, seen: t, x: m.x, y: m.y, hist: [] }; sfx("tick"); buzz(8); } }
     else h.zT = 0;
   });
 }
@@ -660,12 +659,7 @@ function process(list, labels, now, world) {
           grab.g = g; grab.gt = t;
           if (ang > 0.7) J.ev.turned = 1;
         }
-        // 잡은 손을 카메라 쪽으로 밀면 커지고 당기면 작아진다(15% 안쪽 변화는 무시)
-        if (grab.key === p.key && (p.ptk === "pinch" || p.ptk === "fist") && p.ppm > 0) {
-          if (!grab.ppm0) { if ((grab.ppmN = (grab.ppmN || 0) + 1) > 8) { grab.ppm0 = p.ppm; grab.zk = 1; } }
-          else { const r = p.ppm / grab.ppm0, e = Math.abs(r - 1) > 0.15 ? r - Math.sign(r - 1) * 0.15 : 1, zk = grab.zk + 0.22 * (Math.pow(e, 1.4) - grab.zk);
-            obj.ts = clamp(obj.ts * zk / grab.zk, 0.4, 2.6); grab.zk = zk; if (Math.abs(zk - 1) > 0.1) J.ev.scaled = 1; }
-        }
+        // 크기는 손이 카메라에 가깝고 먼 것과 상관없다(12/6 전도사님: 엄지·검지 간격으로만 바꾼다 — zoomTick)
         if (grab.x0 !== undefined && Math.hypot(obj.tx - grab.x0, obj.ty - grab.y0) > 70) J.ev.moved = 1;
         // 집기↔주먹으로 바꿔 쥐면 잡는 자리가 달라지니 그 자리에서 다시 맞춘다(튀지 않게)
         if (grab.ptk && grab.ptk !== p.ptk) { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; }
