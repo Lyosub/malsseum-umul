@@ -10,24 +10,24 @@
   :root { --holo: #5ff2ff; --holo-soft: rgba(95, 242, 255, .35); --gold: #ffe26e; --ink: #e8fbff; --panel: rgba(4, 22, 36, .72); --bg: #02060d; color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-  #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: brightness(.6) saturate(.7); transition: filter .6s; }
+  /* 가볍게: 카메라 화면에 필터를 걸지 않고, 위에 반투명 막을 한 장 덮어 어둡게 한다 */
+  #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   body.rear #cam { transform: none; }
-  body.holo #cam { filter: brightness(.38) saturate(.3) hue-rotate(170deg) contrast(1.1); }
+  #tint { position: fixed; inset: 0; pointer-events: none; background: rgba(2, 10, 20, .38); transition: background .5s; }
+  body.holo #tint { background: rgba(0, 22, 38, .6); }
   #veil { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(0, 8, 20, .7) 100%); }
   #fx, #cursor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #fx { z-index: 2; }
   #cursor { z-index: 6; }
-  #stage { position: fixed; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); --g: .3; will-change: transform; }
+  #stage { position: fixed; z-index: 3; left: 0; top: 0; will-change: transform, opacity; }
   #stage canvas { width: 100%; height: 100%; display: block; }
-  body.holo #stage { filter: saturate(.25) brightness(calc(1.02 + var(--g) * .5)) sepia(1) hue-rotate(140deg) saturate(3); opacity: calc(.76 + var(--g) * .2); }
-  body.holo #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: calc(.5 + var(--g) * .5);
-    background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .22) 0 1px, transparent 1px 4px); animation: scan 1.8s linear infinite;
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 60%); mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 60%); }
-  body.holo.flicker #stage { animation: flick 4.2s infinite; }
-  #stage.spawn { animation: spawn 1.5s cubic-bezier(.2, .7, .2, 1) both !important; }
+  /* 홀로그램 색은 고정 필터 한 번만(매 화면 바꾸지 않음). 밝기 변화는 opacity와 뒤쪽 빛으로 */
+  body.holo #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(1.15); }
+  body.holo #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+    background: repeating-linear-gradient(to bottom, rgba(200, 250, 255, .35) 0 1px, transparent 1px 4px);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 58%); mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 58%); }
+  #stage.spawn { animation: spawn 1.5s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes spawn { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes flick { 0%, 46%, 100% { opacity: calc(.76 + var(--g) * .2); } 47% { opacity: .55; } 48% { opacity: .9; } 74% { opacity: .7; } 75% { opacity: calc(.76 + var(--g) * .2); } }
-  @keyframes scan { from { background-position: 0 0; } to { background-position: 0 40px; } }
   .wk-fallback { display: none; }
 
   /* 위: 제목·도움말 / 오른쪽 위: 상태 */
@@ -68,11 +68,12 @@
   #start button.sub { background: transparent; border-color: var(--holo-soft); }
   #start button:disabled { opacity: .6; }
   @media (max-width: 600px) { #help { font-size: 12.5px; } #ui button { font-size: 13px; padding: 8px 12px; } }
-  @media (prefers-reduced-motion: reduce) { body.holo #stage::after { animation: none; } body.holo.flicker #stage { animation: none; } #stage.spawn { animation-duration: .01s !important; } }
+  @media (prefers-reduced-motion: reduce) { #stage.spawn { animation-duration: .01s; } }
 </style>
 </head>
-<body class="holo flicker">
+<body class="holo">
 <video id="cam" playsinline muted></video>
+<div id="tint"></div>
 <div id="veil"></div>
 <canvas id="fx"></canvas>
 <div id="stage"></div>
@@ -117,9 +118,12 @@ const $ = id => document.getElementById(id);
 const video = $("cam"), stage = $("stage"), fx = $("fx"), fc = fx.getContext("2d"), cur = $("cursor"), cc = cur.getContext("2d");
 const statusBox = $("status"), statusText = $("statusText"), toastEl = $("toast");
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const DPR = Math.min(devicePixelRatio || 1, 2);
+// 효과 그림판은 선명할 필요가 없어 휴대폰에서는 1배로(그리는 양을 1/4로)
+const DPR = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1 : 1.5);
 let W = innerWidth, H = innerHeight, mirror = true, holo = true, showCursor = true;
 
+// 우물지기 3D의 실시간 그림자는 이 화면에서 안 보이므로 끈다(모형이 「느린 기기」로 여기게 해서)
+try { Object.defineProperty(navigator, "deviceMemory", { get: () => 2, configurable: true }); } catch (_) {}
 const api = window.mountWooljigi(stage);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
 
@@ -172,13 +176,22 @@ function smooth(key, raw, t) {
   F.seen = t;
   return raw.map((p, i) => ({ x: F.f[i][0].f(p.x, t), y: F.f[i][1].f(p.y, t) }));
 }
-function readHand(P, Q, key, t) {                                // P: 떨림 거른 좌표(위치용), Q: 날 좌표(집기 판단용 — 거르면 놓을 때 늦어짐)
+// P: 떨림 거른 좌표(위치용), Q: 날 좌표, Wd: 실제 크기 3D 좌표(미터) — 집기는 3D 거리로 본다(손을 기울여도 같은 값이라 덜 놓침)
+function readHand(P, Q, Wd, key, t) {
   let st = handState.get(key);
   if (!st) { st = { key, pinch: false, cnt: 0, vx: 0, vy: 0 }; handState.set(key, st); }
   const sz = d2(Q[0], Q[9]) || 1;
-  const r = d2(Q[4], Q[8]) / sz;
-  const want = st.pinch ? r < 0.5 : r < 0.3;                      // 붙였다 뗄 때 흔들리지 않게 문턱 둘
-  if (want !== st.pinch) { if (++st.cnt >= 2) { st.pinch = want; st.cnt = 0; } } else st.cnt = 0;
+  const held = !!(grab && !grab.pointer && grab.key === key) || !!two;
+  let want;
+  if (Wd && Wd[4] && Wd[8]) {
+    const m = Math.hypot(Wd[4].x - Wd[8].x, Wd[4].y - Wd[8].y, Wd[4].z - Wd[8].z);
+    st.pd = m;
+    want = st.pinch ? m < (held ? 0.075 : 0.055) : m < 0.033;      // 잡고 있을 땐 손가락이 조금 벌어져도 놓지 않는다
+  } else {
+    const r = d2(Q[4], Q[8]) / sz;
+    want = st.pinch ? r < (held ? 0.62 : 0.5) : r < 0.3;
+  }
+  if (want !== st.pinch) { if (++st.cnt >= (want ? 2 : held ? 3 : 2)) { st.pinch = want; st.cnt = 0; } } else st.cnt = 0;
   const ext = [8, 12, 16, 20].filter(i => d2(P[i], P[0]) > sz * 1.55).length;
   st.open = !st.pinch && ext >= 4;
   st.pt = { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 };
@@ -192,30 +205,42 @@ function readHand(P, Q, key, t) {                                // P: 떨림 �
 let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true;
 const near = (p, f) => d2(p, obj) < size() * f;
 
-function release(throwIt, quiet) {
+// 놓기 직전 0.25초 안에서 가장 빨랐던 순간의 속도
+function flingVel(hist) {
+  let bx = 0, by = 0, best = 0;
+  for (let i = 1; i < hist.length; i++) {
+    const a = hist[i - 1], b = hist[i], dt = Math.max(0.016, (b.t - a.t) / 1000), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
+    if (sp > best) { best = sp; bx = vx; by = vy; }
+  }
+  return { x: clamp(bx * 0.85, -2600, 2600), y: clamp(by * 0.85, -2600, 2600) };
+}
+function release(throwIt, quiet, keepV) {
   if (!grab) return;
   const hist = grab.hist || [];
   grab = null; obj.mode = "free";
-  if (throwIt && hist.length > 1) {                                // 놓기 직전 0.25초 안에서 가장 빨랐던 순간의 속도로 던진다
-    let bx = 0, by = 0, best = 0;
-    for (let i = 1; i < hist.length; i++) {
-      const a = hist[i - 1], b = hist[i], dt = Math.max(0.016, (b.t - a.t) / 1000), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
-      if (sp > best) { best = sp; bx = vx; by = vy; }
-    }
-    obj.vx = clamp(bx * 0.85, -2600, 2600); obj.vy = clamp(by * 0.85, -2600, 2600);
-  } else if (!throwIt) { obj.vx *= 0.3; obj.vy *= 0.3; }
+  if (keepV) { /* 이미 미끄러지는 중 */ }
+  else if (throwIt && hist.length > 1) { const v = flingVel(hist); obj.vx = v.x; obj.vy = v.y; }
+  else if (!throwIt) { obj.vx *= 0.3; obj.vy *= 0.3; }
   if (!quiet && api) api.play("joy");
 }
 
-function process(list, labels, now) {
+function process(list, labels, now, world) {
   const t = now || performance.now();
-  const used = new Set();
-  hands = list.map((lm, i) => {
-    let key = (labels && labels[i]) || ("h" + i); if (used.has(key)) key += i; used.add(key);
-    const raw = lm.map(toScreen);
-    return readHand(smooth(key, raw, t), raw, key, t);
-  });
+  // 손 이름은 화면 왼쪽부터 h0, h1(좌우 손 구분 값은 프레임마다 바뀌기도 해서 쓰지 않는다)
+  const items = list.map((lm, i) => ({ raw: lm.map(toScreen), w: world && world[i] })).sort((a, b) => a.raw[0].x - b.raw[0].x);
+  hands = items.map((it, i) => { const key = "h" + i; return readHand(smooth(key, it.raw, t), it.raw, it.w, key, t); });
   for (const [k, F] of filters) if (t - F.seen > 400) { filters.delete(k); handState.delete(k); }
+
+  // 잡은 채로 손을 놓쳤을 때(빨리 움직이면 카메라 화면이 흐려져 잠깐 안 보임): 그 속도로 계속 날아가게 두고 0.7초 기다린다
+  if (grab && !grab.pointer) {
+    if (!hands.length) {
+      if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
+    } else if (grab.lost) {
+      const p = hands.filter(h => h.pinch && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
+      if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
+      else if (t - grab.lostAt > 200 && hands.every(h => !h.pinch)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
+    }
+  }
 
   const pinched = hands.filter(h => h.pinch);
   // 두 손 집기: 키우기·돌리기
@@ -228,7 +253,7 @@ function process(list, labels, now) {
   } else {
     if (two) { obj.yawV = clamp(two.w, -10, 10); two = null; }
     // 한 손 집기: 옮기기·던지기
-    const p = grab && grab.pointer ? null : grab ? pinched.find(h => h.key === grab.key) || pinched[0] : pinched[0];
+    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched[0] : pinched[0];
     if (p) {
       if (!grab && near(p.pt, 0.75)) {
         grab = { key: p.key, dx: obj.x - p.pt.x, dy: obj.y - p.pt.y, seen: t }; obj.mode = "held"; buzz(15);
@@ -238,9 +263,8 @@ function process(list, labels, now) {
         grab.key = p.key; grab.seen = t; obj.tx = p.pt.x + grab.dx; obj.ty = p.pt.y + grab.dy;
         (grab.hist = grab.hist || []).push({ t, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && t - grab.hist[0].t > 250) grab.hist.shift();
       }
-    } else if (grab && !grab.pointer) {
-      const still = hands.find(h => h.key === grab.key);
-      if (still) release(true);                                      // 손가락을 뗐다: 그 속도로 던진다
+    } else if (grab && !grab.pointer && !grab.lost && hands.length) {
+      release(true);                                                 // 손은 보이는데 손가락을 뗐다: 그 속도로 던진다
     }
   }
 
@@ -266,12 +290,15 @@ function setStatus() {
 
 // ---------- 매 화면 ----------
 const parts = Array.from({ length: REDUCE ? 10 : 46 }, () => ({ u: Math.random(), h: Math.random(), sp: 0.12 + Math.random() * 0.25, r: 0.8 + Math.random() * 1.6, ph: Math.random() * 6 }));
-let lastFrame = performance.now(), clock = 0, spawnT = -1, homeLook = 0, fdt = 1 / 60;
+let lastFrame = performance.now(), clock = 0, spawnT = -1, homeLook = 0, fdt = 1 / 60, perfAvg = 1 / 60, lite = false;
 
 function tick(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now; clock += dt;
-  if (grab && !grab.pointer && now - grab.seen > 320) release(true);   // 손이 잠깐 안 보여도 바로 놓지 않는다
+  if (grab && grab.lost && now - grab.lostAt > 700) release(false, false, true);   // 0.7초 넘게 손이 안 돌아오면 놓은 것으로
   fdt = dt;
+  // 기기가 느리면(평균 30ms 넘게 걸리면) 빛 알갱이·빛 고리를 줄여 가볍게
+  perfAvg = perfAvg * 0.95 + dt * 0.05;
+  if (!lite && clock > 4 && perfAvg > 0.03) { lite = true; parts.length = Math.min(parts.length, 12); }
   // 화면이 느린 기기에서도 움직임이 같도록 1/120초씩 나눠 계산
   for (let rem = dt; rem > 1e-4; rem -= 1 / 120) step(Math.min(rem, 1 / 120));
 
@@ -280,11 +307,11 @@ function tick(now) {
   const hover = hands.some(h => near(h.pt, 0.9) || near(h.palm, 0.9));
   const gT = grab || two ? 1 : hover ? 0.62 : 0.28;
   obj.glow += (gT - obj.glow) * Math.min(1, dt * 6);
-  stage.style.setProperty("--g", obj.glow.toFixed(3));
+  stage.style.opacity = holo ? (0.74 + obj.glow * 0.24).toFixed(3) : "1";
 
+  // 위치는 transform 하나로만(화면 배치를 다시 계산하지 않아 가볍다)
   const R = stage._r;
-  stage.style.left = obj.x + "px"; stage.style.top = obj.y + "px";
-  stage.style.transform = `translate(-50%, -50%) rotate(${obj.roll.toFixed(2)}deg) scale(${(sz / R).toFixed(4)})`;
+  stage.style.transform = `translate3d(${(obj.x - R / 2).toFixed(1)}px, ${(obj.y - R / 2).toFixed(1)}px, 0) rotate(${obj.roll.toFixed(2)}deg) scale(${(sz / R).toFixed(4)})`;
   if (api) api.pose(obj.yaw, null, null, obj.pitch);
 
   drawFx(sz); drawCursor();
@@ -295,7 +322,7 @@ function step(dt) {
   // 위치: 잡았을 땐 손을 따라가는 용수철, 놓으면 미끄러지다 벽에서 튕김
   const sz = size(), m = sz * 0.28;
   if (obj.mode === "held" || obj.mode === "home") {
-    const k = obj.mode === "held" ? 320 : 60, c = 2 * Math.sqrt(k) * (obj.mode === "held" ? 0.9 : 1);
+    const k = obj.mode === "held" ? 600 : 60, c = 2 * Math.sqrt(k) * (obj.mode === "held" ? 0.85 : 1);
     obj.vx += ((obj.tx - obj.x) * k - obj.vx * c) * dt; obj.vy += ((obj.ty - obj.y) * k - obj.vy * c) * dt;
     if (obj.mode === "home" && Math.hypot(obj.tx - obj.x, obj.ty - obj.y) < 1 && Math.hypot(obj.vx, obj.vy) < 5) obj.mode = "free";
   } else {
@@ -348,7 +375,7 @@ function drawFx(sz) {
   pg.addColorStop(0, `rgba(160,250,255,${0.42 + g * 0.3})`); pg.addColorStop(0.55, `rgba(95,242,255,${0.16 + g * 0.12})`); pg.addColorStop(1, "rgba(95,242,255,0)");
   fc.fillStyle = pg; fc.beginPath(); fc.arc(0, 0, rx, 0, 7); fc.fill();
   fc.lineWidth = 2 / (ry / rx) * 0.5; fc.strokeStyle = `rgba(95,242,255,${0.45 + g * 0.4})`;
-  [[0.92, 30, [14, 10]], [0.7, -46, [4, 7]]].forEach(([k, sp, dash]) => {
+  (lite ? [] : [[0.92, 30, [14, 10]], [0.7, -46, [4, 7]]]).forEach(([k, sp, dash]) => {
     fc.setLineDash(dash.map(v => v * sz / 300)); fc.lineDashOffset = clock * sp; fc.beginPath(); fc.arc(0, 0, rx * k, 0, 7); fc.stroke();
   });
   fc.setLineDash([]); fc.restore();
@@ -408,22 +435,29 @@ addEventListener("pointercancel", () => { if (grab && grab.pointer) release(fals
 window.__holo = { process, obj, manual: false };
 
 // ---------- 카메라·손 인식 ----------
-let landmarker = null, lastT = -1;
-function loop() {
-  if (landmarker && !window.__holo.manual && !document.hidden && video.readyState >= 2 && video.currentTime !== lastT) {
-    lastT = video.currentTime;
-    const now = performance.now();
-    const r = landmarker.detectForVideo(video, now);
-    const labels = (r.handedness || r.handednesses || []).map(h => h && h[0] ? h[0].categoryName : "");
-    process(r.landmarks || [], labels, now);
-  }
-  requestAnimationFrame(loop);
+let landmarker = null, lastT = -1, lastDetect = 0;
+function detectOnce() {
+  if (!landmarker || window.__holo.manual || document.hidden || video.readyState < 2) return;
+  const now = Math.max(performance.now(), lastDetect + 1); lastDetect = now;
+  const r = landmarker.detectForVideo(video, now);
+  process(r.landmarks || [], null, now, r.worldLandmarks || []);
 }
+// 카메라에 새 화면이 들어올 때만 손을 찾는다(같은 화면을 두 번 보지 않아 가볍다)
+const RVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+let loopGen = 0;                                                     // 카메라를 바꾸면 새 고리로 다시 시작(옛 고리는 멈춤)
+function loop(g = loopGen) {
+  if (g !== loopGen) return;
+  if (RVFC) { video.requestVideoFrameCallback(() => { detectOnce(); loop(g); }); return; }
+  if (video.currentTime !== lastT) { lastT = video.currentTime; detectOnce(); }
+  requestAnimationFrame(() => loop(g));
+}
+function restartLoop() { loopGen++; if (landmarker) loop(); }
 
 let facing = "user";
 async function openCamera(want) {
   const old = video.srcObject; if (old) old.getTracks().forEach(t => t.stop());
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: want } }, audio: false });
+  // 640×480이면 손 찾기가 빠르고, 초당 장수를 높이면 빨리 움직여도 화면이 덜 흐려진다
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: { ideal: want } }, audio: false });
   video.srcObject = stream; await video.play();
   const tr = stream.getVideoTracks()[0], set = tr && tr.getSettings ? tr.getSettings() : {};
   facing = set.facingMode || want;
@@ -431,6 +465,7 @@ async function openCamera(want) {
   document.body.classList.toggle("rear", !mirror);
   lastT = -1; filters.clear(); handState.clear(); hands = []; release(false); two = null;
   $("bFlip").textContent = mirror ? "뒤 카메라로" : "앞 카메라로";
+  restartLoop();
 }
 async function showFlipIfTwo() {
   try { const ds = await navigator.mediaDevices.enumerateDevices(); $("bFlip").hidden = ds.filter(d => d.kind === "videoinput").length < 2; } catch (_) {}
@@ -460,14 +495,14 @@ async function begin(want) {
   try {
     const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     const opts = d => ({ baseOptions: { modelAssetPath: "hand_landmarker.task", delegate: d }, runningMode: "VIDEO", numHands: 2,
-      minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.5 });
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.4 });
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts("GPU")); }
     catch (_) { landmarker = await HandLandmarker.createFromOptions(fs, opts("CPU")); }
     statusText.textContent = "손을 비춰 주세요";
   } catch (e) {
     statusText.textContent = "손 인식을 못 불러왔어요(인터넷 확인)"; console.error(e);
   }
-  loop();
+  restartLoop();
 }
 $("go").onclick = () => begin("user");
 $("goBack").onclick = () => begin("environment");
