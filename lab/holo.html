@@ -274,7 +274,7 @@
   <h3>설정</h3>
   <button id="bHolo" class="on" type="button">빛: 실물</button><button id="bCursor" class="on" type="button">손 표시</button><button id="mSound" class="on" type="button">소리: 켬</button>
   <button id="bWave" type="button">인사</button><button id="bJoy" type="button">기뻐하기</button><button id="mDial" type="button">다이얼: 크기</button>
-  <button id="mCal" type="button">손 맞추기</button><button id="mRec" type="button">방금 기록 저장</button><button id="mCalReset" type="button">손 기준 처음으로</button>
+  <button id="mHands" type="button">손 개수: 자동</button><button id="mCal" type="button">손 맞추기</button><button id="mRec" type="button">방금 기록 저장</button><button id="mCalReset" type="button">손 기준 처음으로</button>
 </div>
 <div id="confirm" hidden><div class="card"><img id="shot" alt="찍은 화면"><p>엄지를 올리면 저장, 손을 내저으면 취소해요</p><button id="cYes" type="button">저장</button><button id="cNo" class="sub" type="button">취소</button></div></div>
 
@@ -1204,6 +1204,7 @@ const DIALS = [
 const sheet = $("sheet");
 function closeSheet() { sheet.hidden = true; $("bMenu").classList.remove("on"); }
 function syncSheet() {
+  if (typeof syncHandsBtn === "function" && landmarker) syncHandsBtn();
   $("mExplode").textContent = J.explode ? "합치기" : "분해"; $("mExplode").classList.toggle("on", J.explode);
   $("mSection").classList.toggle("on", J.section); $("mSpin").classList.toggle("on", !!J.spin);
   $("mDismiss").textContent = J.hidden ? "불러오기" : "치우기";
@@ -1213,7 +1214,7 @@ function syncSheet() {
 }
 $("bMenu").onclick = () => { sheet.hidden = !sheet.hidden; $("bMenu").classList.toggle("on", !sheet.hidden); syncSheet(); };
 [["mExplode", () => setExplode(!J.explode)], ["mSection", () => setSection(!J.section)], ["mScan", () => startScan()], ["mNext", () => setModel(J.model + 1), true], ["mLook", () => setLook(J.look + 1), true], ["mStage", () => ACT.grow(), true], ["mSpin", () => toggleSpin(), true],
-  ["mShot", () => shoot()], ["mClock", () => showClock()], ["mVerse", () => showVerse()], ["mDismiss", () => (J.hidden ? summon() : dismiss())], ["mAll", resetAll], ["mTut", () => tutStart()], ["mCal", () => calStart()], ["mRec", () => bbSave()], ["mCalReset", () => calReset()],
+  ["mShot", () => shoot()], ["mClock", () => showClock()], ["mVerse", () => showVerse()], ["mDismiss", () => (J.hidden ? summon() : dismiss())], ["mAll", resetAll], ["mTut", () => tutStart()], ["mHands", () => { handsWant = handsWant === 0 ? (numHandsNow() === 1 ? 2 : 1) : handsWant === 1 ? 2 : 0; store.set("holo-hands", String(handsWant)); applyNumHands(); toast(handsWant === 1 ? "손 하나만 찾아요(빠르게)" : handsWant === 2 ? "손 둘까지 찾아요" : "카메라에 따라 저절로"); }, true], ["mCal", () => calStart()], ["mRec", () => bbSave()], ["mCalReset", () => calReset()],
   ["mSound", () => { J.sound = !J.sound; if (!J.sound) try { speechSynthesis.cancel(); } catch (_) {} }, true], ["mDial", () => { J.dialParam = (J.dialParam + 1) % DIALS.length; }, true]]
   .forEach(([id, fn, keep]) => { $(id).onclick = () => { audioOn(); fn(); syncSheet(); if (!keep) closeSheet(); }; });
 $("cYes").onclick = () => answer(true); $("cNo").onclick = () => answer(false);
@@ -1272,7 +1273,7 @@ function showVerse(quiet) {
 // 두 번 빠르게 집으면: 지금 모습 그대로 한 장을 그 자리에 남긴다(최대 4개)
 function makePin() {
   const pins = floats.filter(f => f.kind === "pin"); if (pins.length >= 4) removeFloat(pins[0]);
-  const sz = Math.round(size()), k = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas");
+  const sz = Math.round(Math.min(size(), Math.min(W, H) * 0.45)), k = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas");
   c.width = c.height = Math.round(sz * k); c.style.width = c.style.height = sz + "px";
   try { api.snap(c.getContext("2d"), 0, 0, c.width, c.height); } catch (_) { return; }
   addFloat("pin", "PIN", null, obj.x - sz / 2, obj.y - sz / 2, c); sfx("ok"); toast("여기에 하나 남겼어요");
@@ -1920,6 +1921,18 @@ window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get
 
 // ---------- 카메라·손 인식 ----------
 let lmDel = "";
+// 찾을 손 개수: 손을 하나만 찾으면 두 번째 손을 찾는 일(폰 기록 실측 약 28ms)을 매 장 하지 않아 거의 두 배 빠르다.
+// 뒤 카메라(한 손으로 폰을 듦)는 하나, 앞 카메라(세워 두고 두 손)는 둘. 메뉴 「손 개수」로 바꿀 수 있고 이 기기에 기억한다
+let handsWant = 0;   // 0 = 카메라에 따라 저절로, 1·2 = 직접 고름
+try { handsWant = +(store.get("holo-hands") || 0) || 0; } catch (_) {}
+const numHandsNow = () => handsWant || (typeof facing !== "undefined" && facing === "environment" ? 1 : 2);
+let lmHands = 2;
+async function applyNumHands() {
+  const n = numHandsNow(); if (!landmarker || n === lmHands) { syncHandsBtn(); return; }
+  try { await landmarker.setOptions({ numHands: n }); lmHands = n; bbEv("numHands", String(n)); } catch (e) { console.error("numHands", e); }
+  syncHandsBtn();
+}
+function syncHandsBtn() { const b = $("mHands"); if (b) b.textContent = "손 개수: " + (handsWant ? (handsWant === 1 ? "하나(빠르게)" : "둘") : "자동 · " + (numHandsNow() === 1 ? "하나" : "둘")); }
 let landmarker = null, lastT = -1, lastDetect = 0, lastFrameAt = 0, detErr = 0, lmOpts = null, lmFs = null, detN = 0, detAt = 0, detFps = 0;
 // 사진·영상은 남기지 않고 손 마디 좌표(숫자)만 남긴다. 안 되는 동작이 있을 때 이 파일을 보내 주면 그대로 다시 돌려 볼 수 있다
 const BB = { f: [], ev: [], cal: [], t0: performance.now() };
@@ -1942,7 +1955,7 @@ function bbPush(t, dms, r) {
 function bbEv(kind, text) { try { BB.ev.push([Math.round(performance.now() - BB.t0), kind, text || ""]); } catch (_) {} }
 function bbData() {
   return { v: 1, page: "holo", build: BUILD, saved: new Date().toISOString(),
-    meta: { W, H, DPR, vw: video.videoWidth, vh: video.videoHeight, mirror, facing, delegate: lmDel, detFps, ua: navigator.userAgent, th: TH, calAt },
+    meta: { W, H, DPR, vw: video.videoWidth, vh: video.videoHeight, mirror, facing, delegate: lmDel, numHands: lmHands, handsWant, detFps, ua: navigator.userAgent, th: TH, calAt },
     frames: BB.f, events: BB.ev, calib: BB.cal };
 }
 function bbSave() {
@@ -2042,6 +2055,7 @@ async function openCamera(want) {
   lastT = -1; filters.clear(); handState.clear(); hands = []; release(false); two = null;
   $("bFlip").textContent = mirror ? "뒤 카메라로" : "앞 카메라로";
   if (typeof tutHands === "function") tutHands(!mirror);
+  applyNumHands();
   restartLoop();
 }
 async function showFlipIfTwo() {
@@ -2074,7 +2088,8 @@ async function begin(want) {
   statusText.textContent = "손 인식 불러오는 중";
   try {
     const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    const opts = d => ({ baseOptions: { modelAssetPath: "hand_landmarker.task", delegate: d }, runningMode: "VIDEO", numHands: 2,
+    lmHands = numHandsNow();
+    const opts = d => ({ baseOptions: { modelAssetPath: "hand_landmarker.task", delegate: d }, runningMode: "VIDEO", numHands: lmHands,
       minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.4 });
     lmFs = fs; lmOpts = opts;
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts("GPU")); lmDel = "GPU"; }
