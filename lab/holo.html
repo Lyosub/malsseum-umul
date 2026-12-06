@@ -124,6 +124,7 @@
     <header><h1><span class="kicker">WELL · HOLODESK</span>우물지기 홀로그램<small>시험판</small></h1><button id="helpBtn" type="button">접기</button></header>
     <ul>
       <li><b>집어서 옮기기</b> 엄지와 검지를 붙여 잡고 움직여요</li>
+      <li><b>손가락으로 옮기기</b> 검지만 펴서 손끝을 우물지기에 잠깐 대면 붙어요. 손가락을 펴거나 접으면 놓여요</li>
       <li><b>손에 쥐고 돌리기</b> 우물지기 위에서 주먹을 쥐거나 집은 채로 손을 뒤집고 눕히고 기울이면 그대로 따라 돌아요</li>
       <li><b>던지기</b> 잡은 채로 휙 움직이다 놓으면 미끄러져요</li>
       <li><b>키우기·돌리기</b> 두 손으로 집고 벌리거나 핸들처럼 돌려요</li>
@@ -220,7 +221,7 @@ function smooth(key, raw, t) {
 // P: 떨림 거른 좌표(위치용), Q: 날 좌표, Wd: 실제 크기 3D 좌표(미터) — 집기는 3D 거리로 본다(손을 기울여도 같은 값이라 덜 놓침)
 function readHand(P, Q, Wd, key, t) {
   let st = handState.get(key);
-  if (!st) { st = { key, pinch: false, cnt: 0, fist: false, fcnt: 0, vx: 0, vy: 0 }; handState.set(key, st); }
+  if (!st) { st = { key, pinch: false, cnt: 0, fist: false, fcnt: 0, point: false, pcnt: 0, fgrab: false, dwell: 0, vx: 0, vy: 0 }; handState.set(key, st); }
   const sz = d2(Q[0], Q[9]) || 1;
   const held = !!(grab && !grab.pointer && grab.key === key) || !!two;
   let want;
@@ -242,13 +243,20 @@ function readHand(P, Q, Wd, key, t) {
     st.fr = r;
     const fw = st.fist ? r < (held ? 1.55 : 1.45) && mx < (held ? 1.85 : 1.7) : r < 1.25 && mx < 1.5;
     if (fw !== st.fist) { if (++st.fcnt >= (fw ? 3 : held ? 3 : 2)) { st.fist = fw; st.fcnt = 0; } } else st.fcnt = 0;
+    // 가리키기(검지만 펴고 나머지는 접기): 손가락 하나로 옮길 때. 잡고 있을 땐 조금 흐트러져도 놓지 않는다
+    const fh = !!(grab && !grab.pointer && grab.key === key && st.fgrab);
+    const iR = L > 1e-4 ? dd(8, 0) / L : 0, oR = L > 1e-4 ? Math.max(dd(12, 0), dd(16, 0), dd(20, 0)) / L : 9;
+    const pw = !st.fist && !st.pinch && (st.point ? iR > (fh ? 1.3 : 1.45) && oR < (fh ? 1.65 : 1.5) : iR > 1.55 && oR < 1.35);
+    if (pw !== !!st.point) { if (++st.pcnt >= (pw ? 2 : fh ? 3 : 2)) { st.point = pw; st.pcnt = 0; } } else st.pcnt = 0;
+    if (!st.point) { st.fgrab = false; st.dwell = 0; }
   }
   st.hold = st.pinch || st.fist;
+  st.fdt = st.t ? clamp((t - st.t) / 1000, 0.008, 0.1) : 0.033;
   const ext = [8, 12, 16, 20].filter(i => d2(P[i], P[0]) > sz * 1.55).length;
   st.open = !st.hold && ext >= 4;
   // 잡는 자리: 집기는 엄지·검지 사이, 주먹은 손가락 뿌리 네 곳의 가운데
-  st.ptk = st.pinch ? "pinch" : "fist";
-  st.pt = st.pinch ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 } : { x: (P[5].x + P[9].x + P[13].x + P[17].x) / 4, y: (P[5].y + P[9].y + P[13].y + P[17].y) / 4 };
+  st.ptk = st.pinch ? "pinch" : st.fist ? "fist" : st.point ? "point" : "fist";
+  st.pt = st.pinch ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 } : st.point && !st.fist ? { x: P[8].x, y: P[8].y } : { x: (P[5].x + P[9].x + P[13].x + P[17].x) / 4, y: (P[5].y + P[9].y + P[13].y + P[17].y) / 4 };
   // 손 전체의 3D 방향(화면 기준): 손목→가운뎃손가락 뿌리 = 위, 검지 뿌리→새끼 뿌리 = 옆, 둘에 수직 = 손바닥 방향
   // 손 인식은 주먹 쥔 손의 손바닥·손등을 자주 반대로 읽어 한 프레임에 150~180도 뒤집힌 값을 낸다(12/6 녹화 실측).
   // 그래서 ① 뒤집힌 해석 네 가지 중 바로 전과 가장 가까운 것을 고르고 ② 그래도 크게 튀면 몇 프레임 무시하고 ③ 작은 떨림은 강하게 거른다
@@ -356,13 +364,20 @@ function process(list, labels, now, world) {
     if (!hands.length) {
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
-      const p = hands.filter(h => h.hold && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
+      const p = hands.filter(h => (h.hold || h.fgrab) && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
       if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; grab.ptk = p.ptk; if (grab.oq && p.hq) { grab.oq = vq(); grab.g = new THREE.Quaternion(); grab.h0 = p.hq.clone(); } obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
-      else if (t - grab.lostAt > 200 && hands.every(h => !h.hold)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
+      else if (t - grab.lostAt > 200 && hands.every(h => !h.hold && !h.fgrab)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
     }
   }
 
-  const pinched = hands.filter(h => h.hold);   // 집기나 주먹 쥐기
+  // 손가락 하나로 잡기: 검지만 편 손끝을 우물지기 위에 0.3초 대고 있으면 붙는다(빨리 스치면 잡지 않고 굴린다)
+  hands.forEach(h => {
+    if (!h.point || h.hold || h.fgrab) return;
+    const sp = Math.hypot(h.tvx || 0, h.tvy || 0);
+    if (!two && (!grab || grab.key !== h.key) && !(grab && !grab.lost) && near(h.tip, 0.62) && sp < 170) { h.dwell += h.fdt; if (h.dwell > 0.3) { h.fgrab = true; h.dwell = 0; } }
+    else h.dwell = Math.max(0, h.dwell - h.fdt * 2);
+  });
+  const pinched = hands.filter(h => h.hold || h.fgrab);   // 집기·주먹 쥐기·손가락으로 붙이기
   // 두 손 집기: 키우기·돌리기
   if (pinched.length >= 2) {
     const a = pinched[0].pt, b = pinched[1].pt, dist = d2(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
@@ -393,7 +408,7 @@ function process(list, labels, now, world) {
         } else grab.w *= 0.5;
         grab.hy = p.hy; grab.hyT = t;
         // 손에 쥔 물건처럼: 잡은 순간부터 손이 3D로 돈 만큼 우물지기도 똑같이(조금 더 크게) 돈다 — 앞뒤로 뒤집기·눕히기·기울이기 모두
-        if (p.hq && api && api.orient && grab.key === p.key) {
+        if (p.hq && api && api.orient && grab.key === p.key && p.ptk !== "point") {   // 손가락 하나로 끌 때는 옮기기만
           if (!grab.oq) { freeStart(); grab.oq = fq ? fq.clone() : vq(); fq = null; fw.set(0, 0, 0); grab.h0 = p.hq.clone(); grab.gw = new THREE.Vector3(); }
           if (p.hqJump && grab.rel) grab.h0 = grab.rel.clone().invert().multiply(p.hq);   // 손 방향을 새로 받아들인 순간: 지금까지 돌린 양은 그대로 두고 기준만 옮긴다
           const rel = p.hq.clone().multiply(grab.h0.clone().invert()); grab.rel = rel.clone();
@@ -421,7 +436,7 @@ function process(list, labels, now, world) {
   // 밀어 굴리기: 잡지 않은 손(손가락·손바닥)이 우물지기 위를 지나가면, 표면을 밀듯 그 방향으로 구른다 — 옆·위아래·비스듬히 다 된다.
   // 한 손으로 잡고 있어도 다른 손으로 밀면 잡은 채로 돈다(지구본 돌리듯). 빨리 밀면 빙글빙글, 손을 떼면 관성으로 계속
   if (!two && !(grab && (grab.pointer || grab.lost))) hands.forEach(h => {
-    if (h.hold || (grab && h.key === grab.key)) return;
+    if (h.hold || h.fgrab || (grab && h.key === grab.key)) return;
     if (grab && !grab.oq) return;                                    // 잡은 손 방향을 못 잴 땐 잡은 채 굴리기를 하지 않는다
     const tipOn = near(h.tip, grab ? 1.1 : 1.3), vx = tipOn ? h.tvx || 0 : h.vx, vy = tipOn ? h.tvy || 0 : h.vy;
     if (Math.hypot(vx, vy) < 80 || !(tipOn || h.pts.some(q => near(q, 1.3)))) return;
@@ -630,7 +645,10 @@ function drawCursor() {
   cc.clearRect(0, 0, W, H);
   if (!showCursor) return;
   hands.forEach(h => {
-    const p = h.pt, held = (grab && grab.key === h.key) || (two && h.hold);
+    const p = h.pt, held = (grab && grab.key === h.key) || (two && (h.hold || h.fgrab));
+    if (h.dwell > 0.02 && !held) {   // 손가락으로 붙이는 중: 손끝 둘레에 금색 고리가 차오른다
+      cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(p.x, p.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, h.dwell / 0.3)); cc.stroke();
+    }
     // 조준경 모양: 바깥 고리 + 도는 호 두 개 + 눈금 네 개 + 가운데 점. 잡으면 금색으로 바뀌고 네 모서리 괄호가 조여든다
     const r = h.hold ? 13 : 18, col = held ? "255,226,110" : "120,246,255", a = held ? 0.95 : h.hold ? 0.85 : 0.6;
     const gr = cc.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2);
