@@ -233,7 +233,7 @@
       <li><b>부품 고르기</b> 검지로 이름표(분해했을 땐 부품)를 잠깐 가리키면 설명이 떠요</li>
       <li><b>부품 끌어내기</b> 분해했을 때 부품을 집어 끌어내요. 들고 있으면 설명이 뜨고, 놓으면 제자리로 돌아가요(분해한 채 통째로 옮길 땐 주먹으로)</li>
       <li><b>치우기·불러오기</b> 옆으로 세게 던지면 사라지고, 손바닥을 위로 펴면 손바닥 위로 돌아와요</li>
-      <li><b>다음 모습</b> 편 손으로 빈 곳을 옆으로 휙 쓸어요</li>
+      <li><b>다음 모형</b> 편 손으로 빈 곳을 옆으로 휙 쓸면 우물지기 → 노아의 방주 → 언약궤로 바뀌어요. 「방주 보여 줘」처럼 말해도 돼요</li>
       <li><b>메뉴</b> 편 손바닥을 빈 곳에 잠깐 가만히 두면 손 둘레에 떠요. 고를 쪽으로 손을 움직여요</li>
       <li><b>다이얼</b> 빈 곳을 집은 채 손목을 돌리면 크기·밝기·도는 속도·자라기가 바뀌어요. 빈 곳을 두 번 집으면 다른 값으로 넘어가요</li>
       <li><b>사진</b> 두 손 검지로 네모 틀의 두 모서리를 잡고 잠깐 멈춰요. 엄지를 올리면 저장, 손을 내저으면 취소</li>
@@ -267,7 +267,7 @@
 <div id="sheet" hidden>
   <h3>보기</h3>
   <button id="mExplode" type="button">분해</button><button id="mSection" type="button">단면</button><button id="mScan" type="button">스캔</button>
-  <button id="mNext" type="button">다음 모습</button><button id="mStage" type="button">자라기</button><button id="mSpin" type="button">돌리기</button>
+  <button id="mNext" type="button">다음 모형</button><button id="mLook" type="button">색 바꾸기</button><button id="mStage" type="button">자라기</button><button id="mSpin" type="button">돌리기</button>
   <h3>도구</h3>
   <button id="mShot" type="button">사진</button><button id="mClock" type="button">시계 창</button><button id="mVerse" type="button">오늘 말씀 창</button>
   <button id="mDismiss" type="button">치우기</button><button id="mAll" type="button">처음으로</button><button id="mTut" type="button">연습</button>
@@ -286,7 +286,8 @@
 </div></div>
 
 <script src="../assets/vendor/three-r128.min.js"></script>
-<script src="../assets/wooljigi-3d.js?v=1207a"></script>
+<script src="../assets/wooljigi-3d.js?v=1207b"></script>
+<script src="../assets/holo-models.js?v=1207b"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -300,7 +301,8 @@ let W = innerWidth, H = innerHeight, mirror = true, holo = true, showCursor = tr
 
 // 우물지기 3D의 실시간 그림자는 이 화면에서 안 보이므로 끈다(모형이 「느린 기기」로 여기게 해서)
 try { Object.defineProperty(navigator, "deviceMemory", { get: () => 2, configurable: true }); } catch (_) {}
-const api = window.mountWooljigi(stage);
+const keeperApi = window.mountWooljigi(stage);
+let api = keeperApi;   // 지금 띄운 모형(우물지기·노아의 방주·언약궤)
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
 
 // ---------- 화면 크기 ----------
@@ -342,7 +344,7 @@ const size = () => BASE() * obj.s;
 // 자비스식 확장의 상태(분해·단면·치워 둠·모습·도는 속도·밝기·다이얼·메뉴·확인 창 등)
 const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, stage: 4, spin: 0, bright: 1, dialParam: 0, sound: true, sel: null, infoUntil: 0, scanT: -1,
   booting: false, bootT: -1, modal: null, menu: null, dial: null, frame: null, frameT: 0, frameCool: -1e9, menuCool: -1e9, lastSlice: -1e9, lastSwipe: -1e9, emptyTap: 0, lastTap: null,
-  thrownAt: -1e9, burst: null, sliceFx: -1, shotFx: -1, ev: {}, dark: false, darkN: 0, lumaAt: 0, boost: 2 };
+  model: 0, thrownAt: -1e9, burst: null, sliceFx: -1, shotFx: -1, ev: {}, dark: false, darkN: 0, lumaAt: 0, boost: 2 };
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
@@ -814,7 +816,7 @@ function tick(now) {
 // 이름표·부품 꼬리표: 가만히 있을 때만 천천히 나타나고, 잡거나 돌리면 숨는다. 부품 자리는 3D에서 받아 오므로 돌려 놓아도 제자리를 가리킨다
 const labelEl = $("label"), labelSub = $("labelSub");
 // 부품 설명은 우물지기 소개 화면(wooljigi.html)의 「생김새에 담은 것」 그대로
-const PARTS = {
+const KEEPER_PARTS = {
   cross: { n: "금 십자가", side: 1, d: "모든 단계에 같은 크기로 있습니다. 우리의 중심은 예수 그리스도의 십자가입니다." },
   roof: { n: "지붕", side: 1, d: "누구나 쉬어 갈 수 있는 자리입니다." },
   frame: { n: "기둥과 도르래", side: 1, d: "두레박 줄을 거는 나무 틀입니다." },
@@ -822,9 +824,38 @@ const PARTS = {
   rim: { n: "맑은 물", side: -1, d: "예수님이 주시는 생수를 떠올리게 합니다." },
   body: { n: "쌓아 올린 벽돌", side: -1, d: "하루하루 쌓아 가는 믿음의 습관입니다." },
   face: { n: "얼굴", side: -1, d: "작은 타원 눈과 분홍 볼. 기쁠 때는 웃는 눈이 됩니다." } };
-const PART_IDS = Object.keys(PARTS), BASIC = ["cross", "bucket", "body"];
-const tagEls = {};
-PART_IDS.forEach(id => { const el = $("tag_" + id); tagEls[id] = el; el.onclick = () => select(J.sel === id ? null : id); });
+// 모형 목록: 부품 설명은 본문 낱말을 개역개정에서 확인해 쓰고(12/7 대한성서공회 원문 대조), 말은 풀어 썼다
+const MODELS = [
+  { id: "keeper", name: "우물지기", sub: "WELL KEEPER · 말씀우물 길잡이", parts: KEEPER_PARTS, basic: ["cross", "bucket", "body"] },
+  { id: "ark", name: "노아의 방주", sub: "NOAH'S ARK · 창세기 6:14-16", basic: ["window", "door", "decks"], parts: {
+    cover: { n: "뚜껑", side: 1, d: "물이 걷힌 뒤 노아가 방주 뚜껑을 제치고 보았습니다(창 8:13)." },
+    window: { n: "창", side: 1, d: "위에서부터 한 규빗에 창을 냈습니다(창 6:16)." },
+    decks: { n: "상 중 하 삼층", side: 1, d: "고페르 나무로 상 중 하 삼층을 짓고, 안팎에 역청을 칠했습니다(창 6:14, 16)." },
+    rooms: { n: "칸들", side: -1, d: "방주 안에 칸들을 막았습니다(창 6:14)." },
+    door: { n: "문", side: -1, d: "문은 옆으로 냈습니다(창 6:16). 길이 300 · 너비 50 · 높이 30 규빗(창 6:15)." } } },
+  { id: "covenant", name: "언약궤", sub: "ARK OF THE COVENANT · 출애굽기 25:10-22", basic: ["cherub", "mercy", "poles"], parts: {
+    cherub: { n: "그룹 둘", side: 1, d: "날개를 높이 펴서 속죄소를 덮고, 얼굴을 서로 대하여 속죄소를 향했습니다(출 25:20)." },
+    mercy: { n: "속죄소", side: -1, d: "순금으로 만들어 궤 위에 얹었습니다(출 25:17, 21). 각주: 시은좌 곧 은혜의 자리." },
+    crown: { n: "금 테", side: 1, d: "위쪽 가장자리로 돌아가며 금 테를 둘렀습니다(출 25:11)." },
+    box: { n: "궤", side: -1, d: "조각목으로 짜고 순금으로 안팎을 쌌습니다. 길이 두 규빗 반, 너비와 높이 한 규빗 반(출 25:10-11)." },
+    poles: { n: "채와 고리", side: 1, d: "금 고리 넷을 네 발에 달고, 금으로 싼 채를 꿰어 궤를 멨습니다(출 25:12-14)." },
+    tablets: { n: "증거판", side: -1, d: "궤 속에 증거판을 두었습니다(출 25:16). 언약의 돌판들(히 9:4)." },
+    manna: { n: "만나 항아리", side: 1, d: "만나를 담은 금 항아리(히 9:4)." },
+    rod: { n: "아론의 지팡이", side: 1, d: "아론의 싹난 지팡이(히 9:4)." } } }];
+let PARTS = KEEPER_PARTS, PART_IDS = Object.keys(PARTS), BASIC = ["cross", "bucket", "body"];
+let tagEls = {};
+// 이름표는 모형을 바꿀 때마다 새로 만든다(처음 우물지기 이름표는 화면 글에 들어 있는 것을 그대로 쓴다)
+function buildTags(first) {
+  const box = $("label").parentNode;
+  if (!first) { for (const k in tagEls) tagEls[k].remove(); }
+  tagEls = {};
+  PART_IDS.forEach(id => {
+    let el = first ? $("tag_" + id) : null;
+    if (!el) { el = document.createElement("div"); el.className = "tag"; el.id = "tag_" + id; el.dataset.p = id; el.textContent = PARTS[id].n; box.appendChild(el); }
+    el._w = el._h = 0; el._a = 0; el.style.opacity = "0"; tagEls[id] = el; el.onclick = () => select(J.sel === id ? null : id);
+  });
+}
+buildTags(true);
 let labelA = 0, tagAt = [], partPos = {};
 function placeLabels(now, sz) {
   const spawning = spawnT >= 0, scanning = J.scanT >= 0;
@@ -832,7 +863,7 @@ function placeLabels(now, sz) {
   const calm = !J.hidden && !J.booting && !grab && !two && Math.hypot(obj.vx, obj.vy) < 40 && (idle || scanning) && !spawning && holo;
   labelA += ((calm ? 1 : 0) - labelA) * Math.min(1, fdt * (calm ? 2.2 : 9));
   // 이름표는 투사판 아래(만드는 중·분석 중엔 진행률)
-  const sub = spawning ? `형상화 중 · ${Math.round(Math.min(1, (now - spawnT) / 2000) * 100)}%` : scanning && now - J.scanT < 2600 ? `분석 중 · ${Math.round((now - J.scanT) / 26)}%` : "WELL KEEPER · 말씀우물 길잡이";
+  const sub = spawning ? `형상화 중 · ${Math.round(Math.min(1, (now - spawnT) / 2000) * 100)}%` : scanning && now - J.scanT < 2600 ? `분석 중 · ${Math.round((now - J.scanT) / 26)}%` : MODELS[J.model].sub;
   if (labelSub.textContent !== sub) labelSub.textContent = sub;
   const lw = labelEl._w || (labelEl._w = labelEl.offsetWidth || 160);
   labelEl.style.opacity = (J.hidden || J.booting ? 0 : spawning ? 0.9 : labelA).toFixed(3);
@@ -1116,8 +1147,24 @@ function setExplode(on, quiet) {
   syncSheet();
 }
 function setSection(on, quiet) { on = !!on; if (J.section === on) return; J.section = on; if (api && api.section) api.section(on); J.sliceFx = performance.now(); if (!quiet) { sfx("scan"); toast(on ? "단면 보기" : "단면 끔"); } syncSheet(); }
-function setLook(i) { J.look = ((i % LOOKS.length) + LOOKS.length) % LOOKS.length; api.setColor(LOOKS[J.look][0]); flash(); sfx("swipe"); toast(LOOKS[J.look][1]); }
-function setStageLv(n, quiet) { n = clamp(Math.round(n), 0, 5); if (n === J.stage) return; J.stage = n; api.setStage(n); if (n < 4 && J.explode) setExplode(false, true); select(null); if (!quiet) { flash(); sfx("swipe"); toast(STAGES[n]); } syncSheet(); }
+// 모형 바꾸기: 지금 것을 접고 다음 것을 띄운다(분해·단면·끌던 부품은 풀고, 빛 모드는 그대로)
+function setModel(i, quiet) {
+  i = ((i % MODELS.length) + MODELS.length) % MODELS.length; if (i === J.model) return;
+  const M = MODELS[i];
+  if (M.id !== "keeper" && !M.api) { M.api = window.mountHoloModel ? window.mountHoloModel(stage, M.id) : null; if (!M.api) { toast("이 기기에서는 이 모형을 띄울 수 없어요"); return; } }
+  pullEnd(); if (grab) release(false, true); setExplode(false, true); setSection(false, true); select(null); freeEnd();
+  if (api && api.show) api.show(false);
+  J.model = i; api = M.id === "keeper" ? keeperApi : M.api; api.show && api.show(true);
+  if (api.wire) api.wire(lightMode === 1);
+  PARTS = M.parts; PART_IDS = Object.keys(PARTS); BASIC = M.basic; buildTags(false);
+  $("label").querySelector("b").textContent = M.name; labelEl._w = 0; obj.yaw = 0; obj.yawV = 0;
+  spawnT = performance.now(); flash();
+  if (!quiet) { sfx("swipe"); toast(M.name); }
+  bbEv("model", M.id); syncSheet();
+}
+function setLook(i) {
+  if (MODELS[J.model].id !== "keeper") { toast("색은 우물지기만 바꿀 수 있어요"); return; } J.look = ((i % LOOKS.length) + LOOKS.length) % LOOKS.length; api.setColor(LOOKS[J.look][0]); flash(); sfx("swipe"); toast(LOOKS[J.look][1]); }
+function setStageLv(n, quiet) { n = clamp(Math.round(n), 0, 5); if (n === J.stage) return; if (MODELS[J.model].id !== "keeper") { if (!quiet) toast("자라기는 우물지기만 해요"); return; } J.stage = n; api.setStage(n); if (n < 4 && J.explode) setExplode(false, true); select(null); if (!quiet) { flash(); sfx("swipe"); toast(STAGES[n]); } syncSheet(); }
 function toggleSpin(on) { J.spin = (on === undefined ? !J.spin : on) ? 1.1 : 0; obj.yawV = 0; syncSheet(); }
 function stopAll() { fw.set(0, 0, 0); obj.yawV = 0; obj.vx = obj.vy = 0; J.spin = 0; if (grab && grab.gw) grab.gw.set(0, 0, 0); spinAt = performance.now(); sfx("stop"); syncSheet(); }
 function dismiss() {
@@ -1136,13 +1183,13 @@ function resetAll() {
   if (grab) release(false, true);
   freeEnd(); if (J.hidden) summon();
   setExplode(false, true); setSection(false, true); select(null);
-  J.spin = 0; J.bright = 1; applyBright(); J.look = 0; api.setColor("classic"); setStageLv(4, true);
+  J.spin = 0; J.bright = 1; applyBright(); J.look = 0; keeperApi.setColor("classic"); if (MODELS[J.model].id === "keeper") setStageLv(4, true);
   obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; obj.vx = obj.vy = 0;
   flash(); sfx("join"); toast("처음으로"); syncSheet();
 }
 function startScan(quiet) { if (J.hidden) return; J.scanT = performance.now(); J.scanDone = false; if (!quiet) sfx("scan"); }
 const bigger = () => { obj.ts = clamp(obj.ts * 1.35, 0.4, 2.6); }, smaller = () => { obj.ts = clamp(obj.ts / 1.35, 0.4, 2.6); };
-const ACT = { explode: () => setExplode(true), join: () => setExplode(false), section: () => setSection(!J.section), scan: () => startScan(), next: () => setLook(J.look + 1), prev: () => setLook(J.look - 1),
+const ACT = { explode: () => setExplode(true), join: () => setExplode(false), section: () => setSection(!J.section), scan: () => startScan(), next: () => setModel(J.model + 1), prev: () => setModel(J.model - 1), look: () => setLook(J.look + 1),
   grow: () => setStageLv(J.stage >= 5 ? 0 : J.stage + 1), spin: () => toggleSpin(), stop: stopAll, shot: () => shoot(), clock: () => showClock(), verse: () => showVerse(),
   dismiss, summon: () => summon(), reset: resetAll, tut: () => tutStart(), bigger, smaller };
 
@@ -1162,10 +1209,10 @@ function syncSheet() {
   $("mDismiss").textContent = J.hidden ? "불러오기" : "치우기";
   $("mSound").textContent = J.sound ? "소리: 켬" : "소리: 끔"; $("mSound").classList.toggle("on", J.sound);
   $("mDial").textContent = "다이얼: " + DIALS[J.dialParam].name;
-  $("mStage").textContent = "자라기 · " + STAGES[J.stage];
+  $("mStage").textContent = "자라기 · " + STAGES[J.stage]; $("mNext").textContent = "다음 모형 · " + MODELS[(J.model + 1) % MODELS.length].name;
 }
 $("bMenu").onclick = () => { sheet.hidden = !sheet.hidden; $("bMenu").classList.toggle("on", !sheet.hidden); syncSheet(); };
-[["mExplode", () => setExplode(!J.explode)], ["mSection", () => setSection(!J.section)], ["mScan", () => startScan()], ["mNext", () => setLook(J.look + 1), true], ["mStage", () => ACT.grow(), true], ["mSpin", () => toggleSpin(), true],
+[["mExplode", () => setExplode(!J.explode)], ["mSection", () => setSection(!J.section)], ["mScan", () => startScan()], ["mNext", () => setModel(J.model + 1), true], ["mLook", () => setLook(J.look + 1), true], ["mStage", () => ACT.grow(), true], ["mSpin", () => toggleSpin(), true],
   ["mShot", () => shoot()], ["mClock", () => showClock()], ["mVerse", () => showVerse()], ["mDismiss", () => (J.hidden ? summon() : dismiss())], ["mAll", resetAll], ["mTut", () => tutStart()], ["mCal", () => calStart()], ["mRec", () => bbSave()], ["mCalReset", () => calReset()],
   ["mSound", () => { J.sound = !J.sound; if (!J.sound) try { speechSynthesis.cancel(); } catch (_) {} }, true], ["mDial", () => { J.dialParam = (J.dialParam + 1) % DIALS.length; }, true]]
   .forEach(([id, fn, keep]) => { $(id).onclick = () => { audioOn(); fn(); syncSheet(); if (!keep) closeSheet(); }; });
@@ -1266,7 +1313,7 @@ function answer(yes) { const m = J.modal; if (!m) return; J.modal = null; $("con
 // ---------- 제스처 층 ----------
 const holding = h => !h.busy && (h.hold || h.fgrab || h.carry);
 const MENU = [[() => (J.explode ? "합치기" : "분해"), () => setExplode(!J.explode)], ["스캔", () => startScan()], [() => (J.section ? "단면 끔" : "단면"), () => setSection(!J.section)], ["사진", () => shoot()],
-  ["다음 모습", () => setLook(J.look + 1)], ["정보 창", () => { showClock(); showVerse(); }], [() => (J.spin ? "돌리기 끔" : "돌리기"), () => toggleSpin()], ["처음으로", resetAll]];
+  ["다음 모형", () => setModel(J.model + 1)], ["정보 창", () => { showClock(); showVerse(); }], [() => (J.spin ? "돌리기 끔" : "돌리기"), () => toggleSpin()], ["처음으로", resetAll]];
 function openMenu(h, t) {
   const R = clamp(Math.min(W, H) * 0.27, 84, 132);
   J.menu = { key: h.key, hx: h.palm.x, hy: h.palm.y, x: clamp(h.palm.x, R + 48, W - R - 48), y: clamp(h.palm.y, R + 110, H - R - 96), R, t0: t, seen: t, hot: -1, ox: 0, oy: 0, born: performance.now() };
@@ -1386,12 +1433,12 @@ function gestures(t) {
     if (h.burstUntil && t < h.burstUntil && h.open3 && !mine) { h.burstUntil = 0; J.burst = { x: h.palm.x, y: h.palm.y, t: performance.now() }; resetAll(); h.busy = true; return; }
     // (6) 손날로 가로지르기: 단면
     if (h.blade && sp > 420 && near(h.palm, 0.6) && t - J.lastSlice > 1300 && !gk) { J.lastSlice = t; setSection(!J.section); }
-    // (7) 편 손으로 빈 곳을 옆으로 휙 쓸기: 다음 모습
+    // (7) 편 손으로 빈 곳을 옆으로 휙 쓸기: 다음 모형(우물지기 → 노아의 방주 → 언약궤)
     if ((h.open || h.open3) && !h.blade && !h.flat && !mine && Math.abs(h.vx) > 750 && Math.abs(h.vx) > Math.abs(h.vy) * 1.6 && !near(h.palm, 1.0)) {
       const dir = Math.sign(h.vx);
       if (!h.sw || h.sw.dir !== dir || t - h.sw.last > 200) h.sw = { dir, x0: h.palm.x, t0: t };
       h.sw.last = t;
-      if (Math.abs(h.palm.x - h.sw.x0) > Math.max(110, W * 0.28) && t - h.sw.t0 < 600 && t - J.lastSwipe > 900 && !J.hidden) { J.lastSwipe = t; h.sw = null; h.menuT = 0; setLook(J.look + (dir > 0 ? 1 : -1)); }
+      if (Math.abs(h.palm.x - h.sw.x0) > Math.max(110, W * 0.28) && t - h.sw.t0 < 600 && t - J.lastSwipe > 900 && !J.hidden) { J.lastSwipe = t; h.sw = null; h.menuT = 0; setModel(J.model + (dir > 0 ? 1 : -1)); }
     } else if (h.sw && t - h.sw.last > 200) h.sw = null;
     // (8) 손 둘레 메뉴: 편 손바닥을 빈 곳에 0.9초 가만히(한 손으로 우물지기를 잡고 있어도 다른 손으로 열 수 있다)
     if (!J.menu && !mine) {
@@ -1470,9 +1517,13 @@ const CMDS = [
   [/돌려|회전|돌아/, () => (toggleSpin(true), "돌립니다")],
   [/크게|키워|확대/, () => (bigger(), "키웠어요")],
   [/작게|줄여|축소/, () => (smaller(), "줄였어요")],
-  [/다음단계|자라|성장/, () => (ACT.grow(), STAGES[J.stage] + " 모습이에요")],
-  [/다음|넘겨/, () => (setLook(J.look + 1), lookName())],
-  [/이전|전으로/, () => (setLook(J.look - 1), lookName())],
+  [/다음단계|자라|성장/, () => (MODELS[J.model].id !== "keeper" ? "자라기는 우물지기만 해요" : (ACT.grow(), STAGES[J.stage] + " 모습이에요"))],
+  [/방주/, () => (setModel(1), "노아의 방주예요. 고페르 나무로 지은 상 중 하 삼층 배예요")],
+  [/언약궤|법궤|증거궤/, () => (setModel(2), "언약궤예요. 속죄소 위 두 그룹 사이에서 말씀하신다고 하셨어요")],
+  [/우물지기(로|를|를 ?보여|로 ?돌아|로 ?바꿔)|우물지기 ?(보여|나와)/, () => (setModel(0), "저 여기 있어요")],
+  [/색|모습/, () => (setLook(J.look + 1), lookName())],
+  [/다음|넘겨/, () => (setModel(J.model + 1), MODELS[J.model].name + "예요")],
+  [/이전|전으로/, () => (setModel(J.model - 1), MODELS[J.model].name + "예요")],
   [/가운데|중앙/, () => ($("bReset").click(), "가운데로 왔어요")],
   [/사진|찍어|캡처/, () => (shoot(), "찍었어요. 저장할까요?")],
   [/시계/, () => (showClock(), "시계를 띄웠어요")],
@@ -1701,8 +1752,9 @@ function tickExtras(dt, now) {
   if (J.modal && now - J.modal.t > 15000) answer(false);
   if (J.scanT >= 0) {
     const e = now - J.scanT;
-    if (e > 2600 && !J.scanDone) { J.scanDone = true; const inf = api.info ? api.info() : null;
-      if (inf) showInfo("분석 결과", `모습: ${LOOKS[J.look][1]} · 단계: ${STAGES[J.stage]}\n기와 ${inf.tiles}장 · 벽돌 ${inf.bricks}개 · 테두리 돌 ${inf.rim}개\n크기 ${obj.s.toFixed(2)}배`, 7000); }
+    if (e > 2600 && !J.scanDone) { J.scanDone = true; const inf = J.sel || J.pull ? null : api.info ? api.info() : null;   // 부품 설명을 보는 중이면 덮지 않는다
+      if (inf && inf.text) showInfo("분석 결과 · " + MODELS[J.model].name, inf.text + `\n크기 ${obj.s.toFixed(2)}배`, 9000);
+      else if (inf) showInfo("분석 결과", `모습: ${LOOKS[J.look][1]} · 단계: ${STAGES[J.stage]}\n기와 ${inf.tiles}장 · 벽돌 ${inf.bricks}개 · 테두리 돌 ${inf.rim}개\n크기 ${obj.s.toFixed(2)}배`, 7000); }
     if (e > 7500) J.scanT = -1;
   }
 }
@@ -1864,7 +1916,7 @@ function drawOverlays() {
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, setModel: (i, q) => setModel(i, q), get model() { return MODELS[J.model].id; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let lmDel = "";

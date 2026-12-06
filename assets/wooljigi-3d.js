@@ -988,9 +988,10 @@ window.mountWooljigi = function (stage) {
   }
   setStage(4);
   armL.rotation.z = -1.95; armR.rotation.z = 0.42;
+  var paused = false;   // 홀로그램 시험판에서 다른 모형을 띄우는 동안은 쉰다
   function loop() {
-    frame(Math.min(clock.getDelta(), 0.05));
-    renderer.render(scene, camera);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    if (!paused) { frame(dt); renderer.render(scene, camera); }
     requestAnimationFrame(loop);
   }
   loop();
@@ -1047,6 +1048,7 @@ window.mountWooljigi = function (stage) {
     // 지금 모습을 다른 그림판에 그린다(화면 찍기)
     snap: function (ctx, x, y, w, h) { renderer.render(scene, camera); ctx.drawImage(renderer.domElement, x, y, w, h); },
     wire: function (on) { wire(on); },
+    show: function (on) { paused = !on; renderer.domElement.style.display = on ? "" : "none"; if (on) clock.getDelta(); },
     pulled: function () { return Object.keys(PULL).length; },
     // 부품 끌어내기: fx·fy는 3D 그림판 크기에 대한 비율(오른쪽·아래가 +). null이면 제자리로
     pull: function (id, fx, fy) {
