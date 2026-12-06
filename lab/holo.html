@@ -23,8 +23,9 @@
   #stage canvas { width: 100%; height: 100%; display: block; }
   /* 홀로그램 색은 고정 필터 한 번만(매 화면 바꾸지 않음). 밝기 변화는 opacity와 뒤쪽 빛으로 */
   /* 빛 세 가지: 실물(제 색 + 푸른 빛, 기본) · 청록(한 가지 색 홀로그램) · 끔 */
-  body.holo #stage { filter: saturate(1.12) brightness(1.06) contrast(1.04); }
-  body.holo.mono #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(1.15); }
+  #stage { filter: brightness(var(--br, 1)); }
+  body.holo #stage { filter: saturate(1.12) brightness(calc(1.06 * var(--br, 1))) contrast(1.04); }
+  body.holo.mono #stage { filter: sepia(1) hue-rotate(140deg) saturate(2.6) brightness(calc(1.15 * var(--br, 1))); }
   body.holo:not(.mono) #stage::after { opacity: .16; }
   body.holo #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
     background: repeating-linear-gradient(to bottom, rgba(200, 250, 255, .35) 0 1px, transparent 1px 4px);
@@ -59,6 +60,66 @@
   #help .kicker { display: block; font-size: 9.5px; letter-spacing: .3em; color: rgba(160, 248, 255, .7); margin-bottom: 1px; }
   #help.min .kicker { display: none; }
   .wk-fallback { display: none; }
+
+  /* ---- 자비스식 확장: 부품 이름표 고르기, 정보 칸, 음성 띠, 메뉴, 떠 있는 창, 확인 창, 연습, 켜지는 글 ---- */
+  .tag { pointer-events: none; cursor: pointer; }
+  .tag.sel { border-color: var(--gold); color: #fff; box-shadow: 0 0 12px rgba(255, 226, 110, .5); }
+  .tag.sel::before { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+  body.gone #label, body.gone .tag { display: none; }
+  #stage.flick { animation: flick .45s steps(6) both; }
+  @keyframes flick { 0% { opacity: .1; } 35% { opacity: 1; } 55% { opacity: .35; } 100% { opacity: 1; } }
+  #info { position: fixed; z-index: 9; left: 50%; bottom: calc(122px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(340px, calc(100% - 24px)); padding: 9px 14px 10px; background: var(--panel); border: 1px solid var(--holo-soft); border-left: 3px solid var(--holo); font-size: 13px; line-height: 1.5; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #info.on { opacity: 1; }
+  #info b { display: block; color: var(--holo); font-size: 14px; margin-bottom: 2px; }
+  #info p { margin: 0; white-space: pre-line; }
+  #voiceBar { position: fixed; z-index: 9; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 5px 13px 5px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--holo-soft); font-size: 12.5px; pointer-events: none; transition: border-color .2s; }
+  #voiceBar[hidden] { display: none; }
+  #voiceBar.awake { border-color: var(--gold); }
+  #voiceBar canvas { width: 64px; height: 22px; flex: none; }
+  #heard { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sheet { position: fixed; z-index: 15; left: 50%; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(420px, calc(100% - 20px)); max-height: calc(100% - 150px); overflow: auto; padding: 12px; border-radius: 16px; background: rgba(4, 22, 36, .94); border: 1px solid var(--holo-soft); display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  #sheet[hidden] { display: none; }
+  #sheet h3 { grid-column: 1 / -1; margin: 3px 2px 0; font-size: 10px; letter-spacing: .28em; color: rgba(160, 248, 255, .75); font-weight: 600; }
+  #sheet button { font: inherit; font-size: 13px; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--holo-soft); background: rgba(95, 242, 255, .06); color: var(--ink); cursor: pointer; }
+  #sheet button.on { background: rgba(95, 242, 255, .2); border-color: var(--holo); }
+  #sheet button:focus-visible, #confirm button:focus-visible, #tut button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #floats { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+  .win { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; min-width: 132px; max-width: 250px; padding: 8px 12px 10px; background: rgba(3, 20, 34, .8); border: 1px solid rgba(95, 242, 255, .55); color: var(--ink); font-size: 12.5px; line-height: 1.5; will-change: transform; -webkit-user-select: none; user-select: none; }
+  .win::before { content: attr(data-t); display: block; font-size: 9px; letter-spacing: .28em; color: rgba(160, 248, 255, .75); margin-bottom: 3px; }
+  .win::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border: 0 solid var(--holo); border-right-width: 2px; border-bottom-width: 2px; }
+  .win.held { border-color: var(--gold); cursor: grabbing; }
+  .win b { display: block; font-size: 22px; letter-spacing: .04em; color: #f4feff; text-shadow: 0 0 10px rgba(95, 242, 255, .7); font-variant-numeric: tabular-nums; }
+  .win strong { color: var(--holo); }
+  .win.pin { padding: 0; min-width: 0; border-style: dashed; background: rgba(3, 20, 34, .2); }
+  .win.pin::before { position: absolute; left: 5px; top: 3px; margin: 0; }
+  .win.pin canvas { display: block; opacity: .8; }
+  #confirm { position: fixed; z-index: 18; inset: 0; display: grid; place-items: center; background: rgba(2, 6, 13, .62); }
+  #confirm[hidden] { display: none; }
+  #confirm .card { width: min(320px, calc(100% - 32px)); padding: 12px; background: var(--panel); border: 1px solid var(--holo); text-align: center; }
+  #confirm img { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto 8px; border: 1px solid var(--holo-soft); }
+  #confirm p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; }
+  #confirm button, #tut button { font: inherit; font-size: 14px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--holo); background: rgba(95, 242, 255, .16); color: var(--ink); margin: 0 4px; cursor: pointer; }
+  #confirm button.sub, #tut button.sub { background: transparent; border-color: var(--holo-soft); }
+  #tut { position: fixed; z-index: 12; left: 50%; top: calc(98px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(360px, calc(100% - 24px)); padding: 10px 14px 12px; background: var(--panel); border: 1px solid var(--gold); text-align: center; font-size: 14.5px; line-height: 1.5; }
+  #tut[hidden] { display: none; }
+  #tut small { display: block; font-size: 10px; letter-spacing: .26em; color: var(--gold); margin-bottom: 2px; }
+  #tut .bar { height: 3px; background: rgba(255, 226, 110, .2); margin: 8px 0; }
+  #tut .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .4s; }
+  #tut button { font-size: 12.5px; padding: 5px 14px; }
+  #boot { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 12px/1.9 ui-monospace, Menlo, Consolas, "Malgun Gothic", monospace; letter-spacing: .12em; color: rgba(190, 250, 255, .92); text-shadow: 0 0 8px rgba(95, 242, 255, .7); white-space: pre; pointer-events: none; opacity: 0; transition: opacity .35s; }
+  #boot.on { opacity: 1; }
+  #chip { position: fixed; z-index: 10; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(52px + env(safe-area-inset-top, 0px)); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; background: rgba(40, 28, 4, .82); border: 1px solid var(--gold); color: #ffe9a8; pointer-events: none; }
+  #chip[hidden] { display: none; }
+  body.dark #cam { filter: brightness(1.55) contrast(1.05); }
+  #help ul { max-height: 52vh; overflow: auto; }
+  #start .tutlink { display: block; margin: 14px auto 0; font-size: 14px; padding: 8px 16px; background: transparent; border-color: var(--holo-soft); }
+  /* PC·태블릿 큰 화면: 글씨와 창을 키운다 */
+  @media (min-width: 900px) and (min-height: 600px) {
+    #hudTitle { font-size: 12.5px; } #label b { font-size: 34px; } #label small { font-size: 12px; }
+    .tag { font-size: 14px; padding: 5px 12px 5px 9px; } #help { font-size: 14.5px; max-width: 430px; } #status { font-size: 14px; }
+    .win { font-size: 14.5px; max-width: 320px; padding: 11px 15px 13px; } .win b { font-size: 32px; }
+    #info { font-size: 15px; width: 400px; left: 28px; transform: none; bottom: 92px; } #voiceBar { font-size: 14.5px; } #ui button { font-size: 15px; padding: 10px 18px; } #tut { font-size: 16px; width: 460px; }
+  }
 
   /* 위: 제목·도움말 / 오른쪽 위: 상태 */
   #top { position: fixed; z-index: 10; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
@@ -113,10 +174,15 @@
   <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
   <div id="hudTitle"><i></i>HOLODESK · ONLINE</div>
   <div id="label"><b>우물지기</b><small id="labelSub">WELL KEEPER · 말씀우물 길잡이</small></div>
-  <div class="tag" id="tag0">주황 지붕 · 십자가</div>
-  <div class="tag" id="tag1">두레박</div>
-  <div class="tag" id="tag2">돌 우물 몸통</div>
+  <div class="tag" id="tag_cross" data-p="cross">금 십자가</div>
+  <div class="tag" id="tag_roof" data-p="roof">지붕</div>
+  <div class="tag" id="tag_frame" data-p="frame">기둥과 도르래</div>
+  <div class="tag" id="tag_bucket" data-p="bucket">두레박과 줄</div>
+  <div class="tag" id="tag_rim" data-p="rim">맑은 물</div>
+  <div class="tag" id="tag_body" data-p="body">쌓아 올린 벽돌</div>
+  <div class="tag" id="tag_face" data-p="face">얼굴</div>
 </div>
+<div id="floats"></div>
 <canvas id="cursor"></canvas>
 
 <div id="top">
@@ -131,29 +197,58 @@
       <li><b>밀어 굴리기</b> 손가락이나 손으로 우물지기를 밀면 미는 쪽으로 굴러요(옆·위아래·비스듬히). 한 손으로 잡고 다른 손으로 밀어도 돼요</li>
       <li><b>멈추기</b> 손바닥을 펴서 우물지기 앞에 잠깐 가만히 대면 그 자리에서 멈춰요</li>
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
+      <li><b>분해·합치기</b> 두 손으로 집고 확 벌리면 부품이 벌어지고, 확 모으면 합쳐져요</li>
+      <li><b>부품 고르기</b> 검지로 이름표(분해했을 땐 부품)를 잠깐 가리키면 설명이 떠요</li>
+      <li><b>치우기·불러오기</b> 옆으로 세게 던지면 사라지고, 손바닥을 위로 펴면 손바닥 위로 돌아와요</li>
+      <li><b>다음 모습</b> 편 손으로 빈 곳을 옆으로 휙 쓸어요</li>
+      <li><b>메뉴</b> 편 손바닥을 빈 곳에 잠깐 가만히 두면 손 둘레에 떠요. 고를 쪽으로 손을 움직여요</li>
+      <li><b>다이얼</b> 빈 곳을 집은 채 손목을 돌리면 크기·밝기·도는 속도·자라기가 바뀌어요. 빈 곳을 두 번 집으면 다른 값으로 넘어가요</li>
+      <li><b>멀리·가까이</b> 잡은 손을 카메라 쪽으로 밀거나 당겨요</li>
+      <li><b>사진</b> 두 손 검지로 네모 틀의 두 모서리를 잡고 잠깐 멈춰요. 엄지를 올리면 저장, 손을 내저으면 취소</li>
+      <li><b>단면</b> 손을 칼날처럼 세워 우물지기를 가로질러요</li>
+      <li><b>처음으로</b> 빈 곳에서 주먹을 쥐었다가 확 펴요</li>
+      <li><b>여러 개 띄우기</b> 우물지기를 두 번 빠르게 집으면 그 자리에 하나가 남아요</li>
+      <li><b>말로 하기</b> 「음성」을 켜고 「우물지기야, 분해해 줘」처럼 불러요</li>
     </ul>
   </section>
   <div id="status" role="status"><i></i><span id="statusText">준비 중</span></div>
 </div>
 <div id="toast" aria-live="polite"></div>
 
+<div id="info" role="status"><b id="infoT"></b><p id="infoD"></p></div>
+<div id="voiceBar" hidden><canvas id="wave" width="128" height="44"></canvas><span id="heard">「우물지기야」라고 불러 주세요</span></div>
+<div id="chip" hidden>어두워요 · 밝은 곳에서 더 잘 돼요</div>
+<div id="boot" aria-hidden="true"></div>
+<div id="tut" hidden><small id="tutN"></small><span id="tutT"></span><div class="bar"><i id="tutBar"></i></div><button id="tutSkip" class="sub" type="button">건너뛰기</button><button id="tutEnd" class="sub" type="button">그만하기</button></div>
+
 <div id="ui">
-  <button id="bHolo" class="on" type="button">빛: 실물</button>
-  <button id="bCursor" class="on" type="button">손 위치 빛</button>
-  <button id="bWave" type="button">인사</button>
-  <button id="bJoy" type="button">기뻐하기</button>
+  <button id="bVoice" type="button">음성: 끔</button>
+  <button id="bMenu" type="button">메뉴</button>
   <button id="bReset" type="button">가운데로</button>
   <button id="bFlip" type="button" hidden>뒤 카메라로</button>
 </div>
+<div id="sheet" hidden>
+  <h3>보기</h3>
+  <button id="mExplode" type="button">분해</button><button id="mSection" type="button">단면</button><button id="mScan" type="button">스캔</button>
+  <button id="mNext" type="button">다음 모습</button><button id="mStage" type="button">자라기</button><button id="mSpin" type="button">돌리기</button>
+  <h3>도구</h3>
+  <button id="mShot" type="button">사진</button><button id="mClock" type="button">시계 창</button><button id="mVerse" type="button">오늘 말씀 창</button>
+  <button id="mDismiss" type="button">치우기</button><button id="mAll" type="button">처음으로</button><button id="mTut" type="button">연습</button>
+  <h3>설정</h3>
+  <button id="bHolo" class="on" type="button">빛: 실물</button><button id="bCursor" class="on" type="button">손 표시</button><button id="mSound" class="on" type="button">소리: 켬</button>
+  <button id="bWave" type="button">인사</button><button id="bJoy" type="button">기뻐하기</button><button id="mDial" type="button">다이얼: 크기</button>
+</div>
+<div id="confirm" hidden><div class="card"><img id="shot" alt="찍은 화면"><p>엄지를 올리면 저장, 손을 내저으면 취소해요</p><button id="cYes" type="button">저장</button><button id="cNo" class="sub" type="button">취소</button></div></div>
 
 <div id="start"><div class="box">
   <h2>우물지기 홀로그램</h2>
   <p>카메라에 손을 비추면 화면 속 우물지기를 손으로 집고, 던지고, 키우고, 돌릴 수 있어요.<br>카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않아요.</p>
   <div class="go-row"><button id="go" type="button">앞 카메라로 시작</button><button id="goBack" class="sub" type="button">뒤 카메라로 시작</button></div>
+  <button id="goTut" class="tutlink" type="button">처음이면: 따라 하며 배우기</button>
 </div></div>
 
 <script src="../assets/vendor/three-r128.min.js"></script>
-<script src="../assets/wooljigi-3d.js?v=1206h"></script>
+<script src="../assets/wooljigi-3d.js?v=1206j"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -205,6 +300,10 @@ class OneEuro {
 // ---------- 물체 상태 ----------
 const obj = { x: W / 2, y: H * 0.5, vx: 0, vy: 0, s: 1, vs: 0, ts: 1, yaw: 0, yawV: 0, pitch: 0, roll: 0, glow: 0.3, mode: "home", tx: W / 2, ty: H * 0.5 };
 const size = () => BASE() * obj.s;
+// 자비스식 확장의 상태(분해·단면·치워 둠·모습·도는 속도·밝기·다이얼·메뉴·확인 창 등)
+const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, stage: 4, spin: 0, bright: 1, dialParam: 0, sound: true, sel: null, infoUntil: 0, scanT: -1,
+  booting: false, bootT: -1, modal: null, menu: null, dial: null, frame: null, frameT: 0, frameCool: -1e9, menuCool: -1e9, lastSlice: -1e9, lastSwipe: -1e9, emptyTap: 0, lastTap: null,
+  thrownAt: -1e9, burst: null, sliceFx: -1, shotFx: -1, ev: {}, dark: false, darkN: 0, lumaAt: 0, boost: 2 };
 
 // ---------- 손 읽기 ----------
 const filters = new Map(), handState = new Map();
@@ -285,6 +384,26 @@ function readHand(P, Q, Wd, key, t) {
       st.hq = st.hqS;
     }
   }
+  // ---- 추가 손 모양(3D 좌표가 있을 때만): 손가락을 다 폈는지, 손바닥이 위(아래)를 보는지, 칼날처럼 세웠는지, 엄지 척인지 ----
+  st.all = P; st.roll = Math.atan2(P[17].y - P[5].y, P[17].x - P[5].x);
+  { const was3 = st.open3, wasF = st.flat; st.open3 = st.flat = st.blade = st.thumbUp = false;
+    if (Wd && Wd[0] && Wd[5] && Wd[9] && Wd[17] && Wd[4] && Wd[2]) {
+      const sx = mirror ? -1 : 1, V = i => [Wd[i].x * sx, -Wd[i].y, -Wd[i].z], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]);
+      const w0 = V(0), L = len(sub(V(9), w0));
+      if (L > 1e-4) {
+        const ext = i => len(sub(V(i), w0)) / L, es = [ext(8), ext(12), ext(16), ext(20)], mn = Math.min(...es), mxf = Math.max(...es);
+        st.open3 = mn > (was3 ? 1.45 : 1.6);
+        const u = sub(V(9), w0), a = sub(V(17), V(5)), n = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]], nl = len(n) || 1;
+        st.flat = st.open3 && Math.abs(n[1] / nl) > (wasF ? 0.55 : 0.72);
+        st.blade = st.open3 && Math.abs(n[0] / nl) > 0.72;
+        const th = sub(V(4), V(2)), tl = len(th) || 1;
+        st.thumbUp = mxf < 1.5 && ext(4) > 1.15 && th[1] / tl > 0.6;
+      }
+      // 손이 카메라에서 얼마나 가까운지(화면 속 손 크기 ÷ 실제 손 크기). 손을 돌려도 거의 안 변한다
+      let pa = 0, pb = 0; [[0, 5], [0, 17], [5, 17], [0, 9]].forEach(([i, j]) => { pa += d2(P[i], P[j]); pb += Math.hypot(Wd[i].x - Wd[j].x, Wd[i].y - Wd[j].y); });
+      if (pb > 1e-4) st.ppm = st.ppm ? st.ppm + 0.3 * (pa / pb - st.ppm) : pa / pb;
+    } else st.ppm = 0;
+  }
   st.pts = [P[0], P[5], P[9], P[13], P[17], P[8], P[12], P[16]];     // 손목·손바닥·손가락 끝 — 손의 어느 부분이든 우물지기에 닿았는지 볼 때
   // 손이 향한 방향(위에서 내려다본 각도): 검지 뿌리→새끼 뿌리 선이 앞뒤로 얼마나 돌았는지. 손이 옆으로 누워 그 선이 세로에 가까우면 재지 않는다
   st.hy = null;
@@ -307,7 +426,7 @@ function readHand(P, Q, Wd, key, t) {
 
 // ---------- 동작 ----------
 let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true, spinAt = -1e9;
-const near = (p, f) => d2(p, obj) < size() * f;
+const near = (p, f) => !J.hidden && d2(p, obj) < size() * f;
 
 // 놓기 직전 0.25초 안에서 가장 빨랐던 순간의 속도
 function flingVel(hist) {
@@ -338,6 +457,8 @@ function release(throwIt, quiet, keepV) {
   if (!grab) return;
   const hist = grab.hist || [], w = grab.w || 0, wasOriented = !!(grab.oq && grab.g), out = wasOriented ? grabOut() : null, gw = grab.gw;
   grab = null; obj.mode = "free";
+  if (!quiet) sfx("drop");
+  if (throwIt) J.thrownAt = performance.now();
   if (wasOriented) {   // 손에서 놓으면 그 방향 그대로, 돌리던 속도가 있으면 그대로 굴러간다(멈추면 천천히 똑바로 선다)
     fq = out; fw.set(0, 0, 0); if (gw && gw.length() > 1.5) fw.copy(gw).clampLength(0, 12); spinAt = performance.now();
   } else if (Math.abs(w) > 1.5) { obj.yawV = clamp(w, -10, 10); spinAt = performance.now(); }   // 돌리면서 놓으면 그 속도로 계속 돈다
@@ -359,41 +480,51 @@ function process(list, labels, now, world) {
   items.forEach((it, i) => { if (keyOf[i] === undefined) { keyOf[i] = ["h0", "h1", "h2", "h3"].find(k => !used.has(k)); used.add(keyOf[i]); } });
   hands = items.map((it, i) => readHand(smooth(keyOf[i], it.raw, t), it.raw, it.w, keyOf[i], t)).sort((a, b) => a.key < b.key ? -1 : 1);
   for (const [k, F] of filters) if (t - F.seen > 400) { filters.delete(k); handState.delete(k); }
+  gestures(t);   // 메뉴·다이얼·창 잡기·사진 틀 등: 여기서 쓰인 손(busy)은 아래 잡기·굴리기에서 뺀다
 
   // 잡은 채로 손을 놓쳤을 때(빨리 움직이면 카메라 화면이 흐려져 잠깐 안 보임): 그 속도로 계속 날아가게 두고 0.7초 기다린다
   if (grab && !grab.pointer) {
     if (!hands.length) {
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
-      const p = hands.filter(h => (h.hold || h.fgrab) && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
+      const p = hands.filter(h => holding(h) && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
       if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; grab.ptk = p.ptk; if (grab.oq && p.hq) { grab.oq = vq(); grab.g = new THREE.Quaternion(); grab.h0 = p.hq.clone(); } obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
-      else if (t - grab.lostAt > 200 && hands.every(h => !h.hold && !h.fgrab)) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
+      else if (t - grab.lostAt > 200 && hands.every(h => !holding(h))) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
     }
   }
 
   // 손가락 하나로 잡기: 검지만 편 손끝을 우물지기 위에 0.3초 대고 있으면 붙는다(빨리 스치면 잡지 않고 굴린다)
   hands.forEach(h => {
-    if (!h.point || h.hold || h.fgrab) return;
+    if (!h.point || h.hold || h.fgrab || h.busy || J.explode) return;   // 분해했을 땐 손가락이 부품을 고르는 데 쓰인다
     const sp = Math.hypot(h.tvx || 0, h.tvy || 0);
     if (!two && (!grab || grab.key !== h.key) && !(grab && !grab.lost) && near(h.tip, 0.62) && sp < 170) { h.dwell += h.fdt; if (h.dwell > 0.3) { h.fgrab = true; h.dwell = 0; } }
     else h.dwell = Math.max(0, h.dwell - h.fdt * 2);
   });
-  const pinched = hands.filter(h => h.hold || h.fgrab);   // 집기·주먹 쥐기·손가락으로 붙이기
+  const pinched = hands.filter(holding);   // 집기·주먹 쥐기·손가락으로 붙이기·손바닥에 올리기
   // 두 손 집기: 키우기·돌리기
-  if (pinched.length >= 2) {
+  if (pinched.length >= 2 && (two || pinched.every(h => near(h.pt, 0.9)))) {   // 두 손 다 우물지기 가까이를 잡았을 때만(멀리서 집은 손은 다이얼)
     const a = pinched[0].pt, b = pinched[1].pt, dist = d2(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
     if (!two) { two = { dist, ang, s: obj.ts, yaw: obj.yaw, lastAng: ang, lastT: t, w: 0 }; release(false, true); freeEnd(); buzz(12); }
     obj.ts = clamp(two.s * dist / Math.max(20, two.dist), 0.4, 2.6);
+    if (obj.ts > two.s * 1.2) J.ev.scaled = 1;
+    // 확 벌리면 분해, 확 모으면 합치기(0.3초 안에 1.4배 넘게). 천천히 벌리면 지금처럼 크기만 바뀐다
+    (two.h = two.h || []).push({ t, d: dist, s: obj.ts }); while (two.h.length > 2 && t - two.h[0].t > 320) two.h.shift();
+    { const h0 = two.h[0], r0 = dist / Math.max(20, h0.d);
+      if (t - h0.t > 90 && t - (two.exAt || -1e9) > 700 && ((r0 > 1.42 && !J.explode) || (r0 < 0.7 && J.explode))) {
+        two.exAt = t; obj.ts = h0.s; two.s = h0.s; two.dist = dist; two.h = []; setExplode(!J.explode);
+      } }
     two.target = two.yaw - wrap(ang - two.ang) * 2.2;
     const dt = Math.max(0.008, (t - two.lastT) / 1000); two.w = 0.6 * two.w + 0.4 * (-wrap(ang - two.lastAng) * 2.2 / dt); two.lastAng = ang; two.lastT = t;
   } else {
     if (two) { obj.yawV = clamp(two.w, -10, 10); two = null; }
     // 한 손 집기: 옮기기·던지기
     // 잡은 손이 아니면 우물지기 가까이에 있는 손만 이어 잡는다(멀리 있는 주먹이 끌고 가지 않게)
-    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 1.4)) : pinched[0];
+    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 1.4)) : pinched.find(h => h.carry || near(h.pt, 0.75)) || pinched[0];
     if (p) {
-      if (!grab && near(p.pt, 0.75)) {
-        grab = { key: p.key, dx: obj.x - p.pt.x, dy: obj.y - p.pt.y, seen: t }; obj.mode = "held"; buzz(15);
+      if (!grab && (p.carry || near(p.pt, 0.75))) {
+        grab = { key: p.key, dx: p.carry ? 0 : obj.x - p.pt.x, dy: p.carry ? -size() * 0.5 : obj.y - p.pt.y, seen: t, t0: t, x0: obj.x, y0: obj.y }; obj.mode = "held"; buzz(15); sfx("grab");
+        // 두 번 빠르게 집기: 그 자리에 하나 남겨 두기
+        if (p.ptk === "pinch" && J.lastTap && t - J.lastTap.t < 520 && d2(J.lastTap, obj) < size() * 0.5) { J.lastTap = null; makePin(); }
         if (firstGrab) { firstGrab = false; setTimeout(() => $("help").classList.add("min"), 1500); $("helpBtn").textContent = "도움말"; }
       }
       if (grab) {
@@ -409,7 +540,7 @@ function process(list, labels, now, world) {
         } else grab.w *= 0.5;
         grab.hy = p.hy; grab.hyT = t;
         // 손에 쥔 물건처럼: 잡은 순간부터 손이 3D로 돈 만큼 우물지기도 똑같이(조금 더 크게) 돈다 — 앞뒤로 뒤집기·눕히기·기울이기 모두
-        if (p.hq && api && api.orient && grab.key === p.key && p.ptk !== "point") {   // 손가락 하나로 끌 때는 옮기기만
+        if (p.hq && api && api.orient && grab.key === p.key && p.ptk !== "point" && p.ptk !== "palm") {   // 손가락 하나로 끌 때·손바닥에 올렸을 때는 옮기기만
           if (!grab.oq) { freeStart(); grab.oq = fq ? fq.clone() : vq(); fq = null; fw.set(0, 0, 0); grab.h0 = p.hq.clone(); grab.gw = new THREE.Vector3(); }
           if (p.hqJump && grab.rel) grab.h0 = grab.rel.clone().invert().multiply(p.hq);   // 손 방향을 새로 받아들인 순간: 지금까지 돌린 양은 그대로 두고 기준만 옮긴다
           const rel = p.hq.clone().multiply(grab.h0.clone().invert()); grab.rel = rel.clone();
@@ -422,7 +553,15 @@ function process(list, labels, now, world) {
             const wv = da > 1e-4 ? new THREE.Vector3(d.x / ds, d.y / ds, d.z / ds).multiplyScalar(da / dt) : new THREE.Vector3();
             grab.gw.multiplyScalar(0.6).addScaledVector(wv, 0.4); }
           grab.g = g; grab.gt = t;
+          if (ang > 0.7) J.ev.turned = 1;
         }
+        // 잡은 손을 카메라 쪽으로 밀면 커지고 당기면 작아진다(15% 안쪽 변화는 무시)
+        if (grab.key === p.key && (p.ptk === "pinch" || p.ptk === "fist") && p.ppm > 0) {
+          if (!grab.ppm0) { if ((grab.ppmN = (grab.ppmN || 0) + 1) > 8) { grab.ppm0 = p.ppm; grab.zk = 1; } }
+          else { const r = p.ppm / grab.ppm0, e = Math.abs(r - 1) > 0.15 ? r - Math.sign(r - 1) * 0.15 : 1, zk = grab.zk + 0.22 * (Math.pow(e, 1.4) - grab.zk);
+            obj.ts = clamp(obj.ts * zk / grab.zk, 0.4, 2.6); grab.zk = zk; }
+        }
+        if (grab.x0 !== undefined && Math.hypot(obj.tx - grab.x0, obj.ty - grab.y0) > 70) J.ev.moved = 1;
         // 집기↔주먹으로 바꿔 쥐면 잡는 자리가 달라지니 그 자리에서 다시 맞춘다(튀지 않게)
         if (grab.ptk && grab.ptk !== p.ptk) { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; }
         grab.ptk = p.ptk;
@@ -430,6 +569,7 @@ function process(list, labels, now, world) {
         (grab.hist = grab.hist || []).push({ t, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && t - grab.hist[0].t > 250) grab.hist.shift();
       }
     } else if (grab && !grab.pointer && !grab.lost && hands.length) {
+      if (grab.ptk === "pinch" && grab.t0 !== undefined && t - grab.t0 < 380 && Math.hypot(obj.x - grab.x0, obj.y - grab.y0) < 36) J.lastTap = { t, x: obj.x, y: obj.y };   // 짧게 집었다 뗌(두 번 집기의 첫 번째)
       release(true);                                                 // 손은 보이는데 손가락을 뗐다: 그 속도로 던진다
     }
   }
@@ -439,12 +579,12 @@ function process(list, labels, now, world) {
   // 멈춰: 손가락을 다 편 손바닥을 우물지기 앞에 가만히 0.25초 대면, 돌던 것·미끄러지던 것이 그 자리에서 멈춘다.
   // 손바닥을 대고 있는 동안은 계속 멈춰 있고(그 손으로는 밀어 굴리지 않음), 손을 치우면 2.5초 뒤 천천히 똑바로 선다
   hands.forEach(h => {
-    const ok = h.open && !two && !(grab && (grab.pointer || h.key === grab.key)) && near(h.palm, 1.0) && Math.hypot(h.vx, h.vy) < 140;
+    const ok = !h.busy && h.open && !two && !(grab && (grab.pointer || h.key === grab.key)) && near(h.palm, 1.0) && Math.hypot(h.vx, h.vy) < 140;
     h.stopT = ok ? (h.stopT || 0) + h.fdt : 0;
     if (h.stopT > 0.25) {
-      const moving = fw.length() > 0.3 || Math.abs(obj.yawV) > 0.3 || (!grab && Math.hypot(obj.vx, obj.vy) > 40);
-      if (!h.braking && moving) { toast("멈춤"); buzz(10); }
-      h.braking = true;
+      const moving = fw.length() > 0.3 || Math.abs(obj.yawV) > 0.3 || J.spin || (!grab && Math.hypot(obj.vx, obj.vy) > 40);
+      if (!h.braking && moving) { toast("멈춤"); buzz(10); sfx("stop"); }
+      h.braking = true; J.spin = 0; J.ev.stopped = 1;
       fw.set(0, 0, 0); obj.yawV = 0; if (grab && grab.gw) grab.gw.set(0, 0, 0);
       if (!grab) { obj.vx = 0; obj.vy = 0; }
       spinAt = performance.now();
@@ -452,16 +592,16 @@ function process(list, labels, now, world) {
   });
 
   if (!two && !(grab && (grab.pointer || grab.lost))) hands.forEach(h => {
-    if (h.hold || h.fgrab || h.braking || (grab && h.key === grab.key)) return;
+    if (h.hold || h.fgrab || h.braking || h.busy || h.carry || h.blade || (grab && h.key === grab.key)) return;
     if (grab && !grab.oq) return;                                    // 잡은 손 방향을 못 잴 땐 잡은 채 굴리기를 하지 않는다
     const tipOn = near(h.tip, grab ? 1.1 : 1.3), vx = tipOn ? h.tvx || 0 : h.vx, vy = tipOn ? h.tvy || 0 : h.vy;
     if (Math.hypot(vx, vy) < 80 || !(tipOn || h.pts.some(q => near(q, 1.3)))) return;
     if (!grab) freeStart();
-    pushSpin(vx, vy, 0.6);
+    pushSpin(vx, vy, 0.6); J.ev.pushed = 1;
   });
 
   // 손 흔들기: 펼친 손이 1.2초 안에 좌우로 네 번 방향을 바꾸면 인사
-  const op = hands.find(h => h.open && near(h.palm, 1.15) && Math.abs(h.vx) > 220);
+  const op = hands.find(h => !h.busy && h.open && near(h.palm, 1.15) && Math.abs(h.vx) > 220);
   if (op) {
     const dir = Math.sign(op.vx);
     if (!waves.length || waves[waves.length - 1].dir !== dir) waves.push({ dir, t });
@@ -474,7 +614,7 @@ function process(list, labels, now, world) {
 function setStatus() {
   const n = hands.length, hold = !!grab || !!two;
   statusBox.classList.toggle("seen", n > 0 && !hold); statusBox.classList.toggle("hold", hold);
-  statusText.textContent = !landmarker && !window.__holo.manual ? statusText.textContent : hold ? (two ? "두 손으로 잡는 중" : "잡는 중") : n ? `손 ${n}개 보임` : "손을 비춰 주세요";
+  statusText.textContent = !landmarker && !window.__holo.manual ? statusText.textContent : J.modal ? "엄지 척: 저장 · 내젓기: 취소" : J.menu ? "메뉴" : J.dial ? "다이얼 · " + DIALS[J.dialParam].name : hold ? (two ? "두 손으로 잡는 중" : "잡는 중") : J.hidden ? "치워 둠 · 손바닥을 위로" : n ? `손 ${n}개 보임` : "손을 비춰 주세요";
 }
 
 // ---------- 매 화면 ----------
@@ -496,11 +636,12 @@ function tick(now) {
   const hover = hands.some(h => near(h.pt, 0.9) || near(h.palm, 0.9));
   const gT = grab || two ? 1 : hover ? 0.62 : 0.28;
   obj.glow += (gT - obj.glow) * Math.min(1, dt * 6);
-  stage.style.opacity = holo ? (0.74 + obj.glow * 0.24).toFixed(3) : "1";
+  J.hideA += ((J.hidden ? 1 : 0) - J.hideA) * Math.min(1, dt * 9);
+  stage.style.opacity = J.booting ? "0" : ((holo ? 0.74 + obj.glow * 0.24 : 1) * (1 - J.hideA)).toFixed(3);
 
   // 위치는 transform 하나로만(화면 배치를 다시 계산하지 않아 가볍다)
   const R = stage._r;
-  stage.style.transform = `translate3d(${(obj.x - R / 2).toFixed(1)}px, ${(obj.y - R / 2).toFixed(1)}px, 0) rotate(${obj.roll.toFixed(2)}deg) scale(${(sz / R).toFixed(4)})`;
+  stage.style.transform = `translate3d(${(obj.x - R / 2).toFixed(1)}px, ${(obj.y - R / 2).toFixed(1)}px, 0) rotate(${obj.roll.toFixed(2)}deg) scale(${(sz / R * (1 - 0.7 * J.hideA)).toFixed(4)})`;
   if (api) api.pose(obj.yaw, null, null, obj.pitch);
   if (api && api.orient) {
     if (grab && grab.oq && grab.g && !grab.lost) { const o = grabOut(); api.orient([o.x, o.y, o.z, o.w]); }
@@ -512,37 +653,73 @@ function tick(now) {
   }
 
   placeLabels(now, sz);
+  tickExtras(dt, now);
   drawFx(sz); drawCursor();
   requestAnimationFrame(tick);
 }
 
-// 이름표·꼬리표: 가만히 있을 때만 천천히 나타나고, 잡거나 돌리면 숨는다(앞을 보고 똑바로 서 있을 때만 — 그래야 선이 제자리를 가리킨다)
-const labelEl = $("label"), labelSub = $("labelSub"), tagEls = [0, 1, 2].map(i => $("tag" + i));
-// 부위 위치(우물지기 가운데 기준, 크기에 대한 비율)와 꼬리표 방향
-const TAGS = [{ x: 0.1, y: -0.26, side: 1, ty: -0.46 }, { x: 0.03, y: -0.02, side: 1, ty: -0.12 }, { x: -0.12, y: 0.24, side: -1, ty: 0.34 }];   // 도움말 칸이 왼쪽 위에 있어 위 둘은 오른쪽으로
-let labelA = 0, tagAt = [];
+// 이름표·부품 꼬리표: 가만히 있을 때만 천천히 나타나고, 잡거나 돌리면 숨는다. 부품 자리는 3D에서 받아 오므로 돌려 놓아도 제자리를 가리킨다
+const labelEl = $("label"), labelSub = $("labelSub");
+// 부품 설명은 우물지기 소개 화면(wooljigi.html)의 「생김새에 담은 것」 그대로
+const PARTS = {
+  cross: { n: "금 십자가", side: 1, d: "모든 단계에 같은 크기로 있습니다. 우리의 중심은 예수 그리스도의 십자가입니다." },
+  roof: { n: "지붕", side: 1, d: "누구나 쉬어 갈 수 있는 자리입니다." },
+  frame: { n: "기둥과 도르래", side: 1, d: "두레박 줄을 거는 나무 틀입니다." },
+  bucket: { n: "두레박과 줄", side: 1, d: "날마다 말씀을 직접 길어 올리는 묵상입니다." },
+  rim: { n: "맑은 물", side: -1, d: "예수님이 주시는 생수를 떠올리게 합니다." },
+  body: { n: "쌓아 올린 벽돌", side: -1, d: "하루하루 쌓아 가는 믿음의 습관입니다." },
+  face: { n: "얼굴", side: -1, d: "작은 타원 눈과 분홍 볼. 기쁠 때는 웃는 눈이 됩니다." } };
+const PART_IDS = Object.keys(PARTS), BASIC = ["cross", "bucket", "body"];
+const tagEls = {};
+PART_IDS.forEach(id => { const el = $("tag_" + id); tagEls[id] = el; el.onclick = () => select(J.sel === id ? null : id); });
+let labelA = 0, tagAt = [], partPos = {};
 function placeLabels(now, sz) {
-  const spawning = spawnT >= 0, idle = now - spinAt > 1200 && Math.abs(obj.yawV) < 0.3;
-  const calm = !grab && !two && !fq && Math.hypot(obj.vx, obj.vy) < 40 && idle && Math.abs(wrap(obj.yaw)) < 0.5 && !spawning && holo;
+  const spawning = spawnT >= 0, scanning = J.scanT >= 0;
+  const idle = now - spinAt > (J.explode ? 600 : 1200) && Math.abs(obj.yawV) < 0.3 && !J.spin && fw.length() < 0.3;
+  const calm = !J.hidden && !J.booting && !grab && !two && Math.hypot(obj.vx, obj.vy) < 40 && (idle || scanning) && !spawning && holo;
   labelA += ((calm ? 1 : 0) - labelA) * Math.min(1, fdt * (calm ? 2.2 : 9));
-  // 이름표는 투사판 아래(만드는 중엔 진행률)
-  if (spawning) { const k = Math.min(1, (now - spawnT) / 2000); labelSub.textContent = `형상화 중 · ${Math.round(k * 100)}%`; }
-  else if (labelSub.textContent !== "WELL KEEPER · 말씀우물 길잡이") labelSub.textContent = "WELL KEEPER · 말씀우물 길잡이";
-  const la = spawning ? 0.9 : Math.max(labelA, holo ? 0.0 : 0);
+  // 이름표는 투사판 아래(만드는 중·분석 중엔 진행률)
+  const sub = spawning ? `형상화 중 · ${Math.round(Math.min(1, (now - spawnT) / 2000) * 100)}%` : scanning && now - J.scanT < 2600 ? `분석 중 · ${Math.round((now - J.scanT) / 26)}%` : "WELL KEEPER · 말씀우물 길잡이";
+  if (labelSub.textContent !== sub) labelSub.textContent = sub;
   const lw = labelEl._w || (labelEl._w = labelEl.offsetWidth || 160);
-  labelEl.style.opacity = la.toFixed(3);
+  labelEl.style.opacity = (J.hidden || J.booting ? 0 : spawning ? 0.9 : labelA).toFixed(3);
   labelEl.style.transform = `translate3d(${(obj.x - lw / 2).toFixed(1)}px, ${(obj.y + sz * 0.56).toFixed(1)}px, 0)`;
+  // 부품의 화면 위치
+  const pp = api && api.parts ? api.parts() : {}, rr = obj.roll * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
+  partPos = {};
+  for (const id in pp) { const u = (pp[id].x - 0.5) * sz, v = (pp[id].y - 0.5) * sz; partPos[id] = { x: obj.x + u * cs - v * sn, y: obj.y + u * sn + v * cs }; }
   tagAt = [];
-  TAGS.forEach((t, i) => {
-    const el = tagEls[i], w = el._w || (el._w = el.offsetWidth || 90), h = 22;
-    const ax = obj.x + t.x * sz, ay = obj.y + t.y * sz, ty = obj.y + t.ty * sz;
-    let ex = obj.x + t.side * sz * 0.5, tx = obj.x + t.side * sz * 0.62;
-    let left = t.side < 0 ? tx - w : tx;
-    left = clamp(left, 8, W - w - 8); tx = t.side < 0 ? left + w : left; if (t.side < 0 ? ex < tx + 6 : ex > tx - 6) ex = tx + (t.side < 0 ? 6 : -6);
-    el.style.opacity = labelA.toFixed(3);
-    el.style.transform = `translate3d(${left.toFixed(1)}px, ${(ty - h / 2).toFixed(1)}px, 0)`;
-    tagAt.push({ ax, ay, ex, tx, ty });
+  const show = J.explode || scanning ? PART_IDS : BASIC, cols = { 1: [], "-1": [] };
+  PART_IDS.forEach((id, order) => {
+    const el = tagEls[id];
+    if (!show.includes(id) || !partPos[id] || labelA < 0.01) { if (el._a) { el.style.opacity = "0"; el.style.pointerEvents = "none"; el._a = 0; } return; }
+    cols[PARTS[id].side].push({ id, order });
   });
+  [1, -1].forEach(side => {
+    let lastY = -1e9;
+    cols[side].sort((a, b) => partPos[a.id].y - partPos[b.id].y).forEach(({ id, order }) => {
+      const el = tagEls[id], w = el._w || (el._w = el.offsetWidth || 90), h = el._h || (el._h = el.offsetHeight || 24), a = partPos[id];
+      const ty = Math.max(a.y, lastY + h + 5); lastY = ty;
+      let ex = obj.x + side * sz * (J.explode ? 0.62 : 0.5), tx = obj.x + side * sz * (J.explode ? 0.72 : 0.62);
+      let left = side < 0 ? tx - w : tx;
+      left = clamp(left, 8, W - w - 8); tx = side < 0 ? left + w : left; if (side < 0 ? ex < tx + 6 : ex > tx - 6) ex = tx + (side < 0 ? 6 : -6);
+      const al = labelA * (scanning ? clamp((now - J.scanT - 500 - order * 240) / 300, 0, 1) : 1);
+      el.style.opacity = al.toFixed(3); el._a = al || 0.001; el.style.pointerEvents = al > 0.6 ? "auto" : "none";
+      el.style.transform = `translate3d(${left.toFixed(1)}px, ${(ty - h / 2).toFixed(1)}px, 0)`;
+      el._r = { x: left, y: ty - h / 2, w, h };
+      tagAt.push({ id, ax: a.x, ay: a.y, ex, tx, ty, a: al });
+    });
+  });
+}
+const infoEl = $("info");
+function showInfo(t, d, ms) { $("infoT").textContent = t; $("infoD").textContent = d; infoEl.classList.add("on"); J.infoUntil = performance.now() + (ms || 9000); }
+function hideInfo() { infoEl.classList.remove("on"); J.infoUntil = 0; }
+// 부품 하나 고르기(null이면 풀기): 그 부품이 빛나고 설명이 뜬다
+function select(id) {
+  J.sel = id || null;
+  if (api && api.highlight) api.highlight(J.sel);
+  for (const k in tagEls) tagEls[k].classList.toggle("sel", k === J.sel);
+  if (J.sel) { showInfo(PARTS[id].n, PARTS[id].d); sfx("tick"); buzz(8); } else hideInfo();
 }
 
 function step(dt) {
@@ -557,6 +734,7 @@ function step(dt) {
   }
   obj.x += obj.vx * dt; obj.y += obj.vy * dt;
   if (obj.mode !== "held") {
+    if (!J.hidden && (obj.x < m || obj.x > W - m || obj.y < m || obj.y > H - m) && Math.hypot(obj.vx, obj.vy) > 900 && performance.now() - J.thrownAt < 1500) dismiss();   // 세게 던져 벽에 닿으면 치운다
     if (obj.x < m) { obj.x = m; obj.vx = Math.abs(obj.vx) * 0.45; } if (obj.x > W - m) { obj.x = W - m; obj.vx = -Math.abs(obj.vx) * 0.45; }
     if (obj.y < m) { obj.y = m; obj.vy = Math.abs(obj.vy) * 0.45; } if (obj.y > H - m) { obj.y = H - m; obj.vy = -Math.abs(obj.vy) * 0.45; }
   }
@@ -569,12 +747,12 @@ function step(dt) {
     const d = spinQ(fw, dt); if (d) { const gi = grab.g.clone().invert(); grab.oq.premultiply(gi.multiply(d).multiply(grab.g)).normalize(); }
     fw.multiplyScalar(Math.exp(-2.5 * dt));
   }
-  else if (fq) { if (!rot) { const d = spinQ(fw, dt); if (d) fq.premultiply(d).normalize(); fw.multiplyScalar(Math.exp(-0.9 * dt)); } }
+  else if (fq) { if (!rot) { const d = spinQ(fw, dt); if (d) fq.premultiply(d).normalize(); fw.multiplyScalar(Math.exp(-0.9 * dt)); if (J.spin) fq.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), J.spin * dt)).normalize(); } }
   else if (grab && !grab.pointer && !grab.lost && grab.yawT !== undefined) { obj.yaw += wrap(grab.yawT - obj.yaw) * Math.min(1, dt * 16); obj.yawV = 0; }
   else {
-    if (!rot) { obj.yaw += obj.yawV * dt; obj.yawV *= Math.exp(-0.9 * dt); }
+    if (!rot) { obj.yaw += (obj.yawV + J.spin) * dt; obj.yawV *= Math.exp(-0.9 * dt); }
     const idle = performance.now() - spinAt;
-    if (Math.abs(obj.yawV) < 0.2 && idle > 3000) {
+    if (Math.abs(obj.yawV) < 0.2 && idle > 3000 && !J.spin) {
       const h = hands[0];
       homeLook = h ? clamp((h.pt.x - obj.x) / W * 1.6, -0.6, 0.6) : 0;
       obj.yaw += wrap(homeLook - obj.yaw) * Math.min(1, dt * (h ? 1.6 : 0.8));
@@ -587,11 +765,15 @@ function step(dt) {
 
 function drawFx(sz) {
   fc.clearRect(0, 0, W, H);
+  drawHud();
+  if (J.hideA > 0.97 || J.booting) return;
+  fc.globalAlpha = 1 - J.hideA;
   const bx = obj.x, by = obj.y + sz * 0.43, rx = sz * 0.4, ry = rx * 0.24, g = obj.glow;
   if (!holo) {                                                     // 진짜 색: 바닥 그림자만
     const sg = fc.createRadialGradient(bx, by, 0, bx, by, rx);
     sg.addColorStop(0, "rgba(0,0,0,.38)"); sg.addColorStop(1, "rgba(0,0,0,0)");
     fc.save(); fc.translate(bx, by); fc.scale(1, ry / rx); fc.translate(-bx, -by); fc.fillStyle = sg; fc.beginPath(); fc.arc(bx, by, rx, 0, 7); fc.fill(); fc.restore();
+    fc.globalAlpha = 1;
     return;
   }
   // 빛기둥
@@ -625,16 +807,15 @@ function drawFx(sz) {
     if (x > 14) {
       fc.strokeStyle = "rgba(95,242,255,.45)"; fc.lineWidth = 1; fc.beginPath(); fc.moveTo(x, y0); fc.lineTo(x, y1); fc.stroke();
       for (let i = 0; i <= 16; i++) { const y = y0 + (y1 - y0) * i / 16; fc.beginPath(); fc.moveTo(x, y); fc.lineTo(x + (i % 4 ? 4 : 8), y); fc.stroke(); }
-      const deg = Math.round(((obj.yaw * 180 / Math.PI) % 360 + 360) % 360);
-      fc.save(); fc.translate(x - 6, (y0 + y1) / 2); fc.rotate(-Math.PI / 2); fc.fillStyle = "rgba(160,248,255,.7)"; fc.font = "600 9px system-ui, sans-serif"; fc.textAlign = "center";
-      fc.fillText(`ROTATE ${deg}° · SCALE ${obj.s.toFixed(2)}`, 0, 0); fc.restore();
     }
   }
   // 부위 꼬리표로 가는 선
-  if (labelA > 0.02) tagAt.forEach(t => {
-    fc.strokeStyle = `rgba(95,242,255,${0.75 * labelA})`; fc.lineWidth = 1;
-    fc.beginPath(); fc.moveTo(t.ax, t.ay); fc.lineTo(t.ex, t.ay + (t.ty - t.ay) * 0.0); fc.lineTo(t.ex, t.ty); fc.lineTo(t.tx, t.ty); fc.stroke();
-    fc.fillStyle = `rgba(225,255,255,${labelA})`; fc.beginPath(); fc.arc(t.ax, t.ay, 2.6, 0, 7); fc.fill();
+  tagAt.forEach(t => {
+    if (t.a < 0.02) return;
+    const sel = J.sel === t.id;
+    fc.strokeStyle = sel ? `rgba(255,226,110,${0.9 * t.a})` : `rgba(95,242,255,${0.75 * t.a})`; fc.lineWidth = sel ? 1.6 : 1;
+    fc.beginPath(); fc.moveTo(t.ax, t.ay); fc.lineTo(t.ex, t.ay); fc.lineTo(t.ex, t.ty); fc.lineTo(t.tx, t.ty); fc.stroke();
+    fc.fillStyle = `rgba(225,255,255,${t.a})`; fc.beginPath(); fc.arc(t.ax, t.ay, sel ? 3.6 : 2.6, 0, 7); fc.fill();
   });
   // 떠오르는 빛 알갱이
   parts.forEach(p => {
@@ -655,12 +836,16 @@ function drawFx(sz) {
       fc.fillStyle = `rgba(95,242,255,${a * 0.18})`; fc.fillRect(obj.x - sz * 0.5, yy, sz, sz * 0.5 * (1 - e));
     }
   }
+  drawFxExtras(sz);
+  fc.globalAlpha = 1;
 }
 
 function drawCursor() {
   cc.clearRect(0, 0, W, H);
+  drawOverlays();
   if (!showCursor) return;
   hands.forEach(h => {
+    drawSkeleton(h);
     const p = h.pt, held = (grab && grab.key === h.key) || (two && (h.hold || h.fgrab));
     if (h.dwell > 0.02 && !held) {   // 손가락으로 붙이는 중: 손끝 둘레에 금색 고리가 차오른다
       cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(p.x, p.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, h.dwell / 0.3)); cc.stroke();
@@ -697,16 +882,16 @@ $("bHolo").onclick = e => {
 $("bCursor").onclick = e => { showCursor = !showCursor; e.currentTarget.classList.toggle("on", showCursor); };
 $("bWave").onclick = () => api && api.play("wave");
 $("bJoy").onclick = () => api && api.play("joy");
-$("bReset").onclick = () => { release(false); freeEnd(); obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; };
+$("bReset").onclick = () => { if (J.hidden) summon(); release(false); freeEnd(); obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; J.spin = 0; };
 $("helpBtn").onclick = () => { const h = $("help"), min = !h.classList.contains("min"); h.classList.toggle("min", min); $("helpBtn").textContent = min ? "도움말" : "접기"; store.set("holo-help", min ? "min" : "open"); };
-if (store.get("holo-help") === "min") { $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; }
+if (store.get("holo-help") !== "open") { $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; }   // 동작이 많아져 처음엔 접어 둔다
 addEventListener("resize", () => { if (obj.mode !== "held") { obj.mode = "home"; obj.tx = clamp(obj.x, 0, W); obj.ty = clamp(obj.y, 0, H); } });
 
 // 손가락·마우스로도 끌어 옮기고 던질 수 있게(손 인식이 안 될 때 대신)
 stage.addEventListener("pointerdown", e => { grab = { pointer: true, key: "pointer", dx: obj.x - e.clientX, dy: obj.y - e.clientY, seen: performance.now() }; obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; });
 // 빈 곳을 옆으로 끌면 돌리기(손 인식 없이도 360도)
 let rot = null;
-addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start")) return; rot = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+addEventListener("pointerdown", e => { if (e.target.closest("#stage, #ui, #top, #start, #sheet, #confirm, #tut, .win, .tag")) return; rot = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 addEventListener("pointermove", e => {
   const now = performance.now();
   if (grab && grab.pointer) { obj.tx = e.clientX + grab.dx; obj.ty = e.clientY + grab.dy; (grab.hist = grab.hist || []).push({ t: now, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && now - grab.hist[0].t > 250) grab.hist.shift(); }
@@ -719,8 +904,601 @@ addEventListener("pointermove", e => {
 addEventListener("pointerup", () => { if (grab && grab.pointer) release(true); if (rot) { if (performance.now() - rot.t > 80) fw.set(0, 0, 0); rot = null; } });
 addEventListener("pointercancel", () => { if (grab && grab.pointer) release(false, true); rot = null; });
 
+// =====================================================================
+// 자비스식 확장: 소리 · 동작 모음 · 제스처 층 · 떠 있는 창 · 사진 · 음성 · 연습 · 어두운 곳 보정 · 그리기
+// =====================================================================
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- 효과음(파일 없이 그 자리에서 만든다) ----------
+let AC = null;
+function audioOn() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+function tone(f, d, type, vol, slide, when) {
+  if (!J.sound || !AC) return;
+  try {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.03);
+  } catch (_) {}
+}
+const SFX = {
+  grab: () => tone(520, 0.07, "triangle", 0.05, 260), drop: () => tone(420, 0.09, "triangle", 0.04, -200),
+  explode: () => { tone(300, 0.25, "sawtooth", 0.028, 900); tone(900, 0.18, "sine", 0.04, 600, 0.12); },
+  join: () => { tone(1200, 0.22, "sawtooth", 0.028, -800); tone(500, 0.12, "sine", 0.05, 0, 0.18); },
+  stop: () => tone(240, 0.14, "square", 0.03, -80), tick: () => tone(1500, 0.03, "sine", 0.03),
+  ok: () => { tone(660, 0.08, "sine", 0.05); tone(990, 0.12, "sine", 0.05, 0, 0.08); },
+  no: () => { tone(330, 0.1, "sine", 0.05); tone(220, 0.14, "sine", 0.05, 0, 0.09); },
+  scan: () => tone(700, 0.9, "sine", 0.022, 1400), swipe: () => tone(500, 0.16, "sine", 0.03, 700),
+  boot: () => [330, 440, 660, 880].forEach((f, i) => tone(f, 0.12, "sine", 0.04, 0, i * 0.09)),
+  shot: () => { tone(1800, 0.03, "square", 0.04); tone(1200, 0.05, "square", 0.04, 0, 0.05); },
+  wake: () => { tone(880, 0.07, "sine", 0.05); tone(1320, 0.1, "sine", 0.05, 0, 0.07); } };
+function sfx(k) { if (SFX[k]) SFX[k](); }
+
+// ---------- 동작 모음(손·말·메뉴가 모두 이 함수들을 부른다) ----------
+const LOOKS = [["classic", "기본 모습"], ["blue", "파랑 · 생수"], ["green", "초록 · 참포도나무"], ["purple", "보라 · 약속의 별"], ["pink", "분홍 · 들의 백합화"], ["teal", "청록 · 시냇가의 나무"], ["yellow", "노랑 · 세상의 빛"]];
+const STAGES = ["작은 물방울", "샘", "작은 우물", "두레박 우물", "우물지기", "큰 우물지기"];
+function flash() { stage.classList.remove("flick"); void stage.offsetWidth; stage.classList.add("flick"); }
+function applyBright() { document.documentElement.style.setProperty("--br", J.bright.toFixed(2)); }
+function setExplode(on, quiet) {
+  on = !!on; if (J.explode === on) return;
+  J.explode = on; if (api && api.explode) api.explode(on ? 1 : 0);
+  if (on) J.ev.exploded = 1; else select(null);
+  spinAt = performance.now(); if (!quiet) { sfx(on ? "explode" : "join"); toast(on ? "분해" : "합치기"); buzz(18); }
+  syncSheet();
+}
+function setSection(on, quiet) { on = !!on; if (J.section === on) return; J.section = on; if (api && api.section) api.section(on); J.sliceFx = performance.now(); if (!quiet) { sfx("scan"); toast(on ? "단면 보기" : "단면 끔"); } syncSheet(); }
+function setLook(i) { J.look = ((i % LOOKS.length) + LOOKS.length) % LOOKS.length; api.setColor(LOOKS[J.look][0]); flash(); sfx("swipe"); toast(LOOKS[J.look][1]); }
+function setStageLv(n, quiet) { n = clamp(Math.round(n), 0, 5); if (n === J.stage) return; J.stage = n; api.setStage(n); if (n < 4 && J.explode) setExplode(false, true); select(null); if (!quiet) { flash(); sfx("swipe"); toast(STAGES[n]); } syncSheet(); }
+function toggleSpin(on) { J.spin = (on === undefined ? !J.spin : on) ? 1.1 : 0; obj.yawV = 0; syncSheet(); }
+function stopAll() { fw.set(0, 0, 0); obj.yawV = 0; obj.vx = obj.vy = 0; J.spin = 0; if (grab && grab.gw) grab.gw.set(0, 0, 0); spinAt = performance.now(); sfx("stop"); syncSheet(); }
+function dismiss() {
+  if (J.hidden) return;
+  if (grab) release(false, true);
+  J.hidden = true; document.body.classList.add("gone"); stage.style.pointerEvents = "none";
+  obj.vx = obj.vy = 0; fw.set(0, 0, 0); obj.yawV = 0; select(null); sfx("swipe"); toast("치웠어요"); syncSheet();
+}
+function summon(x, y) {
+  if (!J.hidden) return;
+  J.hidden = false; document.body.classList.remove("gone"); stage.style.pointerEvents = "";
+  obj.x = obj.tx = x === undefined ? W / 2 : clamp(x, 60, W - 60); obj.y = obj.ty = y === undefined ? H * 0.5 : clamp(y, 80, H - 120);
+  obj.vx = obj.vy = 0; obj.mode = "home"; flash(); sfx("boot"); toast("나왔어요"); if (api) api.play("joy"); syncSheet();
+}
+function resetAll() {
+  if (grab) release(false, true);
+  freeEnd(); if (J.hidden) summon();
+  setExplode(false, true); setSection(false, true); select(null);
+  J.spin = 0; J.bright = 1; applyBright(); J.look = 0; api.setColor("classic"); setStageLv(4, true);
+  obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; obj.vx = obj.vy = 0;
+  flash(); sfx("join"); toast("처음으로"); syncSheet();
+}
+function startScan(quiet) { if (J.hidden) return; J.scanT = performance.now(); J.scanDone = false; if (!quiet) sfx("scan"); }
+const bigger = () => { obj.ts = clamp(obj.ts * 1.35, 0.4, 2.6); }, smaller = () => { obj.ts = clamp(obj.ts / 1.35, 0.4, 2.6); };
+const ACT = { explode: () => setExplode(true), join: () => setExplode(false), section: () => setSection(!J.section), scan: () => startScan(), next: () => setLook(J.look + 1), prev: () => setLook(J.look - 1),
+  grow: () => setStageLv(J.stage >= 5 ? 0 : J.stage + 1), spin: () => toggleSpin(), stop: stopAll, shot: () => shoot(), clock: () => showClock(), verse: () => showVerse(),
+  dismiss, summon: () => summon(), reset: resetAll, tut: () => tutStart(), bigger, smaller };
+
+// 다이얼로 바꾸는 값 네 가지
+const DIALS = [
+  { name: "크기", get: () => obj.ts, set: v => { obj.ts = v; }, min: 0.4, max: 2.6, fmt: v => v.toFixed(2) + "배" },
+  { name: "밝기", get: () => J.bright, set: v => { J.bright = v; applyBright(); }, min: 0.4, max: 1.6, fmt: v => Math.round(v * 100) + "%" },
+  { name: "도는 속도", get: () => J.spin, set: v => { J.spin = Math.abs(v) < 0.15 ? 0 : v; }, min: -3, max: 3, fmt: v => Math.abs(v) < 0.15 ? "멈춤" : Math.round(v * 57.3) + "°/초" },
+  { name: "자라기", get: () => J.stage, set: v => setStageLv(v, true), min: 0, max: 5, fmt: v => STAGES[clamp(Math.round(v), 0, 5)] } ];
+
+// ---------- 아래 메뉴 칸 ----------
+const sheet = $("sheet");
+function closeSheet() { sheet.hidden = true; $("bMenu").classList.remove("on"); }
+function syncSheet() {
+  $("mExplode").textContent = J.explode ? "합치기" : "분해"; $("mExplode").classList.toggle("on", J.explode);
+  $("mSection").classList.toggle("on", J.section); $("mSpin").classList.toggle("on", !!J.spin);
+  $("mDismiss").textContent = J.hidden ? "불러오기" : "치우기";
+  $("mSound").textContent = J.sound ? "소리: 켬" : "소리: 끔"; $("mSound").classList.toggle("on", J.sound);
+  $("mDial").textContent = "다이얼: " + DIALS[J.dialParam].name;
+  $("mStage").textContent = "자라기 · " + STAGES[J.stage];
+}
+$("bMenu").onclick = () => { sheet.hidden = !sheet.hidden; $("bMenu").classList.toggle("on", !sheet.hidden); syncSheet(); };
+[["mExplode", () => setExplode(!J.explode)], ["mSection", () => setSection(!J.section)], ["mScan", () => startScan()], ["mNext", () => setLook(J.look + 1), true], ["mStage", () => ACT.grow(), true], ["mSpin", () => toggleSpin(), true],
+  ["mShot", () => shoot()], ["mClock", () => showClock()], ["mVerse", () => showVerse()], ["mDismiss", () => (J.hidden ? summon() : dismiss())], ["mAll", resetAll], ["mTut", () => tutStart()],
+  ["mSound", () => { J.sound = !J.sound; if (!J.sound) try { speechSynthesis.cancel(); } catch (_) {} }, true], ["mDial", () => { J.dialParam = (J.dialParam + 1) % DIALS.length; }, true]]
+  .forEach(([id, fn, keep]) => { $(id).onclick = () => { audioOn(); fn(); syncSheet(); if (!keep) closeSheet(); }; });
+$("cYes").onclick = () => answer(true); $("cNo").onclick = () => answer(false);
+
+// ---------- 떠 있는 창(시계·오늘 말씀·남겨 둔 우물지기): 집어서 옮기고, 던지면 닫힌다 ----------
+const floats = [], floatBox = $("floats");
+function addFloat(kind, title, html, x, y, node) {
+  let f = kind === "pin" ? null : floats.find(q => q.kind === kind);
+  if (!f) {
+    const el = document.createElement("div"); el.className = "win" + (kind === "pin" ? " pin" : ""); el.dataset.t = title; floatBox.appendChild(el);
+    f = { kind, el, x: 0, y: 0, vx: 0, vy: 0, held: null, fly: false, hist: [] }; floats.push(f);
+    el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} f.held = "pointer"; f.fly = false; f.px = e.clientX - f.x; f.py = e.clientY - f.y; f.hist = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; });
+    el.addEventListener("pointermove", e => { if (f.held !== "pointer") return; const now = performance.now(); f.x = e.clientX - f.px; f.y = e.clientY - f.py; f.hist.push({ t: now, x: e.clientX, y: e.clientY }); while (f.hist.length > 2 && now - f.hist[0].t > 200) f.hist.shift(); });
+    const up = () => { if (f.held !== "pointer") return; f.held = null; const a = f.hist[0], b = f.hist[f.hist.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000); f.vx = (b.x - a.x) / dt; f.vy = (b.y - a.y) / dt; f.fly = Math.hypot(f.vx, f.vy) > 700; if (!f.fly) f.vx = f.vy = 0; };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  }
+  if (node) { f.el.textContent = ""; f.el.appendChild(node); } else if (html !== null && html !== undefined) f.el.innerHTML = html;
+  f.w = f.el.offsetWidth; f.h = f.el.offsetHeight;
+  f.x = x < 0 ? W + x - f.w : x; f.y = y; f.vx = f.vy = 0; f.fly = false;
+  return f;
+}
+function floatAt(p) { for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; if (p.x > f.x - 14 && p.x < f.x + f.w + 14 && p.y > f.y - 14 && p.y < f.y + f.h + 14) return f; } return null; }
+function removeFloat(f) { const i = floats.indexOf(f); if (i >= 0) floats.splice(i, 1); f.el.remove(); }
+const DAYS = ["주일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];   // 공개 표기는 일요일 대신 「주일」
+const dateText = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}`;
+const p2 = n => String(n).padStart(2, "0");
+function clockHtml() { const d = new Date(); return `<b>${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}</b>${dateText(d)}`; }
+function showClock() { const f = addFloat("clock", "NOW", clockHtml(), W >= 900 ? 28 : -12, W >= 900 ? H * 0.34 : 100); sfx("wake"); return f; }
+function todayQT() { const d = new Date(), q = window.DAILY_QT && window.DAILY_QT[p2(d.getMonth() + 1) + "-" + p2(d.getDate())]; return q || null; }
+function loadQT() {
+  return new Promise(res => {
+    if (window.DAILY_QT) return res(todayQT());
+    const sc = document.createElement("script"); sc.src = "../assets/qt-data.js"; sc.onload = () => res(todayQT()); sc.onerror = () => res(null); document.head.appendChild(sc);
+  });
+}
+function showVerse(quiet) {
+  return loadQT().then(q => {
+    if (!q) { if (!quiet) toast("오늘 말씀을 불러오지 못했어요"); return null; }
+    addFloat("verse", "오늘의 QT", `<strong>${esc(q.ref)}</strong><br>${esc(q.text)}`, W >= 900 ? -28 : 12, W >= 900 ? H * 0.64 : H * 0.68);
+    if (!quiet) sfx("wake");
+    return q;
+  });
+}
+// 두 번 빠르게 집으면: 지금 모습 그대로 한 장을 그 자리에 남긴다(최대 4개)
+function makePin() {
+  const pins = floats.filter(f => f.kind === "pin"); if (pins.length >= 4) removeFloat(pins[0]);
+  const sz = Math.round(size()), k = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas");
+  c.width = c.height = Math.round(sz * k); c.style.width = c.style.height = sz + "px";
+  try { api.snap(c.getContext("2d"), 0, 0, c.width, c.height); } catch (_) { return; }
+  addFloat("pin", "PIN", null, obj.x - sz / 2, obj.y - sz / 2, c); sfx("ok"); toast("여기에 하나 남겼어요");
+}
+
+// ---------- 사진 ----------
+function capture(rect) {
+  const k = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const x = c.getContext("2d"); x.scale(k, k);
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+  x.save(); if (mirror) { x.translate(W, 0); x.scale(-1, 1); } try { x.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (_) {} x.restore();
+  x.fillStyle = holo ? "rgba(0,22,38,.6)" : "rgba(2,10,20,.38)"; x.fillRect(0, 0, W, H);
+  x.drawImage(fx, 0, 0, W, H);
+  if (!J.hidden && api && api.snap) { const sz = size(); x.save(); x.translate(obj.x, obj.y); x.rotate(obj.roll * Math.PI / 180); x.globalAlpha = holo ? 0.95 : 1; api.snap(x, -sz / 2, -sz / 2, sz, sz); x.restore(); }
+  floats.forEach(f => { if (f.kind === "pin" && f.el.firstChild) { x.globalAlpha = 0.8; x.drawImage(f.el.firstChild, f.x, f.y, f.w, f.h); x.globalAlpha = 1; } });
+  x.fillStyle = "rgba(160,248,255,.85)"; x.font = "600 11px system-ui, sans-serif"; x.textBaseline = "alphabetic";
+  let out = c;
+  if (rect && rect.w > 80 && rect.h > 80) {
+    const rx = clamp(rect.x, 0, W - 10), ry = clamp(rect.y, 0, H - 10), rw = Math.min(rect.w, W - rx), rh = Math.min(rect.h, H - ry);
+    out = document.createElement("canvas"); out.width = Math.round(rw * k); out.height = Math.round(rh * k);
+    out.getContext("2d").drawImage(c, rx * k, ry * k, rw * k, rh * k, 0, 0, out.width, out.height);
+  }
+  const o = out.getContext("2d"); o.setTransform(1, 0, 0, 1, 0, 0); o.fillStyle = "rgba(160,248,255,.85)"; o.font = `600 ${11 * k}px system-ui, sans-serif`;
+  o.fillText("WELL · HOLODESK   " + dateText(new Date()), 12 * k, out.height - 12 * k);
+  return out;
+}
+function shoot(rect) {
+  if (J.modal) return;
+  let url; try { url = capture(rect).toDataURL("image/jpeg", 0.9); } catch (e) { console.error("capture", e); toast("사진을 만들지 못했어요"); return; }
+  if (grab && !grab.pointer) release(false, true);
+  sfx("shot"); J.shotFx = performance.now(); closeSheet();
+  $("shot").src = url; $("confirm").hidden = false; waves = [];
+  const d = new Date(), name = `우물지기-홀로그램-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jpg`;
+  J.modal = { t: performance.now(), url, yes: () => { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("저장했어요"); }, no: () => toast("취소했어요") };
+}
+function answer(yes) { const m = J.modal; if (!m) return; J.modal = null; $("confirm").hidden = true; waves = []; sfx(yes ? "ok" : "no"); (yes ? m.yes : m.no)(); }
+
+// ---------- 제스처 층 ----------
+const holding = h => !h.busy && (h.hold || h.fgrab || h.carry);
+const MENU = [[() => (J.explode ? "합치기" : "분해"), () => setExplode(!J.explode)], ["스캔", () => startScan()], [() => (J.section ? "단면 끔" : "단면"), () => setSection(!J.section)], ["사진", () => shoot()],
+  ["다음 모습", () => setLook(J.look + 1)], ["정보 창", () => { showClock(); showVerse(); }], [() => (J.spin ? "돌리기 끔" : "돌리기"), () => toggleSpin()], ["처음으로", resetAll]];
+function openMenu(h, t) {
+  const R = clamp(Math.min(W, H) * 0.27, 84, 132);
+  J.menu = { key: h.key, hx: h.palm.x, hy: h.palm.y, x: clamp(h.palm.x, R + 48, W - R - 48), y: clamp(h.palm.y, R + 110, H - R - 96), R, t0: t, seen: t, hot: -1, ox: 0, oy: 0, born: performance.now() };
+  J.ev.menu = 1; sfx("wake"); buzz(10);
+}
+function closeMenu(t) { J.menu = null; J.menuCool = t; }
+function gestures(t) {
+  hands.forEach(h => { h.busy = false; });
+  // (0) 확인 창이 떠 있으면: 엄지 척 = 저장, 손 내젓기 = 취소. 다른 동작은 쉰다
+  if (J.modal) {
+    hands.forEach(h => {
+      h.busy = true; h.carry = false;
+      h.upT = h.thumbUp ? (h.upT || 0) + h.fdt : 0;
+      if (h.upT > 0.45) { h.upT = 0; answer(true); return; }
+      if (h.open && Math.abs(h.vx) > 260 && J.modal) {
+        const dir = Math.sign(h.vx);
+        if (!waves.length || waves[waves.length - 1].dir !== dir) waves.push({ dir, t });
+        waves = waves.filter(w => t - w.t < 1200);
+        if (waves.length >= 3) { waves = []; answer(false); }
+      }
+    });
+    return;
+  }
+  const gk = grab && !grab.pointer ? grab.key : null;
+  hands.forEach(h => {
+    const mine = h.key === gk, sp = Math.hypot(h.vx, h.vy), started = h.pinch && !h._pp; h._pp = h.pinch;
+    // (1) 떠 있는 창 집어서 옮기기·던져서 닫기
+    if (h.fl) {
+      if (h.pinch && floats.includes(h.fl)) { h.busy = true; h.fl.x = h.pt.x + h.flx; h.fl.y = h.pt.y + h.fly; h.fl.vx = h.vx; h.fl.vy = h.vy; h.fl.held = h.key; h.fl.fly = false; }
+      else { h.fl.held = null; if (Math.hypot(h.fl.vx, h.fl.vy) > 700) h.fl.fly = true; else h.fl.vx = h.fl.vy = 0; h.fl = null; sfx("drop"); }
+    } else if (started && !mine) {
+      const f = floatAt(h.pt);
+      if (f && !near(h.pt, 0.45)) { h.fl = f; h.flx = f.x - h.pt.x; h.fly = f.y - h.pt.y; h.busy = true; h.dialC = null; sfx("grab"); }
+    }
+    if (h.busy) return;
+    // (2) 다이얼: 빈 곳을 집은 채 손목을 돌리면 값이 바뀐다. 빈 곳을 두 번 집으면 다른 값으로
+    if (J.dial && J.dial.key === h.key) {
+      if (!h.pinch || mine) { J.dial = null; sfx("drop"); }
+      else {
+        h.busy = true;
+        const D = DIALS[J.dialParam], d = wrap(h.roll - J.dial.last); J.dial.last = h.roll;
+        if (Math.abs(d) < 0.6) {
+          J.dial.val = clamp(J.dial.val + d * (D.max - D.min) / 2.6, D.min, D.max); D.set(J.dial.val);
+          const stp = Math.round((J.dial.val - D.min) / (D.max - D.min) * 20); if (stp !== J.dial.stp) { J.dial.stp = stp; sfx("tick"); }
+        }
+        J.dial.x = h.pt.x; J.dial.y = h.pt.y; return;
+      }
+    }
+    if (started && !mine && !J.dial && !J.menu && (J.hidden || !near(h.pt, 0.8))) {
+      if (J.emptyTap && t - J.emptyTap < 520) { J.emptyTap = 0; J.dialParam = (J.dialParam + 1) % DIALS.length; toast("다이얼: " + DIALS[J.dialParam].name); sfx("tick"); syncSheet(); }
+      h.dialC = { t, x: h.pt.x, y: h.pt.y };
+    }
+    if (h.dialC) {
+      if (!h.pinch) { if (t - h.dialC.t < 380) J.emptyTap = t; h.dialC = null; }
+      else if (mine || d2(h.pt, h.dialC) > 46) h.dialC = null;                      // 집은 채 움직이면 다이얼이 아니라 우물지기를 잡으러 가는 것
+      else if (t - h.dialC.t > 220) { const D = DIALS[J.dialParam]; J.dial = { key: h.key, last: h.roll, val: D.get(), x: h.pt.x, y: h.pt.y, stp: -1 }; h.dialC = null; h.busy = true; sfx("grab"); return; }
+      else { h.busy = true; return; }
+    }
+    // (3) 가리켜 고르기: 검지 끝을 이름표(분해했을 땐 부품)에 0.4초
+    if (h.point && !h.fgrab && !mine) {
+      let hit = null;
+      for (const tg of tagAt) { const r = tagEls[tg.id]._r; if (tg.a > 0.6 && r && h.tip.x > r.x - 12 && h.tip.x < r.x + r.w + 12 && h.tip.y > r.y - 12 && h.tip.y < r.y + r.h + 12) hit = tg.id; }
+      if (!hit && J.explode && labelA > 0.5) { let best = size() * 0.13; for (const id in partPos) { const d = d2(h.tip, partPos[id]); if (d < best) { best = d; hit = id; } } }
+      if (hit && hit === h.selId) { h.selT += h.fdt; if (h.selT > 0.4 && J.sel !== hit) select(hit); } else { h.selId = hit; h.selT = 0; }
+      if (hit) { h.busy = true; return; }
+    } else { h.selId = null; h.selT = 0; }
+    // (4) 손바닥을 위로 펴기: 치워 둔 우물지기를 불러오고, 손바닥 위에 올려 데리고 다닌다
+    h.flatT = h.flat && !two && !h.hold ? (h.flatT || 0) + h.fdt : 0;
+    if (h.flatT > 0.4 && (!gk || mine)) {
+      if (J.hidden) summon(h.palm.x, h.palm.y - size() * 0.5);
+      h.carry = true; h.ptk = "palm"; h.pt = { x: h.palm.x, y: h.palm.y };
+      return;
+    }
+    h.carry = false;
+    // (5) 빈 곳에서 주먹을 쥐었다가 확 펴기: 처음으로
+    if (h.fist && !mine) h.fistT = (h.fistT || 0) + h.fdt;
+    else { if (!h.fist && !mine && h.fistT > 0.3) h.burstUntil = t + 380; h.fistT = 0; }
+    if (h.burstUntil && t < h.burstUntil && h.open3) { h.burstUntil = 0; J.burst = { x: h.palm.x, y: h.palm.y, t: performance.now() }; resetAll(); h.busy = true; return; }
+    // (6) 손날로 가로지르기: 단면
+    if (h.blade && sp > 420 && near(h.palm, 0.6) && t - J.lastSlice > 1300 && !gk) { J.lastSlice = t; setSection(!J.section); }
+    // (7) 편 손으로 빈 곳을 옆으로 휙 쓸기: 다음 모습
+    if ((h.open || h.open3) && !h.blade && !h.flat && !mine && Math.abs(h.vx) > 750 && Math.abs(h.vx) > Math.abs(h.vy) * 1.6 && !near(h.palm, 1.0)) {
+      const dir = Math.sign(h.vx);
+      if (!h.sw || h.sw.dir !== dir || t - h.sw.last > 200) h.sw = { dir, x0: h.palm.x, t0: t };
+      h.sw.last = t;
+      if (Math.abs(h.palm.x - h.sw.x0) > Math.max(110, W * 0.28) && t - h.sw.t0 < 600 && t - J.lastSwipe > 900 && !J.hidden) { J.lastSwipe = t; h.sw = null; h.menuT = 0; setLook(J.look + (dir > 0 ? 1 : -1)); }
+    } else if (h.sw && t - h.sw.last > 200) h.sw = null;
+    // (8) 손 둘레 메뉴: 편 손바닥을 빈 곳에 0.9초 가만히(한 손으로 우물지기를 잡고 있어도 다른 손으로 열 수 있다)
+    if (!J.menu && !mine) {
+      const ok = h.open && !h.flat && !h.blade && sp < 90 && (J.hidden || !near(h.palm, 1.2)) && !h.braking && t - J.menuCool > 900;
+      h.menuT = ok ? (h.menuT || 0) + h.fdt : 0;
+      if (h.menuT > 0.9) { h.menuT = 0; openMenu(h, t); }
+    } else h.menuT = 0;
+  });
+  // 메뉴가 떠 있을 때: 손을 고를 쪽으로 움직이면 고른다. 주먹을 쥐거나 손을 치우면 닫힌다
+  if (J.menu) {
+    const M = J.menu, h = hands.find(q => q.key === M.key);
+    if (!h) { if (t - M.seen > 700) closeMenu(t); }
+    else {
+      h.busy = true; M.seen = t; M.ox = h.palm.x - M.hx; M.oy = h.palm.y - M.hy;
+      const r = Math.hypot(M.ox, M.oy), n = MENU.length, hot = r > M.R * 0.4 ? ((Math.round((Math.atan2(M.oy, M.ox) + Math.PI / 2) / (2 * Math.PI / n)) % n) + n) % n : -1;
+      if (hot !== M.hot) { M.hot = hot; if (hot >= 0) sfx("tick"); }
+      if (hot >= 0 && r > M.R * 0.8) { closeMenu(t); sfx("ok"); buzz(12); MENU[hot][1](); }
+      else if (h.fist || h.pinch || t - M.t0 > 7000) closeMenu(t);
+    }
+  }
+  // (9) 두 손 검지로 네모 틀: 0.8초 멈추면 그 안을 찍는다
+  const fp = hands.filter(h => !h.busy && h.point && !h.fgrab && !h.hold && !near(h.tip, 0.62));
+  if (fp.length === 2 && !gk && !two && !J.menu && d2(fp[0].tip, fp[1].tip) > Math.min(W, H) * 0.3 && fp.every(h => Math.hypot(h.tvx || 0, h.tvy || 0) < 170) && t - J.frameCool > 2500) {
+    J.frameT += fp[0].fdt; J.frame = [fp[0].tip, fp[1].tip]; fp.forEach(h => { h.busy = true; });
+    if (J.frameT > 0.8) { const a = fp[0].tip, b = fp[1].tip; J.frameT = 0; J.frame = null; J.frameCool = t; shoot({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }); }
+  } else { J.frameT = 0; J.frame = null; }
+}
+
+// ---------- 음성: 부르는 말 · 명령 · 말로 대답 ----------
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const V = { on: false, rec: null, awake: 0, speaking: 0, lvl: 0.08, tgt: 0.08 };
+const heardEl = $("heard"), vbar = $("voiceBar"), wcx = $("wave").getContext("2d");
+const WAKE = /우물\s*(지기|직이|지키|찌기|지게|치기)\s*(야|아|님)?|우물아/;
+const vshow = t => { heardEl.textContent = t; };
+function speak(text) {
+  if (!J.sound || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[「」·]/g, " ")); u.lang = "ko-KR"; u.rate = 1.05; u.pitch = 1.12;
+    const v = speechSynthesis.getVoices().find(q => /^ko/i.test(q.lang)); if (v) u.voice = v;
+    V.speaking = performance.now() + 500 + text.length * 200;                       // 내가 한 말을 다시 알아듣지 않게
+    u.onend = () => { V.speaking = performance.now() + 350; };
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+function reply(text) { if (!text) return; vshow("우물지기: " + text); speak(text); }
+function readRef(ref) { const ps = /^시편/.test(ref); return ref.replace(/(\d+):(\d+)(?:[-~](\d+))?/, (m, a, b, c) => `${a}${ps ? "편" : "장"} ${b}절` + (c ? `에서 ${c}절` : "")); }
+// 말 → 할 일. 위에서부터 먼저 맞는 것을 한다. 대답할 말을 돌려준다
+const CMDS = [
+  [/취소|아니/, () => (answer(false), "취소했어요"), () => !!J.modal],            // 확인 창이 떠 있을 때만
+  [/저장|^응|^네|좋아|확인/, () => (answer(true), "저장했어요"), () => !!J.modal],
+  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야 같은 말을 알아들어요"],
+  [/오늘.*(말씀|큐티|구절)|말씀.*(뭐|보여|읽어|알려)|큐티/, () => showVerse(true).then(q => (q ? `오늘의 말씀은 ${readRef(q.ref)}입니다. ${q.text}` : "오늘 말씀을 불러오지 못했어요"))],
+  [/몇시|시간/, () => { showClock(); const d = new Date(); return `지금은 ${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}시 ${d.getMinutes()}분입니다`; }],
+  [/며칠|날짜|요일|오늘이/, () => { showClock(); const d = new Date(); return `오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}입니다`; }],
+  [/누구|이름|소개/, () => "저는 우물지기예요. 저는 길을 안내할 뿐이고, 생수를 주시는 분은 예수님이세요"],
+  [/처음|리셋|초기화|원래대로/, () => (resetAll(), "처음 모습으로 돌렸어요")],
+  [/분해|해체|펼쳐|벌려/, () => (setExplode(true), "분해합니다")],
+  [/메뉴/, () => { sheet.hidden = false; $("bMenu").classList.add("on"); syncSheet(); return "메뉴를 열었어요"; }],
+  [/닫아|닫기/, () => { closeSheet(); select(null); hideInfo(); return "닫았어요"; }],
+  [/합쳐|조립|모아/, () => (setExplode(false), "합칩니다")],
+  [/단면|잘라|속을|안을/, () => (setSection(!J.section), J.section ? "단면을 보여 드려요" : "단면을 껐어요")],
+  [/스캔|분석|살펴/, () => (startScan(), "분석합니다")],
+  [/멈춰|멈추|정지|그만|스톱/, () => (stopAll(), "멈췄어요")],
+  [/돌아와|나와|이리와|불러|와줘/, () => (J.hidden ? (summon(), "네, 나왔어요") : "여기 있어요")],
+  [/치워|사라져|들어가|숨어|저리가/, () => (dismiss(), "치워 둘게요. 「나와」라고 부르면 돌아와요")],
+  [/빨리|빠르게/, () => { J.spin = clamp((J.spin || 1.1) * 1.7, -3, 3); return "더 빨리 돌려요"; }],
+  [/천천히|느리게/, () => { J.spin = (J.spin || 1.1) / 1.7; return "천천히 돌려요"; }],
+  [/돌려|회전|돌아/, () => (toggleSpin(true), "돌립니다")],
+  [/크게|키워|확대/, () => (bigger(), "키웠어요")],
+  [/작게|줄여|축소/, () => (smaller(), "줄였어요")],
+  [/다음단계|자라|성장/, () => (ACT.grow(), STAGES[J.stage] + " 모습이에요")],
+  [/다음|넘겨/, () => (setLook(J.look + 1), lookName())],
+  [/이전|전으로/, () => (setLook(J.look - 1), lookName())],
+  [/가운데|중앙/, () => ($("bReset").click(), "가운데로 왔어요")],
+  [/사진|찍어|캡처/, () => (shoot(), "찍었어요. 저장할까요?")],
+  [/시계/, () => (showClock(), "시계를 띄웠어요")],
+  [/밝게/, () => { J.bright = clamp(J.bright + 0.25, 0.4, 1.6); applyBright(); return "밝게 했어요"; }],
+  [/어둡게/, () => { J.bright = clamp(J.bright - 0.25, 0.4, 1.6); applyBright(); return "어둡게 했어요"; }],
+  [/카메라/, () => ($("bFlip").hidden ? "카메라가 하나뿐이에요" : ($("bFlip").click(), "카메라를 바꿔요"))],
+  [/연습|배우|가르쳐/, () => (tutStart(), "하나씩 따라 해 보세요")],
+  [/조용|음소거|소리꺼|소리끄/, () => { J.sound = false; syncSheet(); try { speechSynthesis.cancel(); } catch (_) {} return ""; }],
+  [/기뻐|신나|춤/, () => (api.play("joy"), "야호!")],
+  [/안녕|인사|반가/, () => (api.play("wave"), "안녕하세요!")],
+  [/고마워|감사|잘했/, () => (api.play("joy"), "별말씀을요")]];
+const lookName = () => (J.look ? LOOKS[J.look][1] + " 모습이에요" : "기본 모습이에요");
+function findCmd(text) { const s = text.replace(/[\s.,!?~]/g, ""); if (!s) return null; for (const [re, fn, cond] of CMDS) if ((!cond || cond()) && re.test(s)) return fn; return null; }
+function wake() { V.awake = performance.now() + 8000; sfx("wake"); vshow("말씀하세요"); }
+// 알아들은 말(후보 여러 개)을 받아 처리한다. force: 부르는 말 없이도(시험·버튼 직후)
+function hear(alts, force) {
+  const now = performance.now(); let hit = null, called = false, rest = "";
+  for (const a of alts) {
+    const w = WAKE.test(a), body = a.replace(WAKE, "").trim();
+    if (w) { called = true; rest = rest || body; }
+    if (w || force || now < V.awake) { const fn = findCmd(body); if (fn) { hit = fn; break; } rest = rest || body; }
+  }
+  if (!hit) {
+    if (called && !rest.replace(/\s/g, "")) { wake(); reply("네"); return "네"; }
+    if (called || force || now < V.awake) { const m = "아직 못 알아듣는 말이에요. 「도움말」이라고 해 보세요"; reply(m); return m; }
+    vshow("「우물지기야」라고 불러 주세요"); return null;
+  }
+  V.awake = now + 8000;
+  const out = hit();
+  if (out && out.then) { out.then(reply); return out; }
+  reply(out); return out;
+}
+function startRec() {
+  if (!V.on || V.rec) return;
+  let r; try { r = new SRC(); } catch (_) { return; }
+  r.lang = "ko-KR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+  r.onresult = e => {
+    if (performance.now() < V.speaking) return;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i]; V.tgt = 1;
+      if (!res.isFinal) { vshow(res[0].transcript.trim()); continue; }
+      const alts = []; for (let k = 0; k < res.length; k++) alts.push(res[k].transcript.trim());
+      vshow(alts[0]); hear(alts);
+    }
+  };
+  r.onspeechstart = () => { V.tgt = 0.8; };
+  r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { voiceOff(); toast("마이크를 허용해 주세요"); } };
+  r.onend = () => { V.rec = null; if (V.on) setTimeout(startRec, 350); };
+  try { r.start(); V.rec = r; } catch (_) { V.rec = null; }
+}
+function voiceOn() {
+  if (!SRC) { toast("이 브라우저는 음성 인식을 지원하지 않아요"); return; }
+  V.on = true; vbar.hidden = false; $("bVoice").textContent = "음성: 켬"; $("bVoice").classList.add("on");
+  try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (_) {}
+  wake(); startRec();
+}
+function voiceOff() { V.on = false; vbar.hidden = true; $("bVoice").textContent = "음성: 끔"; $("bVoice").classList.remove("on"); try { if (V.rec) V.rec.abort(); } catch (_) {} V.rec = null; try { speechSynthesis.cancel(); } catch (_) {} }
+$("bVoice").onclick = () => { audioOn(); if (V.on) voiceOff(); else voiceOn(); };
+function drawWave(dt, now) {
+  if (vbar.hidden) return;
+  V.lvl += (V.tgt - V.lvl) * Math.min(1, dt * 10); V.tgt += (0.08 - V.tgt) * Math.min(1, dt * 2.2);
+  const awake = now < V.awake, sp = now < V.speaking; vbar.classList.toggle("awake", awake);
+  wcx.clearRect(0, 0, 128, 44);
+  for (let i = 0; i < 16; i++) {
+    const a = sp ? 0.45 + 0.4 * Math.sin(now / 90 + i * 0.9) : V.lvl * (0.4 + 0.6 * Math.abs(Math.sin(now / 70 + i * 1.7) * Math.sin(now / 130 + i))), hh = 3 + a * 36;
+    wcx.fillStyle = sp ? "rgba(255,226,110,.9)" : awake ? "rgba(170,250,255,.95)" : "rgba(95,242,255,.45)";
+    wcx.fillRect(i * 8 + 1, 22 - hh / 2, 4, hh);
+  }
+}
+
+// ---------- 켜지는 장면 ----------
+async function bootUp() {
+  if (REDUCE) return;
+  const el = $("boot"); J.booting = true; J.bootT = performance.now(); el.textContent = ""; el.classList.add("on"); sfx("boot");
+  const lines = ["WELL · HOLODESK", "카메라 ......... 연결됨", "투사판 ......... 준비됨", "손 인식 ........ 불러오는 중", "음성 ........... 대기"];
+  let shown = "";
+  for (const ln of lines) { for (let i = 2; i <= ln.length + 1; i += 2) { el.textContent = shown + ln.slice(0, i); await sleep(12); } shown += ln + "\n"; sfx("tick"); await sleep(70); }
+  await sleep(260);
+  el.classList.remove("on"); J.booting = false;
+}
+
+// ---------- 연습(하나씩 따라 하기) ----------
+const TUT = [
+  { t: "손을 카메라에 비춰 보세요", ok: () => hands.length > 0 },
+  { t: "엄지와 검지를 붙여 우물지기를 집고, 옮겨 보세요", ok: () => J.ev.moved },
+  { t: "잡은 채로 손을 뒤집거나 기울여 보세요. 우물지기도 같이 돌아요", ok: () => J.ev.turned },
+  { t: "손을 펴서 놓고, 손가락으로 밀어 굴려 보세요", ok: () => J.ev.pushed && !grab },
+  { t: "손바닥을 펴서 우물지기 앞에 가만히 대 보세요. 멈춰요", ok: () => J.ev.stopped },
+  { t: "두 손으로 집고 천천히 벌려 키워 보세요", ok: () => J.ev.scaled },
+  { t: "이번엔 두 손으로 집고 확! 벌려 보세요. 분해돼요", ok: () => J.ev.exploded },
+  { t: "편 손바닥을 빈 곳에 가만히 두면 손 둘레에 메뉴가 떠요", ok: () => J.ev.menu },
+  { t: "다 배웠어요! 「음성」을 켜고 「우물지기야, 합쳐 줘」라고 말해 보세요", ok: null }];
+let tut = null;
+function tutShow() { const s = TUT[tut.i]; $("tutN").textContent = `연습 ${tut.i + 1} / ${TUT.length}`; $("tutT").textContent = s.t; $("tutBar").style.width = (tut.i / (TUT.length - 1) * 100) + "%"; $("tutSkip").textContent = s.ok ? "건너뛰기" : "마치기"; J.ev = {}; }
+function tutStart() { closeSheet(); if (J.hidden) summon(); tut = { i: 0, wait: false }; $("tut").hidden = false; $("help").classList.add("min"); $("helpBtn").textContent = "도움말"; tutShow(); }
+function tutEnd() { tut = null; $("tut").hidden = true; }
+function tutNext() { if (!tut) return; tut.wait = false; if (++tut.i >= TUT.length) tutEnd(); else tutShow(); }
+function tutTick() {
+  if (!tut || tut.wait) return; const s = TUT[tut.i];
+  if (s.ok && s.ok()) { tut.wait = true; sfx("ok"); if (api) api.play("joy"); $("tutT").textContent = "잘했어요!"; setTimeout(tutNext, 1200); }
+}
+$("tutSkip").onclick = () => tutNext(); $("tutEnd").onclick = () => tutEnd();
+
+// ---------- 어두운 곳 보정: 카메라 화면이 어두우면 밝게 만든 화면으로 손을 찾고, 알려 준다 ----------
+const lumaC = document.createElement("canvas"); lumaC.width = 32; lumaC.height = 24; const lumaX = lumaC.getContext("2d", { willReadFrequently: true });
+const boostC = document.createElement("canvas"), boostX = boostC.getContext("2d");
+function lumaCheck(now) {
+  if (now - J.lumaAt < 1500 || video.readyState < 2 || window.__holo.manual) return; J.lumaAt = now;
+  try {
+    lumaX.drawImage(video, 0, 0, 32, 24); const d = lumaX.getImageData(0, 0, 32, 24).data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+    const l = sum / 768; J.luma = l; J.darkN = l < 48 ? J.darkN + 1 : l > 62 ? 0 : J.darkN; J.boost = l < 22 ? 3 : 2;
+    const dk = J.darkN >= 2; if (dk !== J.dark) { J.dark = dk; document.body.classList.toggle("dark", dk); $("chip").hidden = !dk; }
+  } catch (_) {}
+}
+function boosted() {
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return video;
+  if (boostC.width !== vw || boostC.height !== vh) { boostC.width = vw; boostC.height = vh; }
+  boostX.globalCompositeOperation = "copy"; boostX.drawImage(video, 0, 0);
+  boostX.globalCompositeOperation = "lighter"; for (let i = 1; i < J.boost; i++) boostX.drawImage(video, 0, 0);   // 같은 화면을 겹쳐 더해 2~3배 밝게
+  return boostC;
+}
+
+// ---------- 매 화면: 창·음성 물결·연습·시간 지난 것 정리 ----------
+function tickExtras(dt, now) {
+  floats.slice().forEach(f => {
+    if (!f.held && f.fly) { f.x += f.vx * dt; f.y += f.vy * dt; }
+    if (f.x > W + 30 || f.x + f.w < -30 || f.y > H + 30 || f.y + f.h < -30) { removeFloat(f); return; }
+    if (!f.held && !f.fly) { f.x = clamp(f.x, 4, Math.max(4, W - f.w - 4)); f.y = clamp(f.y, 4, Math.max(4, H - f.h - 4)); }
+    f.el.style.transform = `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0)`;
+    f.el.classList.toggle("held", !!f.held);
+    if (f.kind === "clock" && now - (f.up || 0) > 500) { f.up = now; f.el.innerHTML = clockHtml(); }
+  });
+  drawWave(dt, now); tutTick(); lumaCheck(now);
+  if (J.infoUntil && now > J.infoUntil) { if (J.sel) select(null); else hideInfo(); }
+  if (J.modal && now - J.modal.t > 15000) answer(false);
+  if (J.scanT >= 0) {
+    const e = now - J.scanT;
+    if (e > 2600 && !J.scanDone) { J.scanDone = true; const inf = api.info ? api.info() : null;
+      if (inf) showInfo("분석 결과", `모습: ${LOOKS[J.look][1]} · 단계: ${STAGES[J.stage]}\n기와 ${inf.tiles}장 · 벽돌 ${inf.bricks}개 · 테두리 돌 ${inf.rim}개\n크기 ${obj.s.toFixed(2)}배`, 7000); }
+    if (e > 7500) J.scanT = -1;
+  }
+}
+
+// ---------- 그리기: 켜지는 장면·둥근 계기판(뒤쪽 그림판) ----------
+function drawHud() {
+  const now = performance.now();
+  if (J.bootT >= 0) {
+    const k = (now - J.bootT) / 1500;
+    if (k > 1.7) J.bootT = -1;
+    else {
+      const cx = W / 2, cy = H / 2;
+      for (let i = 0; i < 3; i++) { const kk = clamp(k * 1.2 - i * 0.2, 0, 1), r = Math.min(W, H) * (0.14 + 0.32 * kk);
+        fc.strokeStyle = `rgba(95,242,255,${(0.7 * (1 - kk)).toFixed(3)})`; fc.lineWidth = 1.5; fc.setLineDash(i % 2 ? [3, 9] : []); fc.beginPath(); fc.arc(cx, cy, r, 0, 7); fc.stroke(); }
+      fc.setLineDash([]);
+      const lw = W * 0.44 * clamp(k * 1.5, 0, 1); fc.strokeStyle = `rgba(200,252,255,${(0.6 * clamp(1.5 - k, 0, 1)).toFixed(3)})`; fc.lineWidth = 1;
+      fc.beginPath(); fc.moveTo(cx - lw, cy - 96); fc.lineTo(cx + lw, cy - 96); fc.moveTo(cx - lw, cy + 96); fc.lineTo(cx + lw, cy + 96); fc.stroke();
+    }
+  }
+  if (J.booting || !holo || J.hideA > 0.5) return;
+  // 둥근 계기판 둘(왼쪽 위): 돌아간 각도 · 크기
+  const big = W >= 900, r = big ? 22 : 16, gy = (big ? 150 : 124), gx = big ? 44 : 30;
+  let deg = ((obj.yaw * 180 / Math.PI) % 360 + 360) % 360;
+  const oq = grab && grab.oq && grab.g ? grabOut() : fq;
+  if (oq) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(oq); deg = ((Math.atan2(f.x, f.z) * 180 / Math.PI) % 360 + 360) % 360; }
+  const gauge = (x, frac, val, name) => {
+    fc.lineWidth = 2.4; fc.strokeStyle = "rgba(95,242,255,.22)"; fc.beginPath(); fc.arc(x, gy, r, 0, 7); fc.stroke();
+    fc.strokeStyle = "rgba(160,250,255,.95)"; fc.beginPath(); fc.arc(x, gy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(frac, 0.004, 1)); fc.stroke();
+    fc.fillStyle = "rgba(225,255,255,.92)"; fc.font = `600 ${big ? 11 : 9}px system-ui, sans-serif`; fc.textAlign = "center"; fc.textBaseline = "middle"; fc.fillText(val, x, gy + 0.5);
+    fc.fillStyle = "rgba(160,248,255,.7)"; fc.font = `600 ${big ? 10 : 8.5}px system-ui, "Malgun Gothic", sans-serif`; fc.fillText(name, x, gy + r + (big ? 12 : 10));
+  };
+  gauge(gx, deg / 360, Math.round(deg) + "°", "회전");
+  gauge(gx + r * 2 + (big ? 22 : 16), (obj.s - 0.4) / 2.2, obj.s.toFixed(2), "크기");
+  fc.textAlign = "left"; fc.textBaseline = "alphabetic";
+}
+// 분석 스캔 빛줄·단면 자르는 빛
+function drawFxExtras(sz) {
+  const now = performance.now();
+  if (J.scanT >= 0 && now - J.scanT < 2600) {
+    const k = (now - J.scanT) / 2600, ph = (k * 2) % 1, yy = obj.y - sz * 0.52 + sz * 1.04 * (k < 0.5 ? ph : 1 - ph), a = 0.85 * Math.sin(Math.min(1, k * 1.05) * Math.PI) + 0.1;
+    const lg = fc.createLinearGradient(obj.x - sz * 0.56, 0, obj.x + sz * 0.56, 0);
+    lg.addColorStop(0, "rgba(220,255,255,0)"); lg.addColorStop(0.5, `rgba(235,255,255,${a.toFixed(3)})`); lg.addColorStop(1, "rgba(220,255,255,0)");
+    fc.fillStyle = lg; fc.fillRect(obj.x - sz * 0.56, yy - 1.5, sz * 1.12, 3);
+    fc.fillStyle = `rgba(95,242,255,${(a * 0.1).toFixed(3)})`; fc.fillRect(obj.x - sz * 0.5, yy - 14, sz, 28);
+    fc.strokeStyle = `rgba(95,242,255,${(a * 0.5).toFixed(3)})`; fc.lineWidth = 1;
+    [-1, 1].forEach(sd => { const x = obj.x + sd * sz * 0.56; fc.beginPath(); fc.moveTo(x, yy - 7); fc.lineTo(x, yy + 7); fc.moveTo(x, yy); fc.lineTo(x - sd * 9, yy); fc.stroke(); });
+  }
+  if (J.sliceFx >= 0) {
+    const k = (now - J.sliceFx) / 500;
+    if (k >= 1) J.sliceFx = -1;
+    else { fc.strokeStyle = `rgba(235,255,255,${(0.9 * (1 - k)).toFixed(3)})`; fc.lineWidth = 2 + 6 * (1 - k); fc.beginPath(); fc.moveTo(obj.x - sz * 0.62, obj.y - sz * 0.5 + sz * k); fc.lineTo(obj.x + sz * 0.62, obj.y - sz * 0.5 + sz * k); fc.stroke(); }
+  }
+}
+// 손 뼈대
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+function drawSkeleton(h) {
+  const A = h.all; if (!A || A.length < 21 || lite) return;
+  const held = (grab && grab.key === h.key) || (J.dial && J.dial.key === h.key);
+  cc.strokeStyle = held ? "rgba(255,226,110,.5)" : "rgba(120,246,255,.4)"; cc.lineWidth = 1.2; cc.beginPath();
+  BONES.forEach(([a, b]) => { cc.moveTo(A[a].x, A[a].y); cc.lineTo(A[b].x, A[b].y); }); cc.stroke();
+  cc.fillStyle = held ? "rgba(255,240,180,.9)" : "rgba(200,252,255,.8)";
+  for (let i = 0; i < 21; i++) { cc.beginPath(); cc.arc(A[i].x, A[i].y, i && i % 4 === 0 ? 2.6 : 1.6, 0, 7); cc.fill(); }
+}
+// 맨 위 그림판: 사진 번쩍 · 처음으로 고리 · 사진 틀 · 다이얼 · 손 둘레 메뉴 · 차오르는 고리
+function drawOverlays() {
+  const now = performance.now(), big = W >= 900, FONT = 'system-ui, "Malgun Gothic", sans-serif';
+  if (J.shotFx >= 0) { const k = (now - J.shotFx) / 260; if (k >= 1) J.shotFx = -1; else { cc.fillStyle = `rgba(235,255,255,${(0.7 * (1 - k)).toFixed(3)})`; cc.fillRect(0, 0, W, H); } }
+  if (J.burst) { const k = (now - J.burst.t) / 650; if (k >= 1) J.burst = null; else { cc.strokeStyle = `rgba(255,226,110,${(0.9 * (1 - k)).toFixed(3)})`; cc.lineWidth = 3; cc.beginPath(); cc.arc(J.burst.x, J.burst.y, 20 + k * Math.min(W, H) * 0.55, 0, 7); cc.stroke(); } }
+  if (J.frame) {
+    const [a, b] = J.frame, x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y), k = clamp(J.frameT / 0.8, 0, 1), L = 18;
+    cc.fillStyle = `rgba(255,226,110,${(0.05 + 0.1 * k).toFixed(3)})`; cc.fillRect(x, y, w, h);
+    cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 2.2; cc.beginPath();
+    [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]].forEach(([px, py, sx, sy]) => { cc.moveTo(px + sx * L, py); cc.lineTo(px, py); cc.lineTo(px, py + sy * L); }); cc.stroke();
+    cc.fillStyle = "rgba(255,226,110,.95)"; cc.fillRect(x, y + h + 6, w * k, 3);
+  }
+  if (J.dial) {
+    const D = DIALS[J.dialParam], f = (J.dial.val - D.min) / (D.max - D.min), r = big ? 56 : 44, x = clamp(J.dial.x, r + 20, W - r - 20), y = clamp(J.dial.y - r - 44, r + 30, H - r - 110), a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+    cc.fillStyle = "rgba(3,20,34,.72)"; cc.beginPath(); cc.arc(x, y, r + 9, 0, 7); cc.fill();
+    cc.lineWidth = 5; cc.strokeStyle = "rgba(95,242,255,.25)"; cc.beginPath(); cc.arc(x, y, r, a0, a1); cc.stroke();
+    cc.strokeStyle = "rgba(255,226,110,.98)"; cc.beginPath(); cc.arc(x, y, r, a0, a0 + (a1 - a0) * clamp(f, 0.002, 1)); cc.stroke();
+    cc.lineWidth = 1; cc.strokeStyle = "rgba(160,250,255,.6)"; for (let i = 0; i <= 10; i++) { const an = a0 + (a1 - a0) * i / 10; cc.beginPath(); cc.moveTo(x + Math.cos(an) * (r - 9), y + Math.sin(an) * (r - 9)); cc.lineTo(x + Math.cos(an) * (r - 5), y + Math.sin(an) * (r - 5)); cc.stroke(); }
+    cc.textAlign = "center"; cc.textBaseline = "middle"; cc.fillStyle = "#f4feff"; cc.font = `700 ${big ? 16 : 13}px ${FONT}`; cc.fillText(D.fmt(J.dial.val), x, y + 1);
+    cc.fillStyle = "rgba(160,248,255,.85)"; cc.font = `600 ${big ? 12 : 10}px ${FONT}`; cc.fillText(D.name, x, y + r * 0.62);
+    cc.textAlign = "left"; cc.textBaseline = "alphabetic";
+  }
+  if (J.menu) {
+    const M = J.menu, n = MENU.length, age = clamp((now - M.born) / 200, 0, 1), R = M.R * (0.6 + 0.4 * age);
+    cc.globalAlpha = age;
+    cc.fillStyle = "rgba(3,20,34,.45)"; cc.beginPath(); cc.arc(M.x, M.y, R * 0.42, 0, 7); cc.fill();
+    cc.strokeStyle = "rgba(95,242,255,.6)"; cc.lineWidth = 1.2; cc.beginPath(); cc.arc(M.x, M.y, R * 0.4, 0, 7); cc.stroke();
+    cc.setLineDash([3, 7]); cc.lineDashOffset = -clock * 14; cc.beginPath(); cc.arc(M.x, M.y, R * 0.8, 0, 7); cc.stroke(); cc.setLineDash([]);
+    cc.font = `600 ${big ? 15 : 12.5}px ${FONT}`; cc.textAlign = "center"; cc.textBaseline = "middle";
+    MENU.forEach((m, i) => {
+      const an = -Math.PI / 2 + i * 2 * Math.PI / n, x = M.x + Math.cos(an) * R, y = M.y + Math.sin(an) * R, hot = M.hot === i, label = typeof m[0] === "function" ? m[0]() : m[0], tw = cc.measureText(label).width + 18, th = big ? 30 : 26;
+      cc.fillStyle = hot ? "rgba(255,226,110,.94)" : "rgba(3,20,34,.86)"; cc.strokeStyle = hot ? "rgba(255,226,110,1)" : "rgba(95,242,255,.75)"; cc.lineWidth = 1.2;
+      cc.fillRect(x - tw / 2, y - th / 2, tw, th); cc.strokeRect(x - tw / 2, y - th / 2, tw, th);
+      cc.fillStyle = hot ? "#1a1400" : "#e8fbff"; cc.fillText(label, x, y + 1);
+    });
+    const ol = Math.hypot(M.ox, M.oy) || 1, sc = Math.min(1, R / ol), px = M.x + M.ox * sc, py = M.y + M.oy * sc;
+    cc.strokeStyle = "rgba(255,226,110,.8)"; cc.lineWidth = 1.5; cc.beginPath(); cc.moveTo(M.x, M.y); cc.lineTo(px, py); cc.stroke();
+    cc.fillStyle = "rgba(255,226,110,.98)"; cc.beginPath(); cc.arc(px, py, 5, 0, 7); cc.fill();
+    cc.globalAlpha = 1; cc.textAlign = "left"; cc.textBaseline = "alphabetic";
+  }
+  hands.forEach(h => {
+    if (!J.menu && h.menuT > 0.3 && h.palm) { cc.strokeStyle = "rgba(120,246,255,.9)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(h.palm.x, h.palm.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp((h.menuT - 0.3) / 0.6, 0, 1)); cc.stroke(); }
+    if (h.selId && h.selT > 0.03 && J.sel !== h.selId) { cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(h.tip.x, h.tip.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(h.selT / 0.4, 0, 1)); cc.stroke(); }
+  });
+}
+
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { process, obj, manual: false, get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let landmarker = null, lastT = -1, lastDetect = 0, lastFrameAt = 0, detErr = 0, lmOpts = null, lmFs = null;
@@ -729,7 +1507,7 @@ function detectOnce() {
   if (!landmarker || window.__holo.manual || document.hidden || video.readyState < 2) return;
   const now = Math.max(performance.now(), lastDetect + 1); lastDetect = now;
   try {
-    const r = landmarker.detectForVideo(video, now);
+    const r = landmarker.detectForVideo(J.dark ? boosted() : video, now);
     detErr = 0;
     process(r.landmarks || [], null, now, r.worldLandmarks || []);
   } catch (e) {
@@ -825,13 +1603,16 @@ async function begin(want) {
   go.disabled = back.disabled = true; (want === "user" ? go : back).textContent = "카메라 켜는 중…";
   try { await openCamera(want); }
   catch (e) {
-    go.disabled = back.disabled = false; go.textContent = "앞 카메라로 시작"; back.textContent = "뒤 카메라로 시작";
+    go.disabled = back.disabled = false; go.textContent = "앞 카메라로 시작"; back.textContent = "뒤 카메라로 시작"; tutWanted = false;
     $("start").querySelector("p").textContent = "카메라를 켜지 못했어요. 주소창 왼쪽 자물쇠에서 카메라를 「허용」으로 바꾼 뒤 다시 눌러 주세요. (" + e.name + ")";
     return;
   }
   $("start").classList.add("gone"); setTimeout(() => $("start").remove(), 600);
-  stage.classList.remove("spawn"); void stage.offsetWidth; stage.classList.add("spawn"); spawnT = performance.now();
-  setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); }, 2050);
+  audioOn();
+  bootUp().then(() => {
+    stage.classList.remove("spawn"); void stage.offsetWidth; stage.classList.add("spawn"); spawnT = performance.now();
+    setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); if (tutWanted) tutStart(); else startScan(true); if (W >= 900 && H >= 600) { showClock(); showVerse(true); } }, 2050);
+  });
   showFlipIfTwo();
   statusText.textContent = "손 인식 불러오는 중";
   try {
@@ -847,6 +1628,8 @@ async function begin(want) {
   }
   restartLoop();
 }
+let tutWanted = false;
+$("goTut").onclick = () => { tutWanted = true; begin("user"); };
 $("go").onclick = () => begin("user");
 $("goBack").onclick = () => begin("environment");
 </script>

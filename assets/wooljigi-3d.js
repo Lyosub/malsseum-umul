@@ -57,13 +57,16 @@ window.mountWooljigi = function (stage) {
   }
 
   var OUT = 0.012;
+  var HULLS = [];
   function hullMat(t) {
-    return new THREE.ShaderMaterial({
+    var hm = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       uniforms: { t: { value: t }, c: { value: new THREE.Color(COL.navy) } },
       vertexShader: "uniform float t; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normalize(normal) * t, 1.0); }",
       fragmentShader: "uniform vec3 c; void main(){ gl_FragColor = vec4(c, 1.0); }"
     });
+    HULLS.push(hm);
+    return hm;
   }
   var MAIN_MATS = [], STONE_MATS = [];
   // 색 면과 남색 외곽선을 한 묶음으로 만든다.
@@ -333,14 +336,14 @@ window.mountWooljigi = function (stage) {
     well.add(pivot);
     return pivot;
   }
-  var armSize = 1;
+  var armSize = 1, explodeNow = 0, explodeT = 0, crossBaseY = 0, LEGS = [];
   var armL = arm(-1), armR = arm(1);
   // 팔 자세 계산용. 두레박을 안을 때는 어깨를 앞으로 옮기고 팔을 두레박 쪽으로 뻗는다.
   var DOWN = new THREE.Vector3(0, -1, 0), tmpV = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
   function setArm(pivot, sign, angle, t, dt) {
     var k = Math.min(1, dt * 12);
     tmpQ.setFromEuler(tmpE.set(0, 0, angle));
-    tmpP.set(sign * 1.04, 0.12, 0.02);
+    tmpP.set(sign * (1.04 + 0.55 * explodeNow), 0.12, 0.02);
     if (t > 0.72) {
       tmpV.set(-sign * 0.66, -0.22, 0.72).normalize();
       tmpQ.setFromUnitVectors(DOWN, tmpV);
@@ -355,6 +358,7 @@ window.mountWooljigi = function (stage) {
     var leg = part(blob(0.27, 0.26, 0.3), COL.cobalt);
     leg.position.set(s * 0.44, -0.87, 0.1);
     root.add(leg);
+    LEGS.push(leg);
   });
 
   // 0단계: 작은 물방울 몸
@@ -708,7 +712,8 @@ window.mountWooljigi = function (stage) {
     G.hang.visible = n >= 3;
     G.roof.visible = n >= 4;
     G.grand.visible = n === 5;
-    G.cross.position.y = [1.82, 0.44, 0.9, 1.88, 2.99, 2.99][n];
+    crossBaseY = [1.82, 0.44, 0.9, 1.88, 2.99, 2.99][n];
+    G.cross.position.y = crossBaseY + 1.15 * explodeNow;
     G.face.position.y = n === 1 ? -0.32 : 0;
     armSize = n === 0 ? 0.62 : n === 1 ? 0.8 : n === 5 ? 1.12 : 1;
     stageS = STAGE_SIZE[n];
@@ -855,8 +860,8 @@ window.mountWooljigi = function (stage) {
     smile.visible = !mouthOpen; openMouth.visible = mouthOpen;
 
     var bob = reduce ? 0 : Math.sin(time * 1.7) * 0.022;
-    root.position.y = hop + bob + stageY;
-    root.scale.setScalar(stageS);
+    root.position.y = hop + bob + stageY - 0.3 * explodeNow;   // 분해하면 조금 작게·아래로(벌어진 부품이 화면 안에 들어오게)
+    root.scale.setScalar(stageS * (1 - 0.2 * explodeNow));
     if (G.spring.visible) springDrops.forEach(function (d) { d.m.position.y = d.y + (reduce ? 0 : Math.sin(time * 3.4 + d.o) * 0.07); });
     if (G.grand.visible) sparks.forEach(function (d) {
       var ang = d.a + (reduce ? 0 : time * 0.55);
@@ -910,6 +915,22 @@ window.mountWooljigi = function (stage) {
       }
     }
     if (!settleQ && (root.position.x || root.position.z)) { root.position.x = 0; root.position.z = 0; }
+    // 홀로그램 시험판 전용: 분해 보기·부품 강조(부르지 않으면 아무 일도 하지 않는다)
+    if (explodeNow !== explodeT) {
+      explodeNow += (explodeT - explodeNow) * Math.min(1, dt * 5.5);
+      if (Math.abs(explodeT - explodeNow) < 0.002) explodeNow = explodeT;
+      var e = explodeNow;
+      G.roof.position.y = 0.7 * e;
+      G.cross.position.y = crossBaseY + 1.15 * e;
+      G.frame.position.y = 0.34 * e;
+      G.hang.position.set(0, 0.3 * e, 1.3 * e);
+      G.rim.position.y = 0.2 * e;
+      G.bricksHigh.position.y = 0.07 * e;
+      G.bricks.scale.set(1 + 0.28 * e, 1, 1 + 0.28 * e);
+      G.face.position.z = 0.42 * e;
+      LEGS.forEach(function (l, i) { l.position.set((i ? 1 : -1) * (0.44 + 0.22 * e), -0.87 - 0.3 * e, 0.1); });
+    }
+    if (hiMats) { var hp = 0.3 + 0.22 * Math.sin(time * 7); hiMats.forEach(function (m) { m.emissive.setRGB(0.3 * hp, 0.95 * hp, hp); }); }
     shadow.visible = showShadow;
     shadow.position.y = -1.18 * stageS + stageY;
         var groundFade = Math.max(0, Math.min(1, 1 + pitch * 3));
@@ -919,6 +940,11 @@ window.mountWooljigi = function (stage) {
     contact.scale.setScalar(stageS);
     contact.visible = showShadow;
   }
+  // 홀로그램 시험판 전용: 부품 이름표가 가리킬 자리(묶음 안 좌표)와 강조할 묶음
+  var hiMats = null, sectionOn = false, inWater = null;
+  var PART_AT = [["cross", G.cross, 0, 0.1, 0], ["roof", G.roof, 0.45, 2.3, 0.45], ["frame", G.frame, 0.92, 1.55, 0.1], ["bucket", bucket, 0, 0, 0.16, G.hang],
+    ["rim", G.rim, -0.7, 0.72, 0.85], ["body", G.body, -0.62, -0.3, 0.82], ["face", G.face, 0.3, 0.04, 1.0]];
+  var PART_GROUPS = { cross: [G.cross], roof: [G.roof], frame: [G.frame], bucket: [G.hang], rim: [G.rim, G.bricksHigh], body: [G.body, G.bricks], face: [G.face] };
   setStage(4);
   armL.rotation.z = -1.95; armR.rotation.z = 0.42;
   function loop() {
@@ -935,5 +961,49 @@ window.mountWooljigi = function (stage) {
       var f = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
       return Math.hypot(f.x, f.z) > 0.2 ? Math.atan2(f.x, f.z) : null;
     },
-    viewQuat: function () { var v = root.quaternion; return [v.x, v.y, v.z, v.w]; } };
+    viewQuat: function () { var v = root.quaternion; return [v.x, v.y, v.z, v.w]; },
+    // ---- 아래는 홀로그램 시험판(lab/holo.html)에서만 쓴다 ----
+    // 분해 보기: 1이면 부품이 벌어지고 0이면 다시 합쳐진다
+    explode: function (k) { explodeT = Math.max(0, Math.min(1, +k || 0)); },
+    // 부품의 화면 위치(그림판 왼쪽 위 0,0 ~ 오른쪽 아래 1,1)
+    parts: function () {
+      var out = {}, v = new THREE.Vector3();
+      PART_AT.forEach(function (a) {
+        if (!(a[5] || a[1]).visible) return;
+        a[1].updateWorldMatrix(true, false);
+        v.set(a[2], a[3], a[4]).applyMatrix4(a[1].matrixWorld).project(camera);
+        out[a[0]] = { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
+      });
+      return out;
+    },
+    // 부품 하나만 빛나게(null이면 끔)
+    highlight: function (id) {
+      if (hiMats) hiMats.forEach(function (m) { m.emissive.setRGB(0, 0, 0); });
+      hiMats = null;
+      var gs = id && PART_GROUPS[id];
+      if (!gs) return;
+      hiMats = [];
+      gs.forEach(function (g) { g.traverse(function (o) { if (o.isMesh && o.material && o.material.emissive && hiMats.indexOf(o.material) < 0) hiMats.push(o.material); }); });
+    },
+    // 단면 보기: 앞쪽 절반을 잘라 안을 보여 준다(화면 기준으로 자르므로 돌리면 자르는 곳이 바뀐다)
+    section: function (on) {
+      sectionOn = !!on;
+      renderer.clippingPlanes = sectionOn ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.02)] : [];
+      HULLS.forEach(function (m) { m.visible = !sectionOn; });
+      root.traverse(function (o) {
+        if (!o.isMesh || !o.material || o.material.isShaderMaterial) return;
+        if (o.material._side0 === undefined) o.material._side0 = o.material.side;
+        o.material.side = sectionOn ? THREE.DoubleSide : o.material._side0;
+        o.material.needsUpdate = true;
+      });
+      if (!inWater) {
+        inWater = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.66, 1.2, 40), new THREE.MeshBasicMaterial({ toneMapped: false, color: linearHex(0x2ba8ff), transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+        inWater.position.y = 0.04;
+        G.body.add(inWater);
+      }
+      inWater.visible = sectionOn;
+    },
+    // 지금 모습을 다른 그림판에 그린다(화면 찍기)
+    snap: function (ctx, x, y, w, h) { renderer.render(scene, camera); ctx.drawImage(renderer.domElement, x, y, w, h); },
+    info: function () { return { tiles: placed.length, bricks: G.bricks.children.length + G.bricksHigh.children.length, rim: 14, stage: stageNow, color: colorNow }; } };
 };
