@@ -11,6 +11,7 @@
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; overflow: hidden; }
   #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: brightness(.55) saturate(.6) contrast(1.05); }
   body.holo #cam { filter: brightness(.42) saturate(.35) hue-rotate(170deg) contrast(1.1); }
+  body.rear #cam { transform: none; }
   #veil { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,10,25,.65) 100%); }
   #hands { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
   #pad { position: fixed; z-index: 2; pointer-events: none; border-radius: 50%; transform: translate(-50%, -50%);
@@ -42,6 +43,7 @@
   #start .box { text-align: center; padding: 24px; max-width: 420px; }
   #start h2 { margin: 0 0 8px; font-size: 26px; color: var(--holo); text-shadow: 0 0 18px rgba(95,242,255,.6); }
   #start p { margin: 0 0 18px; line-height: 1.6; opacity: .9; }
+  #start .go-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   #start button { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 999px; border: 1px solid var(--holo); background: rgba(95,242,255,.18); color: var(--ink); cursor: pointer; }
   #toast { position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 22px; padding: 10px 18px; border-radius: 12px; background: rgba(2,20,35,.8); border: 1px solid var(--holo); opacity: 0; transition: opacity .25s; pointer-events: none; }
   #toast.on { opacity: 1; }
@@ -72,12 +74,13 @@
   <button id="bWave">인사</button>
   <button id="bJoy">기뻐하기</button>
   <button id="bReset">가운데로</button>
+  <button id="bFlip" hidden>뒤 카메라로</button>
 </div>
 
 <div id="start"><div class="box">
   <h2>우물지기 홀로그램</h2>
-  <p>웹캠으로 손을 비추면 화면 속 우물지기를 손으로 집고, 키우고, 돌릴 수 있어요.<br>카메라 화면은 이 컴퓨터 안에서만 쓰고 어디로도 보내지 않아요.</p>
-  <button id="go">카메라 켜고 시작</button>
+  <p>카메라에 손을 비추면 화면 속 우물지기를 손으로 집고, 키우고, 돌릴 수 있어요.<br>카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않아요.</p>
+  <div class="go-row"><button id="go">앞 카메라로 시작</button> <button id="goBack">뒤 카메라로 시작</button></div>
 </div></div>
 
 <script src="../assets/vendor/three-r128.min.js"></script>
@@ -88,7 +91,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 const $ = id => document.getElementById(id);
 const video = $("cam"), hc = $("hands"), hx = hc.getContext("2d"), stage = $("stage"), pad = $("pad"), beam = $("beam");
 const statusEl = $("status"), toastEl = $("toast");
-let W = innerWidth, H = innerHeight, showHands = true;
+let W = innerWidth, H = innerHeight, showHands = true, mirror = true;
 
 // 물체 상태
 const obj = { x: W / 2, y: H * 0.52, s: 1, yaw: 0, yawV: 0, pitch: 0 };
@@ -117,7 +120,7 @@ $("bReset").onclick = () => { target.x = W / 2; target.y = H * 0.52; target.s = 
 function toScreen(p) {
   const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
   const k = Math.max(W / vw, H / vh), dw = vw * k, dh = vh * k;
-  return { x: (W - dw) / 2 + (1 - p.x) * dw, y: (H - dh) / 2 + p.y * dh };
+  return { x: (W - dw) / 2 + (mirror ? 1 - p.x : p.x) * dw, y: (H - dh) / 2 + p.y * dh };
 }
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -232,17 +235,40 @@ async function loop() {
   }
   requestAnimationFrame(loop);
 }
-$("go").onclick = async () => {
-  $("go").disabled = true; $("go").textContent = "카메라 켜는 중…";
+// 앞(user)·뒤(environment) 카메라. 앞 카메라만 거울처럼 뒤집어 보여 준다.
+let facing = "user";
+async function openCamera(want) {
+  const old = video.srcObject; if (old) old.getTracks().forEach(t => t.stop());
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: want } }, audio: false });
+  video.srcObject = stream; await video.play();
+  const set = stream.getVideoTracks()[0].getSettings ? stream.getVideoTracks()[0].getSettings() : {};
+  facing = set.facingMode || want;                 // 기기가 알려 주면 그 값, 아니면 고른 값
+  mirror = facing !== "environment";
+  document.body.classList.toggle("rear", !mirror);
+  lastT = -1;
+  $("bFlip").textContent = mirror ? "뒤 카메라로" : "앞 카메라로";
+}
+async function showFlipIfTwo() {
+  try { const ds = await navigator.mediaDevices.enumerateDevices(); $("bFlip").hidden = ds.filter(d => d.kind === "videoinput").length < 2; } catch (_) {}
+}
+$("bFlip").onclick = async () => {
+  const want = mirror ? "environment" : "user", btn = $("bFlip");
+  btn.disabled = true;
+  try { await openCamera(want); toast(mirror ? "앞 카메라" : "뒤 카메라"); }
+  catch (e) { console.error("camera switch", e && e.name, e && e.message); toast("카메라를 바꾸지 못했어요"); try { await openCamera(mirror ? "user" : "environment"); } catch (e2) { console.error("camera reopen", e2 && e2.name); } }
+  btn.disabled = false;
+};
+async function begin(want) {
+  $("go").disabled = $("goBack").disabled = true; (want === "user" ? $("go") : $("goBack")).textContent = "카메라 켜는 중…";
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio: false });
-    video.srcObject = stream; await video.play();
+    await openCamera(want);
   } catch (e) {
-    $("go").disabled = false; $("go").textContent = "다시 시도";
+    $("go").disabled = $("goBack").disabled = false; $("go").textContent = "앞 카메라로 시작"; $("goBack").textContent = "뒤 카메라로 시작";
     $("start").querySelector("p").textContent = "카메라를 켜지 못했어요. 주소창 왼쪽 자물쇠에서 카메라를 「허용」으로 바꾼 뒤 다시 눌러 주세요. (" + e.name + ")";
     return;
   }
   $("start").remove();
+  showFlipIfTwo();
   statusEl.textContent = "손 인식 불러오는 중…";
   try {
     const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
@@ -256,7 +282,9 @@ $("go").onclick = async () => {
     console.error(e);
   }
   loop();
-};
+}
+$("go").onclick = () => begin("user");
+$("goBack").onclick = () => begin("environment");
 </script>
 </body>
 </html>
