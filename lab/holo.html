@@ -129,6 +129,7 @@
       <li><b>던지기</b> 잡은 채로 휙 움직이다 놓으면 미끄러져요</li>
       <li><b>키우기·돌리기</b> 두 손으로 집고 벌리거나 핸들처럼 돌려요</li>
       <li><b>밀어 굴리기</b> 손가락이나 손으로 우물지기를 밀면 미는 쪽으로 굴러요(옆·위아래·비스듬히). 한 손으로 잡고 다른 손으로 밀어도 돼요</li>
+      <li><b>멈추기</b> 손바닥을 펴서 우물지기 앞에 잠깐 가만히 대면 그 자리에서 멈춰요</li>
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
     </ul>
   </section>
@@ -435,8 +436,23 @@ function process(list, labels, now, world) {
 
   // 밀어 굴리기: 잡지 않은 손(손가락·손바닥)이 우물지기 위를 지나가면, 표면을 밀듯 그 방향으로 구른다 — 옆·위아래·비스듬히 다 된다.
   // 한 손으로 잡고 있어도 다른 손으로 밀면 잡은 채로 돈다(지구본 돌리듯). 빨리 밀면 빙글빙글, 손을 떼면 관성으로 계속
+  // 멈춰: 손가락을 다 편 손바닥을 우물지기 앞에 가만히 0.25초 대면, 돌던 것·미끄러지던 것이 그 자리에서 멈춘다.
+  // 손바닥을 대고 있는 동안은 계속 멈춰 있고(그 손으로는 밀어 굴리지 않음), 손을 치우면 2.5초 뒤 천천히 똑바로 선다
+  hands.forEach(h => {
+    const ok = h.open && !two && !(grab && (grab.pointer || h.key === grab.key)) && near(h.palm, 1.0) && Math.hypot(h.vx, h.vy) < 140;
+    h.stopT = ok ? (h.stopT || 0) + h.fdt : 0;
+    if (h.stopT > 0.25) {
+      const moving = fw.length() > 0.3 || Math.abs(obj.yawV) > 0.3 || (!grab && Math.hypot(obj.vx, obj.vy) > 40);
+      if (!h.braking && moving) { toast("멈춤"); buzz(10); }
+      h.braking = true;
+      fw.set(0, 0, 0); obj.yawV = 0; if (grab && grab.gw) grab.gw.set(0, 0, 0);
+      if (!grab) { obj.vx = 0; obj.vy = 0; }
+      spinAt = performance.now();
+    } else if (!ok) h.braking = false;
+  });
+
   if (!two && !(grab && (grab.pointer || grab.lost))) hands.forEach(h => {
-    if (h.hold || h.fgrab || (grab && h.key === grab.key)) return;
+    if (h.hold || h.fgrab || h.braking || (grab && h.key === grab.key)) return;
     if (grab && !grab.oq) return;                                    // 잡은 손 방향을 못 잴 땐 잡은 채 굴리기를 하지 않는다
     const tipOn = near(h.tip, grab ? 1.1 : 1.3), vx = tipOn ? h.tvx || 0 : h.vx, vy = tipOn ? h.tvy || 0 : h.vy;
     if (Math.hypot(vx, vy) < 80 || !(tipOn || h.pts.some(q => near(q, 1.3)))) return;
