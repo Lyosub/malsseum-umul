@@ -960,11 +960,13 @@
       "id": "2026-12-08-qt",
       "type": "story",
       "publish_at": "2026-12-08 07:00",
-      "status": "pending",
+      "status": "posted",
       "images": [
         "instagram/qt/2026-12-08.jpg"
       ],
-      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py."
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py.",
+      "media_id": "18076912031790395",
+      "posted_at": "2026-12-08 07:02"
     },
     {
       "id": "2026-12-06-verse",
