@@ -246,7 +246,7 @@
       <li><b>손 맞추기</b> 메뉴의 「손 맞추기」에서 손 모양 여섯 가지를 잠깐씩 보여 주면 내 손에 맞게 판정이 바뀌어요(15초)</li>
       <li><b>안 될 때</b> 메뉴의 「방금 기록 저장」을 누르면 최근 20초의 손 움직임(마디 좌표만, 사진 없음)이 파일로 저장돼요. 그 파일을 보내 주세요</li>
       <li><b>✌ 다음 모형</b> 검지와 가운뎃손가락으로 브이를 잠깐 보이면 다음 모형으로 바뀌어요</li>
-      <li><b>입자 모드</b> 메뉴나 「입자」라고 말하면 모형이 빛 알갱이로 흩어져요. 손을 펴면 퍼지고 주먹을 쥐면 모여요</li>
+      <li><b>입자 모드</b> 메뉴나 「입자」라고 말하면 모형이 빛 알갱이로 흩어져요. 손을 펴면 퍼지고 주먹을 쥐면 모여 다시 모형이 돼요(입자 모드에서는 크기 바꾸기·처음으로가 쉬어요)</li>
       <li><b>정보 보기</b> 이름표·계기판·버튼은 평소엔 숨어 있어요. 손짓을 하거나 화면을 건드리면 잠깐 나타나요(메뉴 「정보」에서 늘 보이게 바꿀 수 있어요)</li>
       <li><b>말로 하기</b> 「음성」을 켜고 「우물지기야, 분해해 줘」처럼 불러요</li>
     </ul>
@@ -357,7 +357,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1207h";
+const BUILD = "1207i";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -495,12 +495,18 @@ function readHand(P, Q, Wd, key, t) {
     // 두 손가락 모양: 나머지 세 손가락은 접고 엄지와 검지만 벌린 손(이 모양으로 간격을 바꾸면 크기가 바뀐다 — zoomTick)
     const oM = L > 1e-4 ? (dd(12, 0) + dd(16, 0) + dd(20, 0)) / 3 / L : 9;   // 12/6 녹화 실측: 두 손가락만 벌린 손 1.3~1.4, 다 편 손 1.6~1.8
     st.iR = iR; st.oM = oM;
+    // 12/7 밤 폰 기록(뒤 카메라): 편 손이 두 손가락으로 잡혀 크기가 바뀜. 가운뎃·약지·새끼 가운데 마디 평균이
+    // 진짜 두 손가락 82~105도, 편 손 140~172도로 뚜렷이 갈려 이것을 함께 본다
+    st.oc = A && A[11] && A[19] ? (ang3(A, 9, 10, 11) + ang3(A, 13, 14, 15) + ang3(A, 17, 18, 19)) / 3 : null;
+    st.curl = st.oc !== null && A[7] ? (st.oc * 3 + ang3(A, 5, 6, 7)) / 4 : null;
+    if (!Number.isFinite(st.oc)) st.oc = null; if (!Number.isFinite(st.curl)) st.curl = null;
     { const mR = L > 1e-4 ? dd(12, 0) / L : 0, rR = L > 1e-4 ? Math.max(dd(16, 0), dd(20, 0)) / L : 9, sp = L > 1e-4 ? dd(8, 12) / L : 0;
       let vw = !st.pinch && iR > 1.45 && mR > 1.45 && rR < 1.3 && sp > 0.28;
       if (st.hm && HM.S.vee) vw = st.hm === "vee" ? !st.pinch && iR > 1.3 && mR > 1.3 : false;
       if (vw !== !!st.vs) { if ((st.vcnt = (st.vcnt || 0) + 1) >= 2) { st.vs = vw; st.vcnt = 0; } } else st.vcnt = 0; }
     let zr = !st.pinch && L > 1e-4 && iR > 1.15 && oM < (st.zp ? TH.zoomOut : TH.zoomIn) && (st.pd || 0) > 0.035;
     if (st.hm && !st.pinch) { if (st.hm === "zoom") zr = L > 1e-4 && iR > 1.1 && (st.pd || 0) > 0.03; else if (!st.zp && st.hm !== "point") zr = false; }
+    if (st.oc !== null && st.oc > (st.zp ? 132 : 122)) zr = false;   // 나머지 손가락이 펴져 있으면 두 손가락이 아니다(본보기가 두 손가락이라 해도)
     st.thOut = L > 1e-4 && dd(4, 5) / L > (st.thOut ? 0.5 : 0.62);
     if (justOff && zr) { st.zp = true; st.zcnt = 0; }
     else if (zr !== !!st.zp) { if ((st.zcnt = (st.zcnt || 0) + 1) >= 2) { st.zp = zr; st.zcnt = 0; } } else st.zcnt = 0;
@@ -658,7 +664,7 @@ function zoomTick(t) {
     Z.seen = t;
     if (h.pinch || !h.zp || h.busy || two || (grab && !grab.pointer) || !near(mid(h), 1.15)) {
       // 빨리 오므려 다시 집었으면(한 번 더 벌려 더 키우려는 것) 키운 크기를 지킨다. 천천히 오므렸으면 줄이려는 것이니 그대로
-      if (h.pinch && Z.from === "pinch" && Z.hist.length && (h.gv || 0) < -0.3) { const hm = Math.max(...Z.hist.map(q => q.s)); if (hm > obj.ts * 1.1) obj.ts = hm; }
+      // (12/7 밤) 빨리 오므리면 가장 컸던 크기로 되돌리던 규칙은 뺐다 — 줄이려고 오므린 것도 되돌려져 작게 만들 수 없었다. 오므린 만큼 작아진 채 남는다
       J.zoom = null; return;
     }
     const dg = h.gapS - Z.g0, e = Math.abs(dg) > 0.006 ? dg - Math.sign(dg) * 0.006 : 0;
@@ -670,7 +676,7 @@ function zoomTick(t) {
     if (Math.abs(target / Z.s0 - 1) > 0.18) J.ev.scaled = 1;
     return;
   }
-  if (two || (grab && !grab.pointer) || J.hidden || J.menu || J.dial || J.modal) return;
+  if (two || (grab && !grab.pointer) || J.hidden || J.menu || J.dial || J.modal || (PT && !PT.off)) return;
   hands.forEach(h => {
     if (J.zoom) return;
     if (h.busy || h.hold || h.fgrab || !h.zp) { h.zT = 0; return; }
@@ -1564,6 +1570,7 @@ function gestures(t) {
     // (5) 빈 곳에서 주먹을 쥐었다가 확 펴기: 처음으로
     if (h.fist && !h.pinch && !mine && !near(h.pt, 1.0) && t - (h.heldAt || -1e9) > 900) h.fistT = (h.fistT || 0) + h.fdt;
     else { if (!h.fist && !h.pinch && !mine && h.fistT > 0.45) h.burstUntil = t + 380; h.fistT = 0; }
+    if (PT && !PT.off) { h.burstUntil = 0; h.fistT = 0; }
     if (h.burstUntil && t < h.burstUntil && h.open3 && !mine) { h.burstUntil = 0; J.burst = { x: h.palm.x, y: h.palm.y, t: performance.now() }; resetAll(); h.busy = true; return; }
     // (6) 손날로 가로지르기: 단면
     if (h.blade && sp > 420 && near(h.palm, 0.6) && t - J.lastSlice > 1300 && !gk) { J.lastSlice = t; setSection(!J.section); }
@@ -2034,7 +2041,8 @@ function particlesOn() {
       c: `rgb(${Math.min(255, d[i] + 40)},${Math.min(255, d[i + 1] + 60)},${Math.min(255, d[i + 2] + 70)})` });
   }
   if (pts.length < 20) { toast("입자로 바꿀 수 없어요"); return; }
-  PT = { pts, s: 0, want: 0.35, off: false, t0: performance.now() };
+  PT = { pts, s: 0, want: 0.35, off: false, t0: performance.now(), joined: false };
+  J.zoom = null;
   sfx("explode"); toast("입자 모드 · 손을 펴면 퍼지고 쥐면 모여요"); bbEv("particles", String(pts.length)); syncSheet();
 }
 function particlesOff() { if (!PT) return; PT.off = true; PT.want = 0; sfx("join"); syncSheet(); }
@@ -2042,15 +2050,17 @@ function drawParticles(now) {
   if (!PT) return;
   // 손이 보이면 그 손의 펼친 정도만큼 퍼진다(주먹이면 거의 모임)
   const h = hands.slice().sort((a, b) => d2(a.palm, obj) - d2(b.palm, obj))[0];
-  if (!PT.off) PT.want = h ? (h.fist ? 0.04 : clamp(h.opn === undefined ? (h.open ? 0.9 : 0.3) : h.opn, 0.04, 1)) : 0.3;
+  // 손가락 네 개 가운데 마디 평균: 주먹 약 85도 → 모임, 편 손 약 165도 → 다 퍼짐(12/7 밤: 주먹 판정만 보다가 안 모이던 것)
+  if (!PT.off) PT.want = h ? (h.fist ? 0.02 : h.curl != null ? clamp((h.curl - 105) / 55, 0.02, 1) : clamp(h.opn === undefined ? (h.open ? 0.9 : 0.3) : h.opn, 0.02, 1)) : 0.3;
   PT.s += (PT.want - PT.s) * Math.min(1, fdt * 4.5);
+  if (!PT.off) { if (!PT.joined && PT.s < 0.06) { PT.joined = true; sfx("join"); buzz(10); bbEv("particles-join"); } else if (PT.joined && PT.s > 0.2) { PT.joined = false; sfx("explode"); } }
   if (PT.off && PT.s < 0.015) { PT = null; return; }
   const sz = size(), R = Math.min(W, H) * 0.75, tt = now / 1000;
   cc.save(); cc.globalCompositeOperation = "lighter";
   for (const q of PT.pts) {
     const sp = PT.s * R * q.k, wob = 3 + PT.s * 10;
     const x = obj.x + q.u * sz + q.dx * sp + Math.sin(tt * 1.7 + q.ph) * wob, y = obj.y + q.v * sz + q.dy * sp + Math.cos(tt * 1.3 + q.ph) * wob;
-    cc.fillStyle = q.c; cc.globalAlpha = 0.55 + 0.45 * Math.sin(tt * 3 + q.ph * 2) ** 2; cc.fillRect(x, y, 2, 2);
+    cc.fillStyle = q.c; cc.globalAlpha = (0.55 + 0.45 * Math.sin(tt * 3 + q.ph * 2) ** 2) * clamp((PT.s - 0.03) / 0.12, 0, 1); cc.fillRect(x, y, 2, 2);
   }
   cc.restore();
 }
@@ -2110,7 +2120,7 @@ function drawOverlays() {
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { uiA: () => uiA, reveal, calm: () => uiCalm, setInfoAlways: v => { infoAlways = !!v; },  process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get pt() { return PT; }, particlesOn: () => particlesOn(), particlesOff: () => particlesOff(), setModel: (i, q) => setModel(i, q), get model() { return MODELS[J.model].id; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, hmBuild, handFeat, hmClassify, get hm() { return HM; }, setHM: o => { HM = o ? hmLoad(o) : null; return !!HM; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), dismiss: () => dismiss(), summon: () => summon(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { get ptJoined() { return PT ? PT.joined : null; }, uiA: () => uiA, reveal, calm: () => uiCalm, setInfoAlways: v => { infoAlways = !!v; },  process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get pt() { return PT; }, particlesOn: () => particlesOn(), particlesOff: () => particlesOff(), setModel: (i, q) => setModel(i, q), get model() { return MODELS[J.model].id; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, hmBuild, handFeat, hmClassify, get hm() { return HM; }, setHM: o => { HM = o ? hmLoad(o) : null; return !!HM; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), dismiss: () => dismiss(), summon: () => summon(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let lmDel = "";
