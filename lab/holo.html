@@ -238,7 +238,8 @@
       <li><b>인사</b> 우물지기 앞에서 손을 흔들어요</li>
       <li><b>분해·합치기</b> 두 손으로 집고 확 벌리면 부품이 벌어지고, 확 모으면 합쳐져요. 두 손바닥을 잠깐 모았다가 벌려도 분해되고, 박수를 치면 합쳐져요</li>
       <li><b>부품 고르기</b> 검지로 이름표(분해했을 땐 부품)를 잠깐 가리키면 설명이 떠요</li>
-      <li><b>부품 끌어내기</b> 분해했을 때 부품을 집어 끌어내요. 들고 있으면 설명이 뜨고, 놓으면 제자리로 돌아가요</li>
+      <li><b>부품 빼기·끼우기</b> 분해했을 때 부품을 집어 멀리 놓으면 빠진 채로 남아요(합쳐도 빠진 채, 「이게 빠지면」 설명이 떠요). 제자리 가까이 가져가 놓으면 다시 끼워지고, 휴지통에 놓으면 버려요</li>
+      <li><b>부품 안 분해</b> 같은 부품을 두 번 톡톡 집으면 그 부품을 이루는 조각까지 벌어져요. 말로 「채 분해」, 「속죄소 빼 줘」, 「다 끼워」라고 해도 돼요</li>
       <li><b>치우기·불러오기</b> 잡은 채 옆으로 휙 세게 던지면 사라지고, 손바닥을 펴서 잠깐 보이면 그 자리로 돌아와요</li>
       <li><b>다음 모형</b> 편 손으로 빈 곳을 옆으로 휙 쓸면 우물지기 → 노아의 방주 → 언약궤로 바뀌어요. 「방주 보여 줘」처럼 말해도 돼요</li>
       <li><b>버튼 누르기</b> 검지만 펴서 손끝을 버튼에 잠깐(0.6초) 대면 눌려요. 버튼 위에서 엄지와 검지를 붙여도 바로 눌려요. 숨어 있던 버튼도 손끝을 가져가면 나타나요</li>
@@ -296,7 +297,7 @@
 
 <script src="../assets/vendor/three-r128.min.js"></script>
 <script src="../assets/wooljigi-3d.js?v=1207b"></script>
-<script src="../assets/holo-models.js?v=1207b"></script>
+<script src="../assets/holo-models.js?v=1208d"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -361,7 +362,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1208c";
+const BUILD = "1208d";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -976,14 +977,20 @@ const MODELS = [
     rooms: { n: "칸들", side: -1, d: "방주 안에 칸들을 막았습니다(창 6:14)." },
     door: { n: "문", side: -1, d: "문은 옆으로 냈습니다(창 6:16). 길이 300 · 너비 50 · 높이 30 규빗(창 6:15)." } } },
   { id: "covenant", name: "언약궤", sub: "ARK OF THE COVENANT · 출애굽기 25:10-22", basic: ["cherub", "mercy", "poles"], parts: {
-    cherub: { n: "그룹 둘", side: 1, d: "날개를 높이 펴서 속죄소를 덮고, 얼굴을 서로 대하여 속죄소를 향했습니다(출 25:20)." },
-    mercy: { n: "속죄소", side: -1, d: "순금으로 만들어 궤 위에 얹었습니다(출 25:17, 21). 각주: 시은좌 곧 은혜의 자리." },
-    crown: { n: "금 테", side: 1, d: "위쪽 가장자리로 돌아가며 금 테를 둘렀습니다(출 25:11)." },
-    box: { n: "궤", side: -1, d: "조각목으로 짜고 순금으로 안팎을 쌌습니다. 길이 두 규빗 반, 너비와 높이 한 규빗 반(출 25:10-11)." },
-    poles: { n: "채와 고리", side: 1, d: "금 고리 넷을 네 발에 달고, 금으로 싼 채를 꿰어 궤를 멨습니다(출 25:12-14)." },
-    tablets: { n: "증거판", side: -1, d: "궤 속에 증거판을 두었습니다(출 25:16). 언약의 돌판들(히 9:4)." },
-    manna: { n: "만나 항아리", side: 1, d: "만나를 담은 금 항아리(히 9:4)." },
-    rod: { n: "아론의 지팡이", side: 1, d: "아론의 싹난 지팡이(히 9:4)." } } }];
+    cherub: { n: "그룹 둘", side: 1, d: "날개를 높이 펴서 속죄소를 덮고, 얼굴을 서로 대하여 속죄소를 향했습니다(출 25:20).", say: /그룹/, kids: "그룹 둘",
+      out: "「속죄소와 한 덩이로 연결할지며」(출 25:19). 그룹은 속죄소와 한 덩이라 같이 빠져요." },
+    mercy: { n: "속죄소", side: -1, d: "순금으로 만들어 궤 위에 얹었습니다(출 25:17, 21). 각주: 시은좌 곧 은혜의 자리.", say: /속죄소|시은좌/,
+      out: "「거기서 내가 너와 만나고」(출 25:22). 하나님이 만나 주시겠다고 하신 자리가 비었어요. 그룹도 한 덩이라 같이 빠져요(출 25:19)." },
+    crown: { n: "금 테", side: 1, d: "위쪽 가장자리로 돌아가며 금 테를 둘렀습니다(출 25:11).", say: /금테|테두리/, kids: "네 변의 금 테",
+      out: "「위쪽 가장자리로 돌아가며 금 테를 두르고」(출 25:11)." },
+    box: { n: "궤", side: -1, d: "조각목으로 짜고 순금으로 안팎을 쌌습니다. 길이 두 규빗 반, 너비와 높이 한 규빗 반(출 25:10-11).", say: /(^|[^약법거])궤|상자/, kids: "궤 몸통 · 아래 띠 · 네 발",
+      out: "「내가 네게 줄 증거판을 궤 속에 둘지며」(출 25:16). 궤가 빠지면 증거판을 둘 곳이 없어요." },
+    poles: { n: "채와 고리", side: 1, d: "금 고리 넷을 네 발에 달고, 금으로 싼 채를 꿰어 궤를 멨습니다(출 25:12-14).", say: /채|고리|막대/, kids: "금 고리 넷 · 채 둘",
+      out: "「채를 궤의 고리에 꿴 대로 두고 빼내지 말지며」(출 25:15). 채가 빠지면 궤를 멜 수 없어요(출 25:14)." },
+    tablets: { n: "증거판", side: -1, d: "궤 속에 증거판을 두었습니다(출 25:16). 언약의 돌판들(히 9:4).", say: /증거판|돌판|십계명/, kids: "돌판 둘",
+      out: "「내가 네게 줄 증거판을 궤 속에 둘지며」(출 25:16). 증거판이 빠지면 궤 속이 비어요." },
+    manna: { n: "만나 항아리", side: 1, d: "만나를 담은 금 항아리(히 9:4).", say: /만나|항아리/, out: "궤 안에 만나를 담은 금 항아리가 있었어요(히 9:4)." },
+    rod: { n: "아론의 지팡이", side: 1, d: "아론의 싹난 지팡이(히 9:4).", say: /지팡이/, out: "궤 안에 아론의 싹난 지팡이가 있었어요(히 9:4)." } } }];
 let PARTS = KEEPER_PARTS, PART_IDS = Object.keys(PARTS), BASIC = ["cross", "bucket", "body"];
 let tagEls = {};
 // 이름표는 모형을 바꿀 때마다 새로 만든다(처음 우물지기 이름표는 화면 글에 들어 있는 것을 그대로 쓴다)
@@ -1015,10 +1022,10 @@ function placeLabels(now, sz) {
   partPos = {};
   for (const id in pp) { const u = (pp[id].x - 0.5) * sz, v = (pp[id].y - 0.5) * sz; partPos[id] = { x: obj.x + u * cs - v * sn, y: obj.y + u * sn + v * cs }; }
   tagAt = [];
-  const show = J.explode || scanning ? PART_IDS : BASIC, cols = { 1: [], "-1": [] };
+  const show = J.explode || scanning ? PART_IDS : BASIC.concat(removedIds()), cols = { 1: [], "-1": [] };
   PART_IDS.forEach((id, order) => {
     const el = tagEls[id];
-    if (!show.includes(id) || !partPos[id] || labelA * uiA < 0.01) { if (el._a) { el.style.opacity = "0"; el.style.pointerEvents = "none"; el._a = 0; } return; }
+    if (!show.includes(id) || J.trashed.has(id) || !partPos[id] || labelA * uiA < 0.01) { if (el._a) { el.style.opacity = "0"; el.style.pointerEvents = "none"; el._a = 0; } return; }
     cols[PARTS[id].side].push({ id, order });
   });
   [1, -1].forEach(side => {
@@ -1171,6 +1178,15 @@ function drawFx(sz) {
 function drawCursor() {
   cc.clearRect(0, 0, W, H);
   drawOverlays();
+  // 빼 둔 부품을 들고 있으면 끼울 자리를 금색 점선 고리로 보여 준다(가까이 가면 고리가 차오름)
+  if (J.pull && J.pull.out && api && api.homeAt) {
+    const ha = api.homeAt(J.pull.id);
+    if (ha) { const sz = size(), rr = obj.roll * Math.PI / 180, u = (ha.x - 0.5) * sz, v = (ha.y - 0.5) * sz, x = obj.x + u * Math.cos(rr) - v * Math.sin(rr), y = obj.y + u * Math.sin(rr) + v * Math.cos(rr);
+      const g = api.homeGap ? clamp(1 - api.homeGap(J.pull.id) / 0.6, 0, 1) : 0, r = 26 + 6 * Math.sin(clock * 5);
+      cc.strokeStyle = `rgba(255,226,110,${(0.5 + 0.45 * g).toFixed(2)})`; cc.lineWidth = 2; cc.setLineDash([5, 6]); cc.beginPath(); cc.arc(x, y, r, 0, 7); cc.stroke(); cc.setLineDash([]);
+      cc.lineWidth = 3.5; cc.beginPath(); cc.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * g); cc.stroke();
+      cc.font = "12px system-ui, \"Malgun Gothic\", sans-serif"; cc.fillStyle = "rgba(255,240,190,.9)"; cc.textAlign = "center"; cc.fillText("여기에 끼워요", x, y + r + 22); }
+  }
   if (!showCursor) return;
   hands.forEach(h => {
     drawSkeleton(h);
@@ -1283,12 +1299,51 @@ const LOOKS = [["classic", "기본 모습"], ["blue", "파랑 · 생수"], ["gre
 const STAGES = ["작은 물방울", "샘", "작은 우물", "두레박 우물", "우물지기", "큰 우물지기"];
 function flash() { stage.classList.remove("flick"); void stage.offsetWidth; stage.classList.add("flick"); clearTimeout(flash.t); flash.t = setTimeout(() => stage.classList.remove("flick"), 520); }
 function applyBright() { document.documentElement.style.setProperty("--br", J.bright.toFixed(2)); }
-function pullEnd() { if (!J.pull) return; if (api && api.pull) api.pull(J.pull.id, null); J.pull = null; sfx("drop"); }
+// ---------- 부품 빼기·끼우기(12/8 「분해하면 하나하나 빼고, 뺀 대로 합치면 어떻게 되는지」) ----------
+// 분해한 부품을 집어 멀리 놓으면 빠진 채로 남는다(합쳐도 빠진 채). 제자리 가까이 가져가 놓으면 딸깍 끼워진다.
+// 휴지통에 놓으면 버린다(처음으로·「다 끼워」로 돌아옴). 같은 부품을 두 번 톡톡 집으면 그 부품을 이루는 조각까지 벌어진다
+J.trashed = new Set();
+const removedIds = () => (api && api.removed ? api.removed().filter(id => !J.trashed.has(id)) : []);
+const partName = id => (PARTS[id] ? PARTS[id].n : id);
+// 받침: 끝 글자에 받침이 있으면 「을·은·이」, 없으면 「를·는·가」
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+function subToggle(id) {
+  if (!api || !api.canSub || !api.canSub(id)) { toast(`${josa(partName(id), "은", "는")} 더 나눌 수 없어요`); return; }
+  const on = api.subExplode(id); sfx(on ? "explode" : "join"); buzz(14); toast(on ? `${partName(id)} 분해` : `${partName(id)} 합치기`);
+  if (on) showInfo(partName(id), "이루는 조각: " + (PARTS[id].kids || "여러 조각") + "\n같은 부품을 한 번 더 톡톡 집으면 다시 합쳐져요", 7000);
+  bbEv("part-sub", id + (on ? ":on" : ":off"));
+}
+function removePart(id) {
+  if (!api || !api.keep || !PARTS[id]) return false;
+  if (J.pull) pullEnd(true);
+  api.grabPart(id); api.pull(id, (PARTS[id].side || 1) * 0.85, -0.05); api.keep(id); J.trashed.delete(id);
+  showInfo(`${partName(id)} · 뺐어요`, PARTS[id].out || PARTS[id].d, 8000); sfx("drop"); bbEv("part-out", id); return true;
+}
+function attachPart(id) { if (!api || !api.pull) return; api.pull(id, null); (api.linkedOf ? api.linkedOf(id) : [id]).forEach(q => J.trashed.delete(q)); sfx("join"); buzz(14); bbEv("part-in", id); }
+function attachAll() { if (api && api.restoreAll) api.restoreAll(); J.trashed.clear(); }
+function pullEnd(force) {
+  const P = J.pull; if (!P) return; J.pull = null;
+  if (!api || !api.pull) return;
+  if (force || !api.keep) { api.pull(P.id, null); sfx("drop"); return; }
+  const now = performance.now(), n = partName(P.id);
+  if (now - P.t0 < 320 && (P.mv || 0) < 24) {   // 짧게 톡: 두 번이면 부품 안 분해
+    if (J.ptap && J.ptap.id === P.id && now - J.ptap.t < 750) { J.ptap = null; if (P.out) api.keep(P.id); else api.pull(P.id, null); subToggle(P.id); return; }
+    J.ptap = { id: P.id, t: now };
+  }
+  if (overTrash(P.lx, P.ly)) {
+    api.keep(P.id); (api.linkedOf ? api.linkedOf(P.id) : [P.id]).forEach(q => { J.trashed.add(q); api.hidePart(q, true); });
+    if (J.sel === P.id) select(null); sfx("drop"); buzz(12); toast(`버렸어요: ${n} · 「다 끼워」라고 하면 돌아와요`); bbEv("part-trash", P.id); return;
+  }
+  const gap = api.homeGap ? api.homeGap(P.id) * size() : 0;
+  if (gap < size() * 0.14 || now - (P.nearAt || -1e9) < 400) { api.pull(P.id, null); if (P.out) { toast(`다시 끼웠어요: ${n}`); sfx("join"); buzz(14); bbEv("part-in", P.id); } else sfx("drop"); }
+  else { api.keep(P.id); if (!P.out) { sfx("drop"); toast(`뺐어요: ${n}`); showInfo(`${n} · 뺐어요`, PARTS[P.id].out || PARTS[P.id].d, 8000); bbEv("part-out", P.id); } }
+}
 function setExplode(on, quiet) {
   on = !!on; if (J.explode === on) return;
   if (!on) pullEnd();
   J.explode = on; if (api && api.explode) api.explode(on ? 1 : 0);
   if (on) J.ev.exploded = 1; else select(null);
+  if (!on && !quiet) { const rm = removedIds().concat([...J.trashed]); if (rm.length) setTimeout(() => showInfo(`빠진 채로 합쳤어요 · ${rm.length}개`, rm.map(id => `· ${partName(id)}${J.trashed.has(id) ? "(버림)" : ""} — ${(PARTS[id] && (PARTS[id].out || PARTS[id].d)) || ""}`).join("\n"), 11000), 450); }
   spinAt = performance.now(); if (!quiet) { sfx(on ? "explode" : "join"); toast(on ? "분해" : "합치기"); buzz(18); }
   syncSheet();
 }
@@ -1298,7 +1353,7 @@ function setModel(i, quiet) {
   i = ((i % MODELS.length) + MODELS.length) % MODELS.length; if (i === J.model) return;
   const M = MODELS[i];
   if (M.id !== "keeper" && !M.api) { M.api = window.mountHoloModel ? window.mountHoloModel(stage, M.id) : null; if (!M.api) { toast("이 기기에서는 이 모형을 띄울 수 없어요"); return; } }
-  pullEnd(); if (grab) release(false, true); setExplode(false, true); setSection(false, true); select(null); freeEnd();
+  pullEnd(true); if (grab) release(false, true); setExplode(false, true); setSection(false, true); select(null); freeEnd(); attachAll();
   if (api && api.show) api.show(false);
   J.model = i; api = M.id === "keeper" ? keeperApi : M.api; api.show && api.show(true);
   if (api.wire) api.wire(lightMode === 1);
@@ -1328,7 +1383,7 @@ function summon(x, y) {
 function resetAll() {
   if (grab) release(false, true);
   freeEnd(); if (J.hidden) summon();
-  setExplode(false, true); setSection(false, true); select(null);
+  pullEnd(true); setExplode(false, true); setSection(false, true); select(null); attachAll();
   J.spin = 0; J.bright = 1; applyBright(); J.look = 0; keeperApi.setColor("classic"); if (MODELS[J.model].id === "keeper") setStageLv(4, true);
   obj.mode = "home"; obj.tx = W / 2; obj.ty = H * 0.5; obj.ts = 1; obj.yawV = 0; obj.vx = obj.vy = 0;
   flash(); sfx("join"); toast("처음으로"); syncSheet();
@@ -1565,17 +1620,19 @@ function gestures(t) {
     }
     // (1-1) 분해했을 때: 부품 가까이를 집으면 그 부품만 끌려 나온다. 0.6초 들고 있으면 설명, 놓으면 제자리로
     if (J.pull && J.pull.key === h.key) {
-      if (h.pinch && J.explode) {
+      if (h.pinch) {
         h.busy = true; const dx = h.pt.x - J.pull.x0, dy = h.pt.y - J.pull.y0, rr = -obj.roll * Math.PI / 180, sz = size();
+        J.pull.lx = h.pt.x; J.pull.ly = h.pt.y; J.pull.mv = Math.max(J.pull.mv || 0, Math.hypot(dx, dy));
+        if (api.homeGap && api.homeGap(J.pull.id) < 0.14) J.pull.nearAt = performance.now();   // 손을 펴는 동안 손끝이 조금 밀려도 방금 제자리 가까이였으면 끼운다
         if (api && api.pull) api.pull(J.pull.id, (dx * Math.cos(rr) - dy * Math.sin(rr)) / sz, (dx * Math.sin(rr) + dy * Math.cos(rr)) / sz);
         if (!J.pull.info && t - J.pull.t0 > 600) { J.pull.info = true; select(J.pull.id); }
         return;
       }
       pullEnd();
-    } else if (started && !mine && J.explode && !J.pull && !J.hidden) {
-      let best = size() * 0.15, hit = null;
-      for (const id in partPos) { const d = d2(h.pt, partPos[id]); if (d < best) { best = d; hit = id; } }
-      if (hit) { J.pull = { id: hit, key: h.key, x0: h.pt.x, y0: h.pt.y, t0: t }; h.busy = true; h.dialC = null; sfx("grab"); buzz(10); bbEv("pull", hit); return; }
+    } else if (started && !mine && !J.pull && !J.hidden && (J.explode || removedIds().length)) {
+      let best = size() * 0.15, hit = null; const out = removedIds();
+      for (const id in partPos) { if (J.trashed.has(id) || (!J.explode && !out.includes(id))) continue; const d = d2(h.pt, partPos[id]); if (d < best) { best = d; hit = id; } }
+      if (hit) { if (api.grabPart) api.grabPart(hit); J.pull = { id: hit, key: h.key, x0: h.pt.x, y0: h.pt.y, t0: t, mv: 0, lx: h.pt.x, ly: h.pt.y, out: out.includes(hit) }; h.busy = true; h.dialC = null; sfx("grab"); buzz(10); bbEv("pull", hit); return; }
     }
     if (h.busy) return;
     // (2) 다이얼: 빈 곳을 집은 채 손목을 돌리면 값이 바뀐다. 빈 곳을 두 번 집으면 다른 값으로
@@ -1687,7 +1744,7 @@ function readRef(ref) { const ps = /^시편/.test(ref); return ref.replace(/(\d+
 const CMDS = [
   [/취소|아니/, () => (answer(false), "취소했어요"), () => !!J.modal],            // 확인 창이 떠 있을 때만
   [/저장|^응|^네|좋아|확인/, () => (answer(true), "저장했어요"), () => !!J.modal],
-  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야 같은 말을 알아들어요"],
+  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야, 그리고 언약궤에서는 속죄소 빼 줘, 다시 끼워, 채 분해, 다 끼워, 뭐 빠졌어 같은 말을 알아들어요"],
   [/오늘.*(말씀|큐티|구절)|말씀.*(뭐|보여|읽어|알려)|큐티/, () => showVerse(true).then(q => (q ? `오늘의 말씀은 ${readRef(q.ref)}입니다. ${q.text}` : "오늘 말씀을 불러오지 못했어요"))],
   [/몇시|시간/, () => { showClock(); const d = new Date(); return `지금은 ${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}시 ${d.getMinutes()}분입니다`; }],
   [/며칠|날짜|요일|오늘이/, () => { showClock(); const d = new Date(); return `오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}입니다`; }],
@@ -1732,7 +1789,20 @@ const CMDS = [
   [/안녕|인사|반가/, () => (api.play("wave"), "안녕하세요!")],
   [/고마워|감사|잘했/, () => (api.play("joy"), "별말씀을요")]];
 const lookName = () => (J.look ? LOOKS[J.look][1] + " 모습이에요" : "기본 모습이에요");
-function findCmd(text) { const s = text.replace(/[\s.,!?~]/g, ""); if (!s) return null; for (const [re, fn, cond] of CMDS) if ((!cond || cond()) && re.test(s)) return fn; return null; }
+function partCmd(s) {
+  if (!api || !api.keep) return null;
+  if (/(다|모두|전부|원래대로).*(끼워|넣어|붙여|조립)/.test(s)) return () => { const n = removedIds().length + J.trashed.size; attachAll(); return n ? "빠진 부품을 모두 다시 끼웠어요" : "빠진 부품이 없어요"; };
+  if (/빠진|뭐빠졌|빠졌어/.test(s)) return () => { const rm = removedIds().concat([...J.trashed]); return rm.length ? "빠진 부품은 " + rm.map(partName).join(", ") + "예요" : "빠진 부품이 없어요"; };
+  const id = PART_IDS.find(k => PARTS[k].say && PARTS[k].say.test(s)); if (!id) return null;   // 말로 부를 이름(say)을 정해 둔 모형만(방주 「창」이 떠 있는 창 치우기와 겹치지 않게)
+  const n = partName(id);
+  if (/분해|펼쳐|나눠|쪼개/.test(s)) return () => { subToggle(id); return api.canSub && api.canSub(id) ? `${josa(n, "을", "를")} 나눠 봤어요` : `${josa(n, "은", "는")} 더 나눌 수 없어요`; };
+  if (/버려|휴지통|없애/.test(s)) return () => { removePart(id); (api.linkedOf ? api.linkedOf(id) : [id]).forEach(q => { J.trashed.add(q); api.hidePart(q, true); }); return `${josa(n, "을", "를")} 버렸어요`; };
+  if (/끼워|넣어|붙여|제자리|돌려놔/.test(s)) return () => (attachPart(id), `${josa(n, "을", "를")} 다시 끼웠어요`);
+  if (/빼|떼|분리|꺼내/.test(s)) return () => (removePart(id), `${josa(n, "을", "를")} 뺐어요. ${(PARTS[id].out || "").replace(/[「」]/g, "")}`);
+  if (/뭐야|설명|알려/.test(s)) return () => (select(id), `${n}. ${PARTS[id].d}`);
+  return null;
+}
+function findCmd(text) { const s = text.replace(/[\s.,!?~]/g, ""); if (!s) return null; const pc = partCmd(s); if (pc) return pc; for (const [re, fn, cond] of CMDS) if ((!cond || cond()) && re.test(s)) return fn; return null; }
 function wake() { V.awake = performance.now() + 8000; sfx("wake"); vshow("말씀하세요"); }
 // 알아들은 말(후보 여러 개)을 받아 처리한다. force: 부르는 말 없이도(시험·버튼 직후)
 function hear(alts, force) {
@@ -1952,11 +2022,11 @@ function boosted() {
 
 // ---------- 매 화면: 창·음성 물결·연습·시간 지난 것 정리 ----------
 function tickExtras(dt, now) {
-  { const show = floats.length > 0 && !J.booting && !J.modal;
+  { const show = (floats.length > 0 || !!J.pull) && !J.booting && !J.modal;
     if (trashEl.hidden === show) trashEl.hidden = !show;
     trashR = show ? trashEl.getBoundingClientRect() : null;
-    const drag = floats.find(f => f.held), hot = !!drag && overTrash(drag.gx, drag.gy);
-    trashEl.classList.toggle("aim", !!drag && !hot); trashEl.classList.toggle("hot", hot); }
+    const drag = floats.find(f => f.held), hot = (!!drag && overTrash(drag.gx, drag.gy)) || (!!J.pull && overTrash(J.pull.lx, J.pull.ly));
+    trashEl.classList.toggle("aim", (!!drag || !!J.pull) && !hot); trashEl.classList.toggle("hot", hot); }
   floats.slice().forEach(f => {
     if (!f.held && f.fly) { f.x += f.vx * dt; f.y += f.vy * dt; }
     if (f.x > W + 30 || f.x + f.w < -30 || f.y > H + 30 || f.y + f.h < -30) { removeFloat(f); return; }

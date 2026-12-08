@@ -34,7 +34,7 @@ window.mountHoloModel = function (stage, kind) {
   function mesh(geo, mat, x, y, z, parent) { var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); (parent || root).add(m); return m; }
   function box(w, h, d, mat, x, y, z, parent) { return mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent); }
 
-  var G = {}, EX = {}, PART_AT = [], PART_GROUPS = {}, INFO = "";
+  var G = {}, EX = {}, PART_AT = [], PART_GROUPS = {}, INFO = "", LINK = {}, SUBOK = {}, SUB = {};
   function group(id, at, ex, parent) {   // at: 이름표가 가리킬 자리(묶음 안 좌표), ex: 분해할 때 옮길 양
     var g = new THREE.Group(); (parent || root).add(g); G[id] = g; PART_GROUPS[id] = [g];
     g.userData.p0 = new THREE.Vector3(); EX[id] = new THREE.Vector3(ex[0], ex[1], ex[2]);
@@ -79,6 +79,7 @@ window.mountHoloModel = function (stage, kind) {
     var water = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), new THREE.MeshBasicMaterial({ color: lin(0x2ba8ff), transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false }));
     water.rotation.x = -Math.PI / 2; water.position.y = y0 + 0.04; root.add(water); G.water = water;
     PART_AT.forEach(function (a) { if (a[0] === "decks") { a[1] = deckG.userData.d1; a[3] = 0; } });   // 「삼층」 이름표는 가운데 층을 따라간다
+    SUBOK = {};   // 방주는 층이 이미 위아래로 벌어진다(부품 안 분해 없음)
     FIT = 1.3; PIVOT_Y = y0 + H / 2;   // 길고 납작해서(10:1.7:1) 조금 키워 보인다
     INFO = "치수: 길이 300 · 너비 50 · 높이 30 규빗(창 6:15)\n고페르 나무 · 안팎에 역청(창 6:14) · 상 중 하 삼층(창 6:16)";
     root.rotation.y = -0.55;
@@ -124,6 +125,8 @@ window.mountHoloModel = function (stage, kind) {
     var rod = group("rod", [0.72, base + 0.7, -0.1], [0.55, 1.2, -0.1]);
     var stick = mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.95, 8), M("rod", 0x8a5a2b), 0.72, base + 0.55, -0.12, rod); stick.rotation.z = 0.12;
     [[0.7, 0.85], [0.75, 0.7], [0.68, 0.55], [0.74, 0.95]].forEach(function (a, i) { mesh(new THREE.SphereGeometry(0.035, 8, 6), M("rod", i % 2 ? 0x7fd36a : 0xfff4e0), a[0], base + a[1], -0.12, rod); });
+    LINK = { mercy: ["cherub"], cherub: ["mercy"] };   // 그룹은 속죄소와 한 덩이(출 25:19): 하나를 빼면 같이 빠진다
+    SUBOK = { poles: 1, cherub: 1, tablets: 1, crown: 1, box: 1 };
     PIVOT_Y = base + HH * 0.6;
     INFO = "치수: 길이 두 규빗 반 · 너비 한 규빗 반 · 높이 한 규빗 반(출 25:10)\n조각목 · 순금으로 안팎을 쌈 · 금 테(출 25:11)";
   }
@@ -140,6 +143,7 @@ window.mountHoloModel = function (stage, kind) {
 
   var yaw = root.rotation.y, yaw0 = yaw, pitch = 0, orientQ = null, settleQ = null, time = 0, hop = 0, hopT = -1, wiggleT = -1;
   var explodeT = 0, explodeNow = 0, hiMats = null, sectionOn = false, wireOn = false, wireMats = null, active = false, PULL = {};
+  function linked(id) { return [id].concat(LINK[id] || []); }
   function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function frame(dt) {
     time += dt;
@@ -151,12 +155,17 @@ window.mountHoloModel = function (stage, kind) {
     if (G.water) { G.water.material.opacity = 0.32 * (1 - e * 0.6); G.water.scale.setScalar(1 + Math.sin(time * 1.3) * 0.015); }
     // 끌어낸 부품
     Object.keys(PULL).forEach(function (id) {
-      var P = PULL[id], back = P.want.lengthSq() === 0; P.cur.lerp(P.want, Math.min(1, dt * (back ? 7 : 16)));
+      var P = PULL[id], back = P.want.lengthSq() === 0 && !P.kept; P.cur.lerp(P.want, Math.min(1, dt * (back ? 7 : 16)));
       var g = G[id], done = back && P.cur.lengthSq() < 1e-6;
       if (!g.userData.pb) { delete PULL[id]; return; }
       if (done) { g.position.copy(g.userData.pb); g.userData.pb = null; delete PULL[id]; return; }
       var par = g.parent, o = g.userData.pb.clone(); par.localToWorld(o);
       var a = par.worldToLocal(o.clone()), b = par.worldToLocal(o.clone().add(P.cur)); g.position.copy(g.userData.pb).add(b.sub(a));
+    });
+    Object.keys(SUB).forEach(function (id) {
+      var S = SUB[id]; S.now += (S.on - S.now) * Math.min(1, dt * 5.5); if (Math.abs(S.on - S.now) < 0.002) S.now = S.on;
+      S.kids.forEach(function (k) { k.o.position.copy(k.p0).addScaledVector(k.d, S.now); });
+      if (!S.on && S.now === 0) delete SUB[id];
     });
     if (hopT >= 0) { hopT += dt; hop = Math.abs(Math.sin(hopT * 6)) * 0.22 * Math.max(0, 1 - hopT / 1.2); if (hopT > 1.2) { hopT = -1; hop = 0; } }
     var wig = wiggleT >= 0 ? Math.sin(wiggleT * 10) * 0.12 * Math.max(0, 1 - wiggleT / 1.4) : 0; if (wiggleT >= 0) { wiggleT += dt; if (wiggleT > 1.4) wiggleT = -1; }
@@ -215,16 +224,57 @@ window.mountHoloModel = function (stage, kind) {
       root.traverse(function (o) { if (!o.isMesh || !o.material) return; var m = o.material; if (m._side0 === undefined) m._side0 = m.side; m.side = sectionOn ? THREE.DoubleSide : m._side0; m.needsUpdate = true; });
     },
     wire: function (on) { wire(on); },
+    // 부품 빼기·끼우기(12/8): grabPart로 잡기 시작 → pull로 옮김 → keep이면 빼 둔 채 남고, pull(id, null)이면 제자리로.
+    // 한 덩이로 붙은 부품(LINK)은 같이 움직인다
+    grabPart: function (id) {
+      linked(id).forEach(function (q) { var g = G[q]; if (!g) return; var P = PULL[q] || (PULL[q] = { cur: new THREE.Vector3(), want: new THREE.Vector3(), base: new THREE.Vector3() }); if (!g.userData.pb) g.userData.pb = g.position.clone(); P.base.copy(P.cur); P.want.copy(P.cur); });
+    },
+    linkedOf: function (id) { return linked(id); },
+    keep: function (id) { linked(id).forEach(function (q) { if (PULL[q]) PULL[q].kept = true; }); },
+    removed: function () { return Object.keys(PULL).filter(function (q) { return PULL[q].kept; }); },
+    hidePart: function (id, on) { linked(id).forEach(function (q) { if (G[q]) G[q].visible = !on; }); },
+    restoreAll: function () { Object.keys(PULL).forEach(function (q) { var P = PULL[q]; P.kept = false; P.want.set(0, 0, 0); P.base.set(0, 0, 0); if (G[q]) G[q].visible = true; }); Object.keys(SUB).forEach(function (q) { SUB[q].on = 0; }); },
+    // 제자리에서 얼마나 떨어졌나(화면 폭 비율)
+    homeGap: function (id) {
+      var P = PULL[id], at = PART_AT.filter(function (q) { return q[0] === id; })[0]; if (!P || !at) return 0;
+      at[1].updateWorldMatrix(true, false); var a = new THREE.Vector3(at[2], at[3], at[4]).applyMatrix4(at[1].matrixWorld), b = a.clone().sub(P.cur);
+      a.project(camera); b.project(camera); return Math.hypot((a.x - b.x) / 2 * camera.aspect, (a.y - b.y) / 2);
+    },
+    // 빼 둔 부품의 제자리(화면 비율 좌표) — 끼울 자리 표시와 시험용
+    homeAt: function (id) {
+      var P = PULL[id], at = PART_AT.filter(function (q) { return q[0] === id; })[0]; if (!at) return null;
+      at[1].updateWorldMatrix(true, false); var a = new THREE.Vector3(at[2], at[3], at[4]).applyMatrix4(at[1].matrixWorld); if (P) a.sub(P.cur);
+      a.project(camera); return { x: (a.x + 1) / 2, y: (1 - a.y) / 2 };
+    },
+    // 부품 안 분해: 그 부품을 이루는 조각들이 가운데에서 바깥으로 벌어진다
+    canSub: function (id) { return !!(SUBOK[id] && G[id] && G[id].children.length > 1); },
+    subExplode: function (id, on) {
+      var g = G[id]; if (!g || !SUBOK[id]) return false;
+      if (!SUB[id]) {
+        var box3 = new THREE.Box3(), c = new THREE.Vector3(), kids = [];
+        g.children.forEach(function (o) { if (o.isLineSegments) return; box3.expandByObject(o); });
+        g.updateWorldMatrix(true, true); box3.getCenter(c); g.worldToLocal(c);
+        var size = box3.getSize(new THREE.Vector3()).length() / Math.max(1e-3, g.getWorldScale(new THREE.Vector3()).x);
+        g.children.forEach(function (o) {
+          var b = new THREE.Box3().setFromObject(o), oc = new THREE.Vector3(); b.getCenter(oc); g.worldToLocal(oc);
+          var d = oc.sub(c); if (d.lengthSq() < 1e-6) d.set(0, 1, 0);
+          d.normalize().multiplyScalar(0.25 + size * 0.35); kids.push({ o: o, p0: o.position.clone(), d: d });
+        });
+        SUB[id] = { on: 0, now: 0, kids: kids };
+      }
+      SUB[id].on = on === undefined ? (SUB[id].on ? 0 : 1) : (on ? 1 : 0); return !!SUB[id].on;
+    },
     pull: function (id, fx, fy) {
+      var ids = linked(id); if (ids.length > 1 && !this._inLink) { var self = this; self._inLink = true; ids.forEach(function (q) { self.pull(q, fx, fy); }); self._inLink = false; return; }
       var g = G[id]; if (!g) return;
-      var P = PULL[id] || (PULL[id] = { cur: new THREE.Vector3(), want: new THREE.Vector3() });
-      if (fx === null || fx === undefined) { P.want.set(0, 0, 0); return; }
+      var P = PULL[id] || (PULL[id] = { cur: new THREE.Vector3(), want: new THREE.Vector3(), base: new THREE.Vector3() });
+      if (fx === null || fx === undefined) { P.want.set(0, 0, 0); P.base.set(0, 0, 0); P.kept = false; if (g) g.visible = true; return; }
       if (!g.userData.pb) g.userData.pb = g.position.clone();
       var at = PART_AT.filter(function (q) { return q[0] === id; })[0], wp = new THREE.Vector3(at[2], at[3], at[4]); g.updateWorldMatrix(true, false); wp.applyMatrix4(g.matrixWorld);
       var fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
       var hgt = 2 * Math.max(0.5, wp.clone().sub(camera.position).dot(fwd)) * Math.tan(camera.fov * Math.PI / 360);
       var right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-      P.want.copy(right.multiplyScalar(fx * hgt * camera.aspect)).add(up.multiplyScalar(-fy * hgt));
+      P.want.copy(P.base).add(right.multiplyScalar(fx * hgt * camera.aspect)).add(up.multiplyScalar(-fy * hgt));
     },
     pulled: function () { return Object.keys(PULL).length; },
     snap: function (ctx, x, y, w, h) { renderer.render(scene, camera); ctx.drawImage(cv, x, y, w, h); },
