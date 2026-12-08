@@ -1,22 +1,22 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 1,
-  "active_7d": 10,
-  "active_prev_7d": 6,
+  "active_today": 0,
+  "active_7d": 8,
+  "active_prev_7d": 7,
   "returned_7d": 4,
-  "lapsed_7d": 2,
+  "lapsed_7d": 3,
   "first_time_7d": 0,
   "active_30d": 20,
   "push_subscribers": 6,
   "features_7d": {
     "attendance": {
       "users": 7,
-      "count": 19
+      "count": 16
     },
     "devotion": {
-      "users": 3,
-      "count": 3
+      "users": 2,
+      "count": 2
     },
     "memorize": {
       "users": 2,
@@ -27,12 +27,12 @@
       "count": 1
     },
     "note_greeting": {
-      "users": 4,
-      "count": 4
+      "users": 3,
+      "count": 3
     },
     "odyssey": {
       "users": 1,
-      "count": 4
+      "count": 5
     },
     "qt_reflection": {
       "users": 1,
@@ -48,7 +48,7 @@
     },
     "verse_draw": {
       "users": 3,
-      "count": 8
+      "count": 10
     }
   },
   "weekly": [
@@ -125,6 +125,6 @@
       "attendance_count": 3
     }
   ],
-  "generated_kst": "2026-12-08 21:40",
+  "generated_kst": "2026-12-09 07:40",
   "ok": true
 }
