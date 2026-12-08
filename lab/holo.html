@@ -160,6 +160,9 @@
   #ui button { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--holo-soft); background: var(--panel); color: var(--ink); cursor: pointer; transition: background .2s, border-color .2s; }
   #ui button:hover { border-color: var(--holo); }
   #ui button.on { background: rgba(95, 242, 255, .2); border-color: var(--holo); }
+  /* 손으로 버튼 누르기(12/8): 손끝이 올라간 버튼은 금색 테두리, 눌린 순간 금색으로 번쩍 */
+  button.hand-hot { outline: 2px solid var(--gold) !important; outline-offset: 3px; box-shadow: 0 0 16px rgba(255, 226, 110, .55); }
+  button.hand-press { background: rgba(255, 226, 110, .4) !important; border-color: var(--gold) !important; }
   #ui button:focus-visible, #start button:focus-visible, #helpBtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #trash { position: fixed; z-index: 9; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); width: 54px; height: 54px; padding: 0; border-radius: 50%; display: grid; place-items: center;
     border: 1px solid var(--holo-soft); background: var(--panel); color: var(--ink); cursor: pointer; transition: transform .18s, border-color .18s, background .18s, opacity .25s; }
@@ -238,6 +241,7 @@
       <li><b>부품 끌어내기</b> 분해했을 때 부품을 집어 끌어내요. 들고 있으면 설명이 뜨고, 놓으면 제자리로 돌아가요</li>
       <li><b>치우기·불러오기</b> 잡은 채 옆으로 휙 세게 던지면 사라지고, 손바닥을 펴서 잠깐 보이면 그 자리로 돌아와요</li>
       <li><b>다음 모형</b> 편 손으로 빈 곳을 옆으로 휙 쓸면 우물지기 → 노아의 방주 → 언약궤로 바뀌어요. 「방주 보여 줘」처럼 말해도 돼요</li>
+      <li><b>버튼 누르기</b> 검지만 펴서 손끝을 버튼에 잠깐(0.6초) 대면 눌려요. 버튼 위에서 엄지와 검지를 붙여도 바로 눌려요. 숨어 있던 버튼도 손끝을 가져가면 나타나요</li>
       <li><b>메뉴</b> 편 손바닥을 빈 곳에 잠깐 가만히 두면 손 둘레에 떠요. 고를 쪽으로 손을 움직여요</li>
       <li><b>사진</b> 두 손 검지로 네모 틀의 두 모서리를 잡고 잠깐 멈춰요. 엄지를 올리면 저장, 손을 내저으면 취소</li>
       <li><b>단면</b> 손을 칼날처럼 세워 우물지기를 가로질러요</li>
@@ -357,7 +361,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1207i";
+const BUILD = "1208a";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -638,6 +642,7 @@ function release(throwIt, quiet, keepV) {
   const hist = grab.hist || [], w = grab.w || 0, wasOriented = !!(grab.oq && grab.g), out = wasOriented ? grabOut() : null, gw = grab.gw;
   // 12/7 폰 기록: 잡고 옮기다 손가락이 벌어지면 매번 「던지기」가 되어 화면 끝으로 날아가고 치워졌다 → 정말 휙 튕길 때만 던진다
   if (throwIt && !grab.pointer && flickSpeed(hist) < Math.min(W, H) * 3.2) throwIt = false;
+  if (throwIt && !grab.pointer && grab.t0 !== undefined && performance.now() - grab.t0 < 200) throwIt = false;   // 12/8 기록: 0.1초 잡았다 놓친 것이 던지기가 되어 치워졌다
   bbEv("release", throwIt ? "throw" : "");
   grab = null; obj.mode = "free";
   if (!quiet) sfx("drop");
@@ -719,16 +724,19 @@ function process(list, labels, now, world) {
   hands = items.map((it, i) => { const st = readHand(smooth(keyOf[i], it.raw, t), it.raw, it.w, keyOf[i], t);
     if (it.hd && it.hd[0]) { const v = (it.hd[0] === "Right" ? 1 : -1) * (it.hd[1] || 0.5); st.hdv = st.hdv === undefined ? v : st.hdv * 0.85 + v * 0.15; }
     return st; }).sort((a, b) => a.key < b.key ? -1 : 1);
+  // 화면 밖 손은 쉬게 한다(12/8 PC 기록: 넓은 화면은 카메라 위아래가 잘려 보이지 않는데, 책상에 내려놓은 손이 화면 아래 안 보이는 곳에서
+  // 우물지기를 넘겨받아 화면 밖으로 끌고 가고, 손바닥 메뉴를 열어 「처음으로」가 저절로 골라졌다)
+  { const m = Math.min(W, H) * 0.04; hands = hands.filter(h => h.pt.x > -m && h.pt.x < W + m && h.pt.y > -m && h.pt.y < H + m); }   // 손바닥이 아니라 손이 가리키는 점으로 본다(화면 아래 버튼을 가리킬 땐 손바닥이 화면 밖)
   for (const [k, F] of filters) if (t - F.seen > 400) { filters.delete(k); handState.delete(k); }
   calTick(hands.length ? hands[0].fdt : 0);
   gestures(t);   // 메뉴·다이얼·창 잡기·사진 틀 등: 여기서 쓰인 손(busy)은 아래 잡기·굴리기에서 뺀다
 
   // 잡은 채로 손을 놓쳤을 때(빨리 움직이면 카메라 화면이 흐려져 잠깐 안 보임): 그 속도로 계속 날아가게 두고 0.7초 기다린다
   if (grab && !grab.pointer) {
-    if (!hands.length) {
+    if (!hands.some(h => h.key === grab.key)) {   // 12/8 기록: 잡은 손이 흐려져 안 보이는데 다른 손이 보인다고 「손가락을 뗐다」로 보고 던져 치웠다
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
-      const p = hands.filter(h => holding(h) && near(h.pt, 1.4)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
+      const p = hands.filter(h => holding(h) && near(h.pt, h.key === grab.key ? 1.4 : 0.75)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
       if (p) { grab.lost = false; grab.key = p.key; grab.dx = obj.x - p.pt.x; grab.dy = obj.y - p.pt.y; grab.hist = []; grab.hy = null; grab.yawT = obj.yaw; grab.ptk = p.ptk; if (grab.oq && p.hq) { grab.oq = vq(); grab.g = new THREE.Quaternion(); grab.h0 = p.hq.clone(); } obj.mode = "held"; obj.tx = obj.x; obj.ty = obj.y; }
       else if (t - grab.lostAt > 200 && hands.every(h => !holding(h))) release(false, false, true);   // 손이 다시 보이는데 펴져 있으면 놓은 것
     }
@@ -767,7 +775,7 @@ function process(list, labels, now, world) {
     }
     // 한 손 집기: 옮기기·던지기
     // 잡은 손이 아니면 우물지기 가까이에 있는 손만 이어 잡는다(멀리 있는 주먹이 끌고 가지 않게)
-    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 1.4)) : pinched.find(h => h.carry || near(h.pt, 0.75)) || pinched[0];
+    const p = grab && (grab.pointer || grab.lost) ? null : grab ? pinched.find(h => h.key === grab.key) || pinched.find(h => near(h.pt, 0.75)) : pinched.find(h => h.carry || near(h.pt, 0.75)) || pinched[0];
     if (p) {
       if (!grab && (p.carry || near(p.pt, 0.75))) {
         grab = { key: p.key, dx: p.carry ? 0 : obj.x - p.pt.x, dy: p.carry ? -size() * 0.5 : obj.y - p.pt.y, seen: t, t0: t, x0: obj.x, y0: obj.y }; obj.mode = "held"; buzz(15); sfx("grab"); bbEv("grab", p.ptk);
@@ -805,11 +813,15 @@ function process(list, labels, now, world) {
         if (grab.x0 !== undefined && Math.hypot(obj.tx - grab.x0, obj.ty - grab.y0) > 70) J.ev.moved = 1;
         // 집기↔주먹으로 바꿔 쥐면 잡는 자리가 달라지니 그 자리에서 다시 맞춘다(튀지 않게)
         if (grab.ptk && grab.ptk !== p.ptk) { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; }
+        if (grab.key !== p.key) {   // 다른 손이 이어 잡음: 옛 손과의 거리를 그대로 쓰면 우물지기가 새 손 쪽으로 튄다(12/8 기록: 화면 아래로 튐)
+          grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; grab.hist = []; grab.hy = null;
+          if (grab.oq && p.hq) { grab.oq = vq(); grab.g = new THREE.Quaternion(); grab.h0 = p.hq.clone(); }
+        }
         grab.ptk = p.ptk;
         grab.key = p.key; grab.seen = t; p.heldAt = t;
         // 집은 엄지·검지를 벌리는 중이면(놓거나 크기를 바꾸려는 것) 두 손끝 가운데가 옮겨 가도 우물지기는 제자리에
         const opening = p.ptk === "pinch" && (p.gv || 0) > 0.2 && (p.pd || 0) > 0.03;
-        if (!opening) { obj.tx = p.pt.x + grab.dx; obj.ty = p.pt.y + grab.dy; obj.hvx = p.pvx || 0; obj.hvy = p.pvy || 0; obj.hT = t; }
+        if (!opening) { obj.tx = clamp(p.pt.x + grab.dx, 0, W); obj.ty = clamp(p.pt.y + grab.dy, 0, H); obj.hvx = p.pvx || 0; obj.hvy = p.pvy || 0; obj.hT = t; }
         else { grab.dx = obj.tx - p.pt.x; grab.dy = obj.ty - p.pt.y; obj.hvx = obj.hvy = 0; }
         (grab.hist = grab.hist || []).push({ t, x: obj.tx, y: obj.ty }); while (grab.hist.length > 2 && t - grab.hist[0].t > 250) grab.hist.shift();
       }
@@ -1161,6 +1173,9 @@ function drawCursor() {
   hands.forEach(h => {
     drawSkeleton(h);
     const p = h.pt, held = (grab && grab.key === h.key) || (two && (h.hold || h.fgrab));
+    if (h.uiB && !h.uiDone && h.point && h.uiT > 0.02) {   // 버튼 누르는 중: 손끝 둘레에 금색 고리가 0.6초 동안 찬다
+      const a = h.tip; cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3.5; cc.beginPath(); cc.arc(a.x, a.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, h.uiT / UI_DWELL)); cc.stroke();
+    }
     if (h.dwell > 0.02 && !held) {   // 손가락으로 붙이는 중: 손끝 둘레에 금색 고리가 차오른다
       cc.strokeStyle = "rgba(255,226,110,.95)"; cc.lineWidth = 3; cc.beginPath(); cc.arc(p.x, p.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, h.dwell / 0.3)); cc.stroke();
     }
@@ -1473,9 +1488,46 @@ function palmsTick(t, gk) {
   }
   if (near2) P.last = t;
 }
+// ---------- 손으로 버튼 누르기(12/8 전도사님: 메뉴를 마우스 말고 손으로도) ----------
+// 검지만 편 손끝을 버튼에 0.6초 대면 눌린다(손끝 둘레에 금색 고리가 찬다). 버튼 위에서 엄지·검지를 붙이면 바로 눌린다.
+// 한 번 누른 버튼은 손끝을 뗐다가 다시 대야 또 눌린다. 우물지기·창을 잡고 있는 손은 버튼을 누르지 않는다(잡은 채 지나가도 놓치지 않게)
+const UI_DWELL = 0.6, UI_BOX = ["top", "ui", "sheet", "confirm", "cal", "tut"];
+let uiHot = new Set();
+function uiButtons() {
+  const out = [], add = b => { if (b.hidden || b.disabled) return; const r = b.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push({ b, r }); };
+  UI_BOX.forEach(id => { const box = $(id); if (box && !box.hidden) box.querySelectorAll("button").forEach(add); });
+  const tr = $("trash"); if (tr) add(tr);
+  return out;
+}
+function uiAim(h) { return h.point && !h.fist ? h.tip : h.pinch ? h.pt : null; }
+function uiPressTick(t) {
+  const now = new Set(); let list = null;
+  hands.forEach(h => {
+    const started = h.pinch && !h._uiPP; h._uiPP = h.pinch;
+    const mine = (grab && grab.key === h.key) || (two && two.keys && two.keys.includes(h.key)) || h.fl || (J.pull && J.pull.key === h.key) ||
+      (J.zoom && J.zoom.key === h.key) || (J.menu && J.menu.key === h.key) || h.rot;
+    const aim = mine ? null : uiAim(h);
+    let it = null;
+    if (aim) { list = list || uiButtons(); for (const q of list) { const r = q.r; if (aim.x > r.left - 10 && aim.x < r.right + 10 && aim.y > r.top - 10 && aim.y < r.bottom + 10) { it = q; break; } } }
+    if (!it) { h.uiB = null; h.uiT = 0; h.uiDone = null; return; }
+    const b = it.b; h.busy = true; h.carry = false; h.menuT = 0; reveal(2500); now.add(b);
+    if (b === h.uiDone) { h.uiT = 0; return; }
+    if (b !== h.uiB) { h.uiB = b; h.uiT = 0; }
+    h.uiT += h.fdt || 0;
+    const pinchOk = started && (!uiCalm || !b.closest("#top, #ui"));   // 숨어 있는 버튼은 집기로 바로 누르지 않는다(손끝을 대고 있으면 나타난 뒤 눌림)
+    if (pinchOk || (h.point && !h.pinch && h.uiT >= UI_DWELL)) {
+      h.uiDone = b; h.uiT = 0; sfx("tick"); buzz(12); bbEv("uipress", b.id || b.textContent.trim().slice(0, 12));
+      b.classList.add("hand-press"); setTimeout(() => b.classList.remove("hand-press"), 320);
+      try { b.click(); } catch (e) { console.error("uipress", e); }
+    }
+  });
+  uiHot.forEach(b => { if (!now.has(b)) b.classList.remove("hand-hot"); });
+  now.forEach(b => b.classList.add("hand-hot")); uiHot = now;
+}
 function gestures(t) {
-  if (cal) { hands.forEach(h => { h.busy = true; h.carry = false; h.menuT = 0; h.fistT = 0; }); return; }
+  if (cal) { hands.forEach(h => { h.busy = true; h.carry = false; h.menuT = 0; h.fistT = 0; }); uiPressTick(t); return; }
   hands.forEach(h => { h.busy = false; });
+  uiPressTick(t);
   // (0) 확인 창이 떠 있으면: 엄지 척 = 저장, 손 내젓기 = 취소. 다른 동작은 쉰다
   if (J.modal) {
     hands.forEach(h => {
