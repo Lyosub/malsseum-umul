@@ -83,6 +83,120 @@ window.mountHoloModel = function (stage, kind) {
     FIT = 1.3; PIVOT_Y = y0 + H / 2;   // 길고 납작해서(10:1.7:1) 조금 키워 보인다
     INFO = "치수: 길이 300 · 너비 50 · 높이 30 규빗(창 6:15)\n고페르 나무 · 안팎에 역청(창 6:14) · 상 중 하 삼층(창 6:16)";
     root.rotation.y = -0.55;
+  } else if (kind === "shirt") {
+    // ---------- 티셔츠(12/8): 앞판·뒤판·소매 둘·목둘레·앞 로고·뒷면 인쇄. 시안 그림은 화면에 끌어다 놓으면 이 기기 안에서만 읽어 붙인다 ----------
+    var SH = { body: [], prints: {} }, sy = 0.75, th = 0.07;
+    function half(pts) { var sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); return sh; }
+    // 몸판 윤곽(소매 자리까지): 어깨에서 겨드랑이로, 밑단은 살짝 둥글게. 목은 앞이 더 깊다
+    function bodyShape(neckDrop) {
+      var sh = new THREE.Shape(); sh.moveTo(-0.3, 1.05);
+      sh.quadraticCurveTo(0, 1.05 - neckDrop, 0.3, 1.05);
+      sh.lineTo(0.66, 0.96); sh.lineTo(0.66, 0.5); sh.lineTo(0.64, -0.95); sh.quadraticCurveTo(0, -1.0, -0.64, -0.95); sh.lineTo(-0.66, 0.5); sh.lineTo(-0.66, 0.96); sh.lineTo(-0.3, 1.05);
+      return sh;
+    }
+    function shirtMat(part) { var m = M(part, 0xf4efe8, { r: 0.92 }); m.side = THREE.DoubleSide; SH.body.push(m); return m; }
+    var ext = { depth: th, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 18 };
+    var front = group("front", [0.45, sy - 0.2, th + 0.05], [0, 0, 0.75]);
+    var fg = new THREE.ExtrudeGeometry(bodyShape(0.2), ext); fg.translate(0, 0, 0.02); mesh(fg, shirtMat("front"), 0, sy, 0, front);
+    var back = group("back", [-0.45, sy - 0.2, -th - 0.05], [0, 0, -0.75]);
+    var bg = new THREE.ExtrudeGeometry(bodyShape(0.07), ext); bg.translate(0, 0, -0.02 - th); mesh(bg, shirtMat("back"), 0, sy, 0, back);
+    [[-1, "sleeveL"], [1, "sleeveR"]].forEach(function (a) {
+      var sx = a[0], sg = group(a[1], [sx * 0.95, sy + 0.72, 0], [sx * 0.65, 0.1, 0]);
+      var shp = half([[0, 0.96], [0.5, 0.66], [0.34, 0.4], [0, 0.56], [0, 0.96]].map(function (q) { return [q[0], q[1]]; }));
+      var g = new THREE.ExtrudeGeometry(shp, { depth: th * 2 + 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2 });
+      g.translate(0, 0, -th - 0.03); if (sx < 0) g.scale(-1, 1, 1);
+      mesh(g, shirtMat(a[1]), sx * 0.64, sy, 0, sg);
+    });
+    var collar = group("collar", [0, sy + 1.08, 0.2], [0, 0.55, 0]);
+    var cr = mesh(new THREE.TorusGeometry(0.31, 0.035, 10, 40), M("collar", 0xe6ded2, { r: 0.85 }), 0, sy + 1.0, 0, collar); cr.rotation.x = Math.PI / 2 - 0.35; cr.scale.set(1, 0.62, 1);
+    SH.collarMat = cr.material;
+    // 인쇄면: 그림이 없으면 「시안을 끌어다 놓으세요」 자리 표시
+    function holder(text) {
+      var c = document.createElement("canvas"); c.width = c.height = 512; var x = c.getContext("2d");
+      x.strokeStyle = "rgba(40,60,80,.55)"; x.lineWidth = 10; x.setLineDash([26, 18]); x.strokeRect(24, 24, 464, 464);
+      x.fillStyle = "rgba(40,60,80,.7)"; x.font = "bold 54px sans-serif"; x.textAlign = "center"; x.fillText(text, 256, 240); x.font = "36px sans-serif"; x.fillText("시안 그림을 끌어다 놓기", 256, 310);
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+    }
+    function printPlane(id, w, h, x, y, z, flip, label, at, ex) {
+      var g = group(id, at, ex);
+      var m = new THREE.MeshStandardMaterial({ map: holder(label), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, emissive: new THREE.Color(0, 0, 0) }); m.userData.part = id;
+      var pl = mesh(new THREE.PlaneGeometry(w, h), m, x, y, z, g); if (flip) pl.rotation.y = Math.PI;
+      SH.prints[id] = { m: m, pl: pl, w: w, h: h }; return g;
+    }
+    printPlane("logo", 0.52, 0.52, 0, sy + 0.5, th + 0.085, false, "앞 로고", [0.18, sy + 0.62, th + 0.1], [0, 0.15, 1.25]);
+    printPlane("print", 0.95, 0.98, 0, sy + 0.25, -th - 0.085, true, "뒷면", [-0.3, sy + 0.4, -th - 0.1], [0, 0, -1.25]);
+    SUBOK = {};
+    FIT = 1.05; PIVOT_Y = sy + 0.05;
+    INFO = "시안 그림(로고·뒷면)을 화면에 끌어다 놓으면 이 기기 안에서만 읽어 티셔츠에 붙여요(어디로도 보내지 않아요)";
+    root.rotation.y = 0.35;
+  } else if (kind === "program") {
+    // ---------- 수련회 프로그램(12/8): 날마다 한 줄, 순서마다 블록(높이 = 시간). 빼거나 옮기면 뒤 순서 시간이 저절로 다시 계산된다 ----------
+    var PR = { days: [], ids: [], byId: {}, k: 0.5, top: 2.3, colW: 1.25, cache: {} };
+    var TYPE_C = { 예배: 0xe9b934, 말씀: 0x38c8e8, 조별: 0x5fcf80, 식사: 0xf09a4a, 레크: 0xf06ea0, 기도: 0x9a7cf0, 쉼: 0x8a96a8, 기타: 0x6f8fb0 };
+    var mins = function (t) { var a = String(t).split(":"); return (+a[0]) * 60 + (+a[1] || 0); };
+    var hhmm = function (m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+    PR.hhmm = hhmm;
+    function blockTex(b, st) {
+      var c = document.createElement("canvas"); c.width = 512; c.height = 256; var x = c.getContext("2d");
+      x.fillStyle = "rgba(4,18,30,.82)"; x.fillRect(0, 0, 512, 256);
+      x.fillStyle = "#" + new THREE.Color(TYPE_C[b.type] || TYPE_C.기타).getHexString(); x.fillRect(0, 0, 18, 256);
+      x.fillStyle = "#bfefff"; x.font = "bold 44px sans-serif"; x.fillText(hhmm(st) + "–" + hhmm(st + b.min), 40, 78);
+      x.fillStyle = "#ffffff"; x.font = "bold 70px sans-serif"; var nm = b.name; while (x.measureText(nm).width > 450 && nm.length > 2) nm = nm.slice(0, -1); if (nm !== b.name) nm += "…"; x.fillText(nm, 40, 170);
+      x.fillStyle = "#8fd8ea"; x.font = "38px sans-serif"; x.fillText(b.min + "분 · " + (b.type || "기타"), 40, 228);
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+    }
+    function clearProgram() {
+      PR.ids.forEach(function (id) { var g = G[id]; if (g && g.parent) g.parent.remove(g); delete G[id]; delete EX[id]; if (PULL) delete PULL[id]; delete PART_GROUPS[id]; });
+      PART_AT = PART_AT.filter(function (a) { return PR.ids.indexOf(a[0]) < 0; }); PR.ids = []; PR.byId = {}; PR.cache = {};
+      (PR.heads || []).forEach(function (h) { if (h.parent) h.parent.remove(h); }); PR.heads = [];
+    }
+    function headTex(t) { var c = document.createElement("canvas"); c.width = 512; c.height = 128; var x = c.getContext("2d"); x.fillStyle = "#e9fbff"; x.font = "bold 64px sans-serif"; x.textAlign = "center"; x.fillText(t, 256, 88); var tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; return tx; }
+    PR.build = function (data) {
+      clearProgram(); PR.title = data.title || "프로그램"; PR.days = data.days.map(function (d) { return { name: d.name, start: mins(d.start || "9:00"), items: d.items.slice() }; });
+      var nd = PR.days.length, longest = 60;
+      PR.days.forEach(function (d) { var sum = 0; d.items.forEach(function (b) { sum += b.min; }); longest = Math.max(longest, sum); });
+      PR.k = 3.0 / longest * 60; PR.colW = Math.min(1.3, 4.2 / Math.max(1, nd));
+      PR.days.forEach(function (d, di) {
+        var x = (di - (nd - 1) / 2) * PR.colW;
+        var hd = new THREE.Mesh(new THREE.PlaneGeometry(PR.colW * 0.9, PR.colW * 0.225), new THREE.MeshBasicMaterial({ map: headTex(d.name), transparent: true, depthWrite: false, toneMapped: false }));
+        hd.position.set(x, PR.top + 0.25, 0); root.add(hd); PR.heads.push(hd);
+        d.items.forEach(function (b, bi) {
+          var id = b.id || ("s" + di + "_" + bi); b.id = id; b.day = di; PR.ids.push(id); PR.byId[id] = b;
+          var g = group(id, [0, 0, 0.2], [ (di - (nd - 1) / 2) * 0.45, 0, 0 ]);
+          var mat = M(id, TYPE_C[b.type] || TYPE_C.기타, { r: 0.55, m: 0.1 }); mat.transparent = true; mat.opacity = 0.92;
+          b.box = mesh(new THREE.BoxGeometry(PR.colW * 0.86, 1, 0.3), mat, 0, 0, 0, g);
+          b.face = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false }), 0, 0, 0.152, g);
+          b.face.material.userData.part = id;
+          g.position.set(x, PR.top, 0); g.userData.p0 = g.position.clone();
+        });
+      });
+      PR.layout(true);
+    };
+    // 빠진 블록은 건너뛰고 시간을 다시 쌓는다(정해진 날 시작 시간부터)
+    PR.layout = function (snap) {
+      var nd = PR.days.length, ends = [];
+      PR.days.forEach(function (d, di) {
+        var x = (di - (nd - 1) / 2) * PR.colW, off = 0;
+        d.items.forEach(function (b) {
+          var P = PULL && PULL[b.id], out = P && P.kept, h = Math.max(0.06, b.min / 60 * PR.k - 0.025), g = G[b.id]; if (!g) return;
+          var st = d.start + off; b.st = st;
+          b.box.scale.y = h; var fh = Math.min(h * 0.92, PR.colW * 0.86 * 0.5), fw = fh * 2; if (fw > PR.colW * 0.84) { fw = PR.colW * 0.84; fh = fw / 2; } b.face.scale.set(fw, fh, 1);
+          var key = st + "|" + b.min + "|" + b.name; if (PR.cache[b.id] !== key) { PR.cache[b.id] = key; if (b.face.material.map) b.face.material.map.dispose(); b.face.material.map = blockTex(b, st); b.face.material.needsUpdate = true; }
+          b.ty = PR.top - (off + b.min / 2) / 60 * PR.k; b.tx = x;
+          if (!out) off += b.min;
+          if (snap) { g.userData.p0.set(x, b.ty, 0); g.position.copy(g.userData.p0); }
+        });
+        ends.push(d.start + off);
+      });
+      PR.ends = ends;
+    };
+    PR.build({ title: "예시 수련회", days: [
+      { name: "첫째 날", start: "13:00", items: [{ name: "모임·등록", min: 30, type: "기타" }, { name: "여는 예배", min: 60, type: "예배" }, { name: "조별 만남", min: 60, type: "조별" }, { name: "저녁 식사", min: 60, type: "식사" }, { name: "저녁 집회", min: 90, type: "예배" }, { name: "조별 나눔", min: 45, type: "조별" }] },
+      { name: "둘째 날", start: "8:00", items: [{ name: "아침 식사", min: 60, type: "식사" }, { name: "큐티", min: 40, type: "말씀" }, { name: "오전 특강", min: 90, type: "말씀" }, { name: "점심 식사", min: 60, type: "식사" }, { name: "레크리에이션", min: 120, type: "레크" }, { name: "저녁 식사", min: 60, type: "식사" }, { name: "저녁 집회", min: 120, type: "예배" }, { name: "기도회", min: 60, type: "기도" }] },
+      { name: "셋째 날", start: "8:00", items: [{ name: "아침 식사", min: 60, type: "식사" }, { name: "닫는 예배", min: 60, type: "예배" }, { name: "정리·출발", min: 60, type: "기타" }] }] });
+    SUBOK = {}; FIT = 1.1; PIVOT_Y = PR.top - 1.5;
+    INFO = "블록을 집어 빼면 뒤 순서가 당겨지고, 다른 블록 옆에 놓으면 그 자리로 옮겨져요. 일정 파일(txt·json)을 끌어다 놓으면 이 기기 안에서만 읽어요";
+    root.rotation.y = 0;
   } else {
     // ---------- 언약궤: 길이 두 규빗 반, 너비·높이 한 규빗 반(출 25:10) — 1규빗 = 0.8 ----------
     var c = 0.8, LL = 2.5 * c, WW = 1.5 * c, HH = 1.5 * c, gold = 0xe9b934, gOpt = { r: 0.32, m: 0.85 }, base = -0.15;
@@ -149,6 +263,7 @@ window.mountHoloModel = function (stage, kind) {
     time += dt;
     if (explodeNow !== explodeT) { explodeNow += (explodeT - explodeNow) * Math.min(1, dt * 5.5); if (Math.abs(explodeT - explodeNow) < 0.002) explodeNow = explodeT; }
     var e = explodeNow;
+    if (kind === "program") { PR.layout(false); PR.ids.forEach(function (id) { var b = PR.byId[id], g = G[id]; if (g && b.ty !== undefined) g.userData.p0.lerp(new THREE.Vector3(b.tx, b.ty, 0), Math.min(1, dt * 9)); }); }
     Object.keys(EX).forEach(function (id) { var g = G[id]; if (!g || g.userData.pb) return; g.position.copy(g.userData.p0).addScaledVector(EX[id], e); });
     if (kind === "ark") ["d0", "d1", "d2"].forEach(function (k, i) { var g = G.decks.userData[k]; g.position.y = g.userData.y0 + e * i * 0.42; });   // 층이 위아래로 벌어진다
     if (kind !== "ark" && G.poles) G.poles.children.forEach(function (o) { if (o.userData.side !== undefined) o.position.z = o.userData.side * (0.65 + 0.55 * e); });   // 채가 고리에서 양옆으로 빠진다
@@ -201,8 +316,9 @@ window.mountHoloModel = function (stage, kind) {
     show: function (on) { active = !!on; cv.style.display = on ? "" : "none"; if (on) { clock.getDelta(); resize(); } },
     play: function (k) { if (k === "wave") wiggleT = 0; else hopT = 0; },
     setStage: function () {}, setColor: function () {},
-    pose: function (y, k, t, p) { yaw = yaw0 + y; pitch = p || 0; },
+    pose: function (y, k, t, p) { if (kind === "program") return; yaw = yaw0 + y; pitch = p || 0; },   // 프로그램은 늘 정면(돌면 블록 자리를 고르기 어렵다)
     orient: function (q) {
+      if (kind === "program") return null;
       if (q) { orientQ = (orientQ || new THREE.Quaternion()).set(q[0], q[1], q[2], q[3]); return null; }
       orientQ = null; var f = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
       return Math.hypot(f.x, f.z) > 0.2 ? Math.atan2(f.x, f.z) - yaw0 : null;
@@ -230,6 +346,42 @@ window.mountHoloModel = function (stage, kind) {
       linked(id).forEach(function (q) { var g = G[q]; if (!g) return; var P = PULL[q] || (PULL[q] = { cur: new THREE.Vector3(), want: new THREE.Vector3(), base: new THREE.Vector3() }); if (!g.userData.pb) g.userData.pb = g.position.clone(); P.base.copy(P.cur); P.want.copy(P.cur); });
     },
     linkedOf: function (id) { return linked(id); },
+    // 프로그램: 일정 바꾸기 · 부품 설명 · 옮기기 · 날마다 끝나는 시간
+    setProgram: function (data) { if (kind !== "program") return false; PR.build(data); return true; },
+    partsInfo: function () {
+      if (kind !== "program") return null; var out = {};
+      PR.days.forEach(function (d) { d.items.forEach(function (b) { out[b.id] = { n: b.name, side: 1, d: d.name + " " + PR.hhmm(b.st) + "–" + PR.hhmm(b.st + b.min) + " · " + b.min + "분 · " + (b.type || "기타"), say: new RegExp(b.name.replace(/[\s·.,]/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), out: "" }; }); });
+      return out;
+    },
+    programEnds: function () {   // 지금 빠진 블록을 뺀 채로 바로 계산(화면 배치를 기다리지 않음)
+      if (kind !== "program") return null;
+      return PR.days.map(function (d) { var e = d.start; d.items.forEach(function (x) { if (!(PULL[x.id] && PULL[x.id].kept)) e += x.min; }); return { name: d.name, end: PR.hhmm(e), endM: e, start: PR.hhmm(d.start) }; });
+    },
+    sessionAt: function (id) {   // 빠진 블록을 뺀 채로 바로 계산
+      var b = PR.byId && PR.byId[id]; if (!b) return null; var d = PR.days[b.day], st = d.start;
+      for (var i = 0; i < d.items.length && d.items[i] !== b; i++) if (!(PULL[d.items[i].id] && PULL[d.items[i].id].kept)) st += d.items[i].min;
+      return { name: b.name, day: d.name, st: PR.hhmm(st), en: PR.hhmm(st + b.min), min: b.min };
+    },
+    moveTo: function (id, target, after) {
+      if (kind !== "program" || id === target) return false; var a = PR.byId[id], t = PR.byId[target]; if (!a || !t) return false;
+      var from = PR.days[a.day].items; from.splice(from.indexOf(a), 1);
+      var to = PR.days[t.day].items, i = to.indexOf(t) + (after ? 1 : 0); to.splice(i, 0, a); a.day = t.day;
+      PR.days.forEach(function (d, di) { d.items.forEach(function (b) { b.day = di; }); });
+      var P = PULL[id]; if (P) { P.kept = false; } return true;
+    },
+    // 티셔츠: 인쇄 그림 바꾸기(url: 이 기기 안의 그림 주소, null이면 자리 표시) · 천 색
+    setPrint: function (id, url, done) {
+      if (kind !== "shirt" || !SH.prints[id]) return false; var P = SH.prints[id];
+      if (!url) { P.m.map = P.m.userData.holder || P.m.map; P.m.needsUpdate = true; if (done) done(true); return true; }
+      if (!P.m.userData.holder) P.m.userData.holder = P.m.map;
+      new THREE.TextureLoader().load(url, function (t) {
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        var iw = t.image.width || 1, ih = t.image.height || 1, k = Math.min(P.w / iw, P.h / ih); P.pl.scale.set(iw * k / P.w, ih * k / P.h, 1);   // 그림 비율 그대로
+        P.m.map = t; P.m.needsUpdate = true; if (done) done(true);
+      }, undefined, function () { if (done) done(false); });
+      return true;
+    },
+    setShirtColor: function (hex) { if (kind !== "shirt") return false; SH.body.forEach(function (m) { m.color.copy(lin(hex)); }); var c = new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(0.92); SH.collarMat.color.copy(c); return true; },
     keep: function (id) { linked(id).forEach(function (q) { if (PULL[q]) PULL[q].kept = true; }); },
     removed: function () { return Object.keys(PULL).filter(function (q) { return PULL[q].kept; }); },
     hidePart: function (id, on) { linked(id).forEach(function (q) { if (G[q]) G[q].visible = !on; }); },
