@@ -361,7 +361,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1208a";
+const BUILD = "1208b";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -597,6 +597,7 @@ function readHand(P, Q, Wd, key, t) {
 }
 
 // ---------- 동작 ----------
+let offKeys = new Set();   // 이번 장면에서 화면 밖으로 나가 쉬게 한 손
 let grab = null, two = null, hands = [], waves = [], lastWave = 0, firstGrab = true, spinAt = -1e9;
 const near = (p, f) => !J.hidden && d2(p, obj) < Math.max(size(), BASE() * 0.8) * f;
 
@@ -665,7 +666,7 @@ function zoomTick(t) {
   const Z = J.zoom;
   if (Z) {
     const h = hands.find(q => q.key === Z.key);
-    if (!h) { if (t - Z.seen > 300) J.zoom = null; return; }
+    if (!h) { if (offKeys.has(Z.key) || t - Z.seen > 300) J.zoom = null; return; }   // 화면 밖으로 치운 손이면 바로 끝(그 크기 그대로)
     Z.seen = t;
     if (h.pinch || !h.zp || h.busy || two || (grab && !grab.pointer) || !near(mid(h), 1.15)) {
       // 빨리 오므려 다시 집었으면(한 번 더 벌려 더 키우려는 것) 키운 크기를 지킨다. 천천히 오므렸으면 줄이려는 것이니 그대로
@@ -726,14 +727,16 @@ function process(list, labels, now, world) {
     return st; }).sort((a, b) => a.key < b.key ? -1 : 1);
   // 화면 밖 손은 쉬게 한다(12/8 PC 기록: 넓은 화면은 카메라 위아래가 잘려 보이지 않는데, 책상에 내려놓은 손이 화면 아래 안 보이는 곳에서
   // 우물지기를 넘겨받아 화면 밖으로 끌고 가고, 손바닥 메뉴를 열어 「처음으로」가 저절로 골라졌다)
-  { const m = Math.min(W, H) * 0.04; hands = hands.filter(h => h.pt.x > -m && h.pt.x < W + m && h.pt.y > -m && h.pt.y < H + m); }   // 손바닥이 아니라 손이 가리키는 점으로 본다(화면 아래 버튼을 가리킬 땐 손바닥이 화면 밖)
+  offKeys = new Set();
+  { const m = Math.min(W, H) * 0.04; hands = hands.filter(h => { const on = h.pt.x > -m && h.pt.x < W + m && h.pt.y > -m && h.pt.y < H + m; if (!on) offKeys.add(h.key); return on; }); }   // 손바닥이 아니라 손이 가리키는 점으로 본다(화면 아래 버튼을 가리킬 땐 손바닥이 화면 밖)
   for (const [k, F] of filters) if (t - F.seen > 400) { filters.delete(k); handState.delete(k); }
   calTick(hands.length ? hands[0].fdt : 0);
   gestures(t);   // 메뉴·다이얼·창 잡기·사진 틀 등: 여기서 쓰인 손(busy)은 아래 잡기·굴리기에서 뺀다
 
   // 잡은 채로 손을 놓쳤을 때(빨리 움직이면 카메라 화면이 흐려져 잠깐 안 보임): 그 속도로 계속 날아가게 두고 0.7초 기다린다
   if (grab && !grab.pointer) {
-    if (!hands.some(h => h.key === grab.key)) {   // 12/8 기록: 잡은 손이 흐려져 안 보이는데 다른 손이 보인다고 「손가락을 뗐다」로 보고 던져 치웠다
+    if (offKeys.has(grab.key) && !grab.lost) release(true);   // 잡은 채 화면 밖으로 나갔다: 옆으로 휙 던진 것(빠를 때만 던져 치움, 느리면 그냥 놓음)
+    else if (!hands.some(h => h.key === grab.key)) {   // 12/8 기록: 잡은 손이 흐려져 안 보이는데 다른 손이 보인다고 「손가락을 뗐다」로 보고 던져 치웠다
       if (!grab.lost) { grab.lost = true; grab.lostAt = t; obj.mode = "free"; const v = flingVel(grab.hist || []); obj.vx = v.x; obj.vy = v.y; }
     } else if (grab.lost) {
       const p = hands.filter(h => holding(h) && near(h.pt, h.key === grab.key ? 1.4 : 0.75)).sort((a, b) => d2(a.pt, obj) - d2(b.pt, obj))[0];
