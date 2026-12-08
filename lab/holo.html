@@ -361,7 +361,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1208b";
+const BUILD = "1208c";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -643,7 +643,6 @@ function release(throwIt, quiet, keepV) {
   const hist = grab.hist || [], w = grab.w || 0, wasOriented = !!(grab.oq && grab.g), out = wasOriented ? grabOut() : null, gw = grab.gw;
   // 12/7 폰 기록: 잡고 옮기다 손가락이 벌어지면 매번 「던지기」가 되어 화면 끝으로 날아가고 치워졌다 → 정말 휙 튕길 때만 던진다
   if (throwIt && !grab.pointer && flickSpeed(hist) < Math.min(W, H) * 3.2) throwIt = false;
-  if (throwIt && !grab.pointer && grab.t0 !== undefined && performance.now() - grab.t0 < 200) throwIt = false;   // 12/8 기록: 0.1초 잡았다 놓친 것이 던지기가 되어 치워졌다
   bbEv("release", throwIt ? "throw" : "");
   grab = null; obj.mode = "free";
   if (!quiet) sfx("drop");
