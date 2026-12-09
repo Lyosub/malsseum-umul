@@ -1,34 +1,34 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 2,
-  "active_7d": 8,
-  "active_prev_7d": 7,
-  "returned_7d": 4,
+  "active_today": 0,
+  "active_7d": 7,
+  "active_prev_7d": 6,
+  "returned_7d": 3,
   "lapsed_7d": 3,
   "first_time_7d": 0,
-  "active_30d": 20,
+  "active_30d": 19,
   "push_subscribers": 6,
   "features_7d": {
     "attendance": {
-      "users": 7,
-      "count": 18
+      "users": 6,
+      "count": 16
     },
     "devotion": {
       "users": 2,
       "count": 2
     },
     "memorize": {
-      "users": 2,
-      "count": 2
+      "users": 1,
+      "count": 1
     },
     "note_gratitude": {
       "users": 1,
       "count": 1
     },
     "note_greeting": {
-      "users": 3,
-      "count": 3
+      "users": 2,
+      "count": 2
     },
     "note_prayer": {
       "users": 1,
@@ -36,17 +36,13 @@
     },
     "odyssey": {
       "users": 1,
-      "count": 5
+      "count": 2
     },
     "qt_reflection": {
       "users": 1,
       "count": 1
     },
     "quiz": {
-      "users": 2,
-      "count": 2
-    },
-    "reading": {
       "users": 1,
       "count": 1
     },
@@ -126,9 +122,9 @@
       "week_start": "2026-12-07",
       "active": 3,
       "attendance_users": 3,
-      "attendance_count": 5
+      "attendance_count": 6
     }
   ],
-  "generated_kst": "2026-12-09 21:40",
+  "generated_kst": "2026-12-10 04:24",
   "ok": true
 }
