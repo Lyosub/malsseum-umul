@@ -273,7 +273,7 @@
 <div id="toast" aria-live="polite"></div>
 
 <div id="info" role="status"><b id="infoT"></b><p id="infoD"></p></div>
-<div id="voiceBar" hidden><canvas id="wave" width="128" height="44"></canvas><span id="heard">「우물지기야」라고 불러 주세요</span></div>
+<div id="voiceBar" hidden><canvas id="wave" width="128" height="44"></canvas><span id="heard">「헤이」나 박수 두 번으로 불러 주세요</span></div>
 <div id="chip" hidden>어두워요 · 밝은 곳에서 더 잘 돼요</div>
 <div id="boot" aria-hidden="true"></div>
 <div id="tut" hidden><div class="row"><small id="tutN"></small><button id="tutHand" class="sub" type="button" hidden>한 손으로</button><button id="tutSkip" class="sub" type="button">건너뛰기</button><button id="tutEnd" class="sub" type="button">그만</button></div><span id="tutT"></span><div class="bar"><i id="tutBar"></i></div></div>
@@ -307,7 +307,7 @@
 
 <script src="../assets/vendor/three-r128.min.js"></script>
 <script src="../assets/wooljigi-3d.js?v=1207b"></script>
-<script src="../assets/holo-models.js?v=1209b"></script>
+<script src="../assets/holo-models.js?v=1209c"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -372,7 +372,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1209b";
+const BUILD = "1209c";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -1927,7 +1927,7 @@ function gestures(t) {
 const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
 const V = { on: false, rec: null, awake: 0, speaking: 0, lvl: 0.08, tgt: 0.08 };
 const heardEl = $("heard"), vbar = $("voiceBar"), wcx = $("wave").getContext("2d");
-const WAKE = /우물\s*(지기|직이|지키|찌기|지게|치기)\s*(야|아|님)?|우물아/;
+const WAKE = /우물\s*(지기|직이|지키|찌기|지게|치기)\s*(야|아|님)?|우물아|^\s*(헤이|해이|헤에이|hey)[\s,.!~]*/i;   // 「헤이」는 말 첫머리에서만(12/9)
 const vshow = t => { heardEl.textContent = t; };
 function speak(text) {
   if (!J.sound || !window.speechSynthesis) return;
@@ -1946,7 +1946,7 @@ function readRef(ref) { const ps = /^시편/.test(ref); return ref.replace(/(\d+
 const CMDS = [
   [/취소|아니/, () => (answer(false), "취소했어요"), () => !!J.modal],            // 확인 창이 떠 있을 때만
   [/저장|^응|^네|좋아|확인/, () => (answer(true), "저장했어요"), () => !!J.modal],
-  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야, 블록 로고, 티셔츠, 나란히 보여 줘, 하나만, 그리고 언약궤에서는 속죄소 빼 줘, 다시 끼워, 채 분해, 다 끼워, 뭐 빠졌어 같은 말을 알아들어요"],
+  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "「헤이」나 박수 두 번으로 부른 뒤 분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야, 블록 로고, 티셔츠, 나란히 보여 줘, 하나만, 그리고 언약궤에서는 속죄소 빼 줘, 다시 끼워, 채 분해, 다 끼워, 뭐 빠졌어 같은 말을 알아들어요"],
   [/하나만|혼자만|나란히(꺼|끄|그만)|옆에(거|것)?(치워|꺼|없애)/, () => (J.side.length ? (sideSet([]), "하나만 보여 드려요") : "지금도 하나만 보고 있어요")],
   [/나란히|같이|함께|옆에/, () => sideSay(J.lastSaid || "")],
   [/오늘.*(말씀|큐티|구절)|말씀.*(뭐|보여|읽어|알려)|큐티/, () => showVerse(true).then(q => (q ? `오늘의 말씀은 ${readRef(q.ref)}입니다. ${q.text}` : "오늘 말씀을 불러오지 못했어요"))],
@@ -2016,7 +2016,7 @@ function partCmd(s) {
   return null;
 }
 function findCmd(text) { const s = text.replace(/[\s.,!?~]/g, ""); if (!s) return null; J.lastSaid = s; const pc = partCmd(s); if (pc) return pc; for (const [re, fn, cond] of CMDS) if ((!cond || cond()) && re.test(s)) return fn; return null; }
-function wake() { V.awake = performance.now() + 8000; sfx("wake"); vshow("말씀하세요"); }
+function wake(why) { V.awake = performance.now() + 8000; sfx("wake"); vbar.hidden = false; V.shown = true; vshow("말씀하세요"); if (V.on && !V.rec) startRec(); bbEv("wake", why || "voice"); }
 // 알아들은 말(후보 여러 개)을 받아 처리한다. force: 부르는 말 없이도(시험·버튼 직후)
 function hear(alts, force) {
   reveal(4000);
@@ -2029,28 +2029,34 @@ function hear(alts, force) {
   if (!hit) {
     if (called && !rest.replace(/\s/g, "")) { wake(); reply("네"); return "네"; }
     if (called || force || now < V.awake) { const m = "아직 못 알아듣는 말이에요. 「도움말」이라고 해 보세요"; reply(m); return m; }
-    vshow("「우물지기야」라고 불러 주세요"); return null;
+    vshow("「헤이」나 박수 두 번으로 불러 주세요"); return null;
   }
   V.awake = now + 8000;
   const out = hit();
   if (out && out.then) { out.then(reply); return out; }
   reply(out); return out;
 }
+// 다 알아들은 말 한 덩어리. 대기 중에는 부르는 말(「헤이」·「우물지기야」)이 없으면 못 들은 것으로 한다(화면에도 안 띄움)
+function speechFinal(alts) {
+  if (V.wait && performance.now() >= V.awake && !alts.some(a => WAKE.test(a))) return false;
+  vbar.hidden = false; V.shown = true; vshow(alts[0]); hear(alts); return true;
+}
 function startRec() {
-  if (!V.on || V.rec) return;
+  if (!V.on || V.rec || V.srDead) return;
+  if (V.wait && V.clapOnly && performance.now() > V.awake + 3000) return;   // 폰은 깨어 있을 때만 듣는다(대기 중에 계속 켜면 삑 소리가 남)
   let r; try { r = new SRC(); } catch (_) { return; }
   r.lang = "ko-KR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
   r.onresult = e => {
     if (performance.now() < V.speaking) return;
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i]; V.tgt = 1;
-      if (!res.isFinal) { vshow(res[0].transcript.trim()); continue; }
+      if (!res.isFinal) { if (!V.wait || performance.now() < V.awake) vshow(res[0].transcript.trim()); continue; }
       const alts = []; for (let k = 0; k < res.length; k++) alts.push(res[k].transcript.trim());
-      vshow(alts[0]); hear(alts);
+      speechFinal(alts);
     }
   };
   r.onspeechstart = () => { V.tgt = 0.8; };
-  r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { voiceOff(); toast("마이크를 허용해 주세요"); } };
+  r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { if (V.wait) { V.srDead = true; return; } voiceOff(); toast("마이크를 허용해 주세요"); } };
   r.onend = () => { V.rec = null; if (V.on) setTimeout(startRec, 350); };
   try { r.start(); V.rec = r; } catch (_) { V.rec = null; }
 }
@@ -2060,9 +2066,54 @@ function voiceOn() {
   try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (_) {}
   wake(); startRec();
 }
-function voiceOff() { V.on = false; vbar.hidden = true; $("bVoice").textContent = "음성: 끔"; $("bVoice").classList.remove("on"); try { if (V.rec) V.rec.abort(); } catch (_) {} V.rec = null; try { speechSynthesis.cancel(); } catch (_) {} }
-$("bVoice").onclick = () => { audioOn(); if (V.on) voiceOff(); else voiceOn(); };
+// ---------- 대기(12/9 전도사님): 평소엔 화면에 아무것도 안 띄우고 조용히 있다가, 「헤이」나 박수 두 번이면 깨어 8초 동안 말을 듣는다 ----------
+const MOBILE = /Android|iPhone|iPad/i.test(navigator.userAgent);
+function voiceWait(quiet) {
+  V.on = true; V.wait = true; V.clapOnly = MOBILE || !SRC; V.srDead = false; V.awake = 0; vbar.hidden = true; V.shown = false;
+  $("bVoice").textContent = "음성: 대기"; $("bVoice").classList.remove("on");
+  try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (_) {}
+  clapStart(); startRec();
+  if (!quiet) toast(V.clapOnly ? "박수 두 번이면 들어요" : "「헤이」나 박수 두 번이면 들어요");
+}
+// 박수 두 번: 갑자기 크고(둘레 소음의 10배 넘게) 높은 소리가 많고 0.17초 안에 잦아드는 소리가 0.14~0.68초 사이로 두 번, 앞뒤는 조용해야 한다(말·웃음 중의 손뼉은 무시)
+function makeClapDet(sr) {
+  const dec = Math.max(1, Math.round(sr / 16000)); let floor = 0.01, speechT = -1e9, pend = null, claps = [], after = null, lastOn = -1e9;
+  return function (buf, t) {   // buf: 약 0.02초 소리, t: 밀리초. 박수 두 번이 확인되면 true
+    const n = Math.floor(buf.length / dec); if (n < 8) return false; let pk = 0, e = 0, de = 0, prev = 0;
+    for (let i = 0; i < n; i++) { let v = 0; for (let k = 0; k < dec; k++) v += buf[i * dec + k]; v /= dec; const a = Math.abs(v); if (a > pk) pk = a; e += v * v; if (i) { const d = v - prev; de += d * d; } prev = v; }
+    const rms = Math.sqrt(e / n) + 1e-7, hf = Math.sqrt(de / (n - 1)) / rms, sus = rms > floor * 2.5;
+    if (after !== null) { if (t - after > 90 && sus) { after = null; claps = []; speechT = t; return false; } if (t - after >= 300) { after = null; claps = []; return true; } return false; }
+    if (pend) {
+      if (rms < pend.r * 0.3) { claps = claps.filter(c => pend.t - c < 800); claps.push(pend.t); pend = null; if (claps.length >= 2) { const g = claps[claps.length - 1] - claps[claps.length - 2]; if (g >= 140 && g <= 680) after = t; else claps = [claps[claps.length - 1]]; } }
+      else if (t - pend.t > 170) { pend = null; claps = []; speechT = t; }
+      return false;
+    }
+    const quiet = t - speechT > 300 || claps.length > 0;
+    if (pk > Math.max(0.2, floor * 10) && rms > floor * 10 && hf > 0.6 && quiet && t - lastOn > 100) { pend = { t, r: rms }; lastOn = t; return false; }
+    if (sus) speechT = t; else floor += (rms - floor) * 0.03;
+    if (claps.length && t - claps[claps.length - 1] > 800) claps = [];
+    return false;
+  };
+}
+async function clapStart() {
+  if (V.clap || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  V.clap = { pending: true };
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    if (!V.on) { st.getTracks().forEach(q => q.stop()); V.clap = null; return; }
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), src = ac.createMediaStreamSource(st), sp = ac.createScriptProcessor(1024, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
+    const det = makeClapDet(ac.sampleRate); let fr = 0;
+    sp.onaudioprocess = e => { fr++; if (V.on && det(e.inputBuffer.getChannelData(0), fr * 1024 / ac.sampleRate * 1000) && performance.now() > V.speaking) clapWake(); };
+    src.connect(sp); sp.connect(mute); mute.connect(ac.destination);
+    V.clap = { st, ac, sp };
+  } catch (e) { V.clap = null; }   // 마이크를 못 쓰면 박수 없이 「헤이」만
+}
+function clapStop() { const c = V.clap; V.clap = null; if (!c || c.pending) return; try { c.st.getTracks().forEach(q => q.stop()); c.sp.disconnect(); c.ac.close(); } catch (_) {} }
+function clapWake() { if (!V.on) return; reveal(4000); wake("clap"); }
+function voiceOff() { V.wait = false; clapStop(); V.on = false; vbar.hidden = true; $("bVoice").textContent = "음성: 끔"; $("bVoice").classList.remove("on"); try { if (V.rec) V.rec.abort(); } catch (_) {} V.rec = null; try { speechSynthesis.cancel(); } catch (_) {} }
+$("bVoice").onclick = () => { audioOn(); if (V.on) { voiceOff(); store.set("holo-voice", "off"); toast("음성 끔"); } else { store.set("holo-voice", "wait"); voiceWait(); } };
 function drawWave(dt, now) {
+  if (V.wait && V.shown && now > V.awake + 3500 && now > V.speaking + 1500) { vbar.hidden = true; V.shown = false; if (V.clapOnly && V.rec) { try { V.rec.abort(); } catch (_) {} } }   // 대기로 돌아감
   if (vbar.hidden) return;
   V.lvl += (V.tgt - V.lvl) * Math.min(1, dt * 10); V.tgt += (0.08 - V.tgt) * Math.min(1, dt * 2.2);
   const awake = now < V.awake, sp = now < V.speaking; vbar.classList.toggle("awake", awake);
@@ -2457,7 +2508,7 @@ function drawOverlays() {
 }
 
 // 시험용(카메라 없이 손 좌표 넣기)
-window.__holo = { get ptJoined() { return PT ? PT.joined : null; }, uiA: () => uiA, reveal, calm: () => uiCalm, setInfoAlways: v => { infoAlways = !!v; },  process, obj, J, manual: false, say: t => hear([t], true), get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get pt() { return PT; }, particlesOn: () => particlesOn(), particlesOff: () => particlesOff(), setModel: (i, q) => setModel(i, q), get model() { return MODELS[J.model].id; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, hmBuild, handFeat, hmClassify, get hm() { return HM; }, setHM: o => { HM = o ? hmLoad(o) : null; return !!HM; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), dismiss: () => dismiss(), summon: () => summon(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
+window.__holo = { get ptJoined() { return PT ? PT.joined : null; }, uiA: () => uiA, reveal, calm: () => uiCalm, setInfoAlways: v => { infoAlways = !!v; },  process, obj, J, manual: false, say: t => hear([t], true), get V() { return V; }, voiceWait: () => voiceWait(true), clapWake: () => clapWake(), speech: a => speechFinal(a), makeClapDet, get floats() { return floats; }, get tags() { return tagAt; }, act: k => ACT[k] && ACT[k](), get api() { return api; }, get grab() { return grab; }, get hands() { return hands; }, get gq() { return grab && grab.oq && grab.g ? grabOut().toArray() : fq ? fq.toArray() : null; }, get held() { return !!grab; }, get zoom() { return J.zoom; }, get pt() { return PT; }, particlesOn: () => particlesOn(), particlesOff: () => particlesOff(), setModel: (i, q) => setModel(i, q), get model() { return MODELS[J.model].id; }, get parts() { return partPos; }, setLight: m => setLight(m), TH, TH0, get bb() { return BB; }, bbData, calStart, calCompute, get cal() { return cal; }, hmBuild, handFeat, hmClassify, get hm() { return HM; }, setHM: o => { HM = o ? hmLoad(o) : null; return !!HM; }, setCam: o => { camOv = o; if (o && o.mirror !== undefined) mirror = o.mirror; }, feed: (L, Wd, t, dms, hd) => { process(L, hd || null, t, Wd); bbPush(t, dms || 0, { landmarks: L, worldLandmarks: Wd }); }, trashAll: () => trashAll(), dismiss: () => dismiss(), summon: () => summon(), get two() { return two; }, get tut() { return tut; }, tutStart: () => tutStart(), get cam() { const t = video.srcObject && video.srcObject.getVideoTracks()[0]; return { frameAt: lastFrameAt, now: performance.now(), track: t ? t.readyState : "none", paused: video.paused, lm: !!landmarker }; } };
 
 // ---------- 카메라·손 인식 ----------
 let lmDel = "";
@@ -2620,6 +2671,7 @@ async function begin(want) {
   }
   $("start").classList.add("gone"); setTimeout(() => $("start").remove(), 600); reveal(7000);
   audioOn();
+  if (store.get("holo-voice") !== "off") voiceWait(true);   // 기본은 대기: 「헤이」나 박수 두 번으로 깨운다(버튼으로 끌 수 있음)
   bootUp().then(() => {
     stage.classList.remove("spawn"); void stage.offsetWidth; stage.classList.add("spawn"); spawnT = performance.now();
     setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); if (tutWanted) tutStart(); else startScan(true); openHashModel(); if (W >= 900 && H >= 600) { showClock(); showVerse(true); } }, 2050);
