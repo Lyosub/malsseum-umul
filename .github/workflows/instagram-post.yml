@@ -364,6 +364,8 @@ jobs:
             TAGFILE=$(jq -r --arg id "$ID" '.posts[] | select(.id==$id) | .first_comment_file // empty' instagram/queue.json)
             if [ -n "$TAGFILE" ] && [ -f "$TAGFILE" ]; then
               TAGS=$(cat "$TAGFILE")
+              # 2026-12-09 전도사님: 게시 직후 바로 달면 스팸처럼 보여(12/8 계정 잠김) 5분쯤 뒤에(4~6분) 단다
+              WAIT=$((240 + RANDOM % 121)); echo "  ⏳ 해시태그 댓글은 ${WAIT}초 뒤에"; sleep "$WAIT"
               CRESP=$(curl -s -X POST "$API/$MEDIA_ID/comments" \
                 --data-urlencode "message=$TAGS" \
                 -d "access_token=$IG_TOKEN")
