@@ -300,7 +300,7 @@
 
 <script src="../assets/vendor/three-r128.min.js"></script>
 <script src="../assets/wooljigi-3d.js?v=1207b"></script>
-<script src="../assets/holo-models.js?v=1208f"></script>
+<script src="../assets/holo-models.js?v=1209a"></script>
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
@@ -365,7 +365,7 @@ const J = { explode: false, section: false, hidden: false, hideA: 0, look: 0, st
 
 // ---------- 손 판정 기준 ----------
 // 기본값은 12/6까지 실제 녹화로 맞춘 값. 「손 맞추기」를 하면 그 사람 손에 맞춰 바뀌고 이 기기에 저장된다
-const BUILD = "1208f";
+const BUILD = "1209a";
 // 동작 나누기(12/7 전도사님 「잡는 것 따로, 360도 돌리는 것 따로」): 집은 손은 옮기기만 하고 손을 기울여도 돌리지 않는다. 돌리기는 주먹으로
 const ROTATE_WITH_HAND = false, DIAL_GESTURE = false;
 // 검지 = 돌려 보기(12/7 전도사님 결정): 검지 하나에 「스치면 굴리기·대면 붙어서 옮기기·이름표 고르기」가 겹쳐, 천천히 돌려 보려 하면 손가락에 붙어 멈춘 것처럼 보였다.
@@ -994,6 +994,14 @@ const MODELS = [
       out: "「내가 네게 줄 증거판을 궤 속에 둘지며」(출 25:16). 증거판이 빠지면 궤 속이 비어요." },
     manna: { n: "만나 항아리", side: 1, d: "만나를 담은 금 항아리(히 9:4).", say: /만나|항아리/, out: "궤 안에 만나를 담은 금 항아리가 있었어요(히 9:4)." },
     rod: { n: "아론의 지팡이", side: 1, d: "아론의 싹난 지팡이(히 9:4).", say: /지팡이/, out: "궤 안에 아론의 싹난 지팡이가 있었어요(히 9:4)." } } },
+  // RUN 블록 로고(12/9): 수련회 주제 RUN(히 12:1-2). 글자마다 한 부품, 길 끝에 결승점 십자가
+  { id: "run", name: "RUN 블록 로고", sub: "RUN · 히브리서 12:1-2", basic: ["R", "N", "cross"], parts: {
+    R: { n: "R", side: -1, d: "RUN의 첫 글자예요. 「인내로써 우리 앞에 당한 경주를 하며」(히 12:1).", kids: "네모 블록들" },
+    U: { n: "U", side: 1, d: "RUN의 가운데 글자예요. 「모든 무거운 것과 얽매이기 쉬운 죄를 벗어 버리고」(히 12:1).", kids: "네모 블록들" },
+    N: { n: "N", side: 1, d: "RUN의 끝 글자예요. 글자를 집어 빼거나 블록으로 흩어 볼 수 있어요.", kids: "네모 블록들" },
+    cross: { n: "결승점 십자가", side: 1, d: "달려갈 곳이에요. 「믿음의 주요 또 온전하게 하시는 이인 예수를 바라보자」(히 12:2).", say: /십자가|결승/, kids: "금빛 블록들",
+      out: "「예수를 바라보자」(히 12:2). 바라볼 곳이 없으면 어디로 달릴지 알 수 없어요." },
+    ground: { n: "경주 길", side: -1, d: "「우리 앞에 당한 경주」(히 12:1)를 달리는 길이에요.", say: /경주길|달리는길|바닥/, out: "길이 빠졌어요. 「우리 앞에 당한 경주」(히 12:1)." } } },
   // 티셔츠(12/8): 시안 그림은 끌어다 놓거나 메뉴 「시안 불러오기」로 이 기기 안에서만 읽는다(사이트에는 그림이 없다)
   { id: "shirt", name: "티셔츠", sub: "T-SHIRT · 시안 끼워 보기", basic: ["logo", "print"], parts: {
     logo: { n: "앞 로고", side: 1, d: "가슴에 들어가는 로고예요. 시안 그림을 끌어다 놓으면 바뀌어요.", say: /로고|앞면/, out: "민무늬 앞판이 돼요." },
@@ -1007,6 +1015,7 @@ const MODELS = [
   { id: "program", name: "수련회 프로그램", sub: "PROGRAM · 순서 빼고 옮겨 보기", basic: [], parts: {}, noTags: true, freeParts: true }];
 const PROGRAM = MODELS.findIndex(m => m.id === "program");
 const SHIRT = MODELS.findIndex(m => m.id === "shirt");
+const RUNM = MODELS.findIndex(m => m.id === "run");
 const SHIRT_COLORS = [["#F4EFE8", "흰색", /흰|하얀|화이트/], ["#2A2A2A", "검은색", /검은|검정|블랙/], ["#1B1840", "남색", /남색|네이비/], ["#9AA3AD", "회색", /회색|그레이/], ["#E9DCC4", "베이지", /베이지|크림/], ["#1F3A5F", "진청", /진청|청색|파란/], ["#7A1F2B", "버건디", /버건디|자주|와인/]];
 let PARTS = KEEPER_PARTS, PART_IDS = Object.keys(PARTS), BASIC = ["cross", "bucket", "body"];
 let tagEls = {};
@@ -1326,6 +1335,23 @@ const partName = id => (PARTS[id] ? PARTS[id].n : id);
 // 폴더마다 시안 하나: 이름에 logo·로고·front·앞이 있으면 앞 로고, back·뒷·등이 있으면 뒷면. dark가 들어간 그림은 어두운 천용
 J.designs = []; J.design = -1; J.shirtC = 0;
 const IMG_RE = /\.(png|jpe?g|webp|svg)$/i;
+// 기본 시안(12/9): 「RUN」 블록 로고를 캔버스에 그려 티셔츠 앞 로고·뒷면에 붙인다. 밝은 옷·어두운 옷 둘 다
+function runLogoArt(big, dark) {
+  const FONT = 'system-ui, "Malgun Gothic", sans-serif', c = document.createElement("canvas"); c.width = c.height = 512; const x = c.getContext("2d"), u = big ? 22 : 26;
+  const VX = { R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"], U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], N: ["#...#", "##..#", "#.#.#", "#.#.#", "#..##", "#...#", "#...#"] };
+  const COL = { R: ["#f2553c", "#c93f2b"], U: ["#45c463", "#2f9a49"], N: ["#34b6ee", "#218cc0"] }, tw = 17 * u, x0 = (512 - tw - (big ? 3.4 * u : 0)) / 2, y0 = big ? 120 : 150;
+  let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const cube = (px, py, a, b) => { x.fillStyle = b; x.fillRect(px + u * 0.16, py + u * 0.16, u, u); x.fillStyle = a; x.fillRect(px, py, u, u); x.fillStyle = "rgba(255,255,255," + (0.08 + rnd() * 0.2).toFixed(2) + ")"; x.fillRect(px, py, u, u * 0.28); x.fillStyle = "rgba(0,0,0,.14)"; x.fillRect(px, py + u * 0.78, u, u * 0.22); };
+  ["R", "U", "N"].forEach((ch, li) => VX[ch].forEach((row, r) => { for (let i = 0; i < 5; i++) if (row[i] === "#") cube(x0 + (li * 6 + i) * u, y0 + r * u, COL[ch][0], COL[ch][1]); }));
+  if (big) { const cx = x0 + 18.2 * u, cy = y0 - u; for (let k = 0; k < 8; k++) cube(cx, cy + k * u, "#f7c832", "#c9961a"); cube(cx - u, cy + 2 * u, "#f7c832", "#c9961a"); cube(cx + u, cy + 2 * u, "#f7c832", "#c9961a"); }
+  x.fillStyle = dark ? "#fdf6e3" : "#22303c";
+  for (let k = 0; k < (big ? 13 : 9); k++) x.fillRect(x0 + k * u * 1.7, y0 + 7.6 * u, u * 1.1, u * 0.3);   // 경주 길 점선
+  x.font = `bold ${big ? 34 : 30}px ${FONT}`; x.textAlign = "center"; x.fillText("HEBREWS 12:1-2", 256, y0 + 9.6 * u + 8);
+  if (big) { x.font = `bold 30px ${FONT}`; x.fillText("예수를 바라보자", 256, y0 + 9.6 * u + 52); }
+  return c.toDataURL("image/png");
+}
+const userDesigns = () => J.designs.some(d => !d.builtin);   // 기본 시안(RUN 블록)만 있을 때는 메뉴가 「시안 불러오기」로 남는다
+J.designs.push({ name: "RUN 블록", builtin: true, front: { light: runLogoArt(false, false), dark: runLogoArt(false, true) }, back: { light: runLogoArt(true, false), dark: runLogoArt(true, true) } });
 async function dropFiles(dt) {
   const out = [], ents = [...(dt.items || [])].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
   if (!ents.length) return [...(dt.files || [])].map(f => ({ f, path: f.webkitRelativePath || f.name }));
@@ -1467,6 +1493,7 @@ function setModel(i, quiet) {
   spawnT = performance.now(); flash();
   if (!quiet) { sfx("swipe"); toast(M.name); }
   bbEv("model", M.id); syncSheet();
+  if (M.id === "shirt" && J.design < 0 && J.designs.length) applyDesign(0, true);   // 처음 띄울 때 기본 시안(RUN 블록)
 }
 function setShirtColor(i) {
   J.shirtC = ((i % SHIRT_COLORS.length) + SHIRT_COLORS.length) % SHIRT_COLORS.length; if (api && api.setShirtColor) api.setShirtColor(SHIRT_COLORS[J.shirtC][0]);
@@ -1523,12 +1550,12 @@ function syncSheet() {
   $("mSound").textContent = J.sound ? "소리: 켬" : "소리: 끔"; $("mSound").classList.toggle("on", J.sound);
   $("mDial").textContent = "다이얼: " + DIALS[J.dialParam].name;
   $("mInfo").textContent = infoAlways ? "정보: 늘 보기" : "정보: 손짓 때만"; $("mInfo").classList.toggle("on", infoAlways);
-  $("mDesign").textContent = MODELS[J.model].id === "program" ? "일정 불러오기" : J.designs.length && MODELS[J.model].id === "shirt" ? `다음 시안 · ${J.designs.length}개` : "시안 불러오기";
+  $("mDesign").textContent = MODELS[J.model].id === "program" ? "일정 불러오기" : userDesigns() && MODELS[J.model].id === "shirt" ? `다음 시안 · ${J.designs.length}개` : "시안 불러오기";
   $("mStage").textContent = "자라기 · " + STAGES[J.stage]; $("mNext").textContent = "다음 모형 · " + MODELS[(J.model + 1) % MODELS.length].name;
 }
 $("bMenu").onclick = () => { sheet.hidden = !sheet.hidden; $("bMenu").classList.toggle("on", !sheet.hidden); syncSheet(); };
 [["mExplode", () => setExplode(!J.explode)], ["mSection", () => setSection(!J.section)], ["mScan", () => startScan()], ["mNext", () => setModel(J.model + 1), true], ["mLook", () => setLook(J.look + 1), true], ["mStage", () => ACT.grow(), true], ["mSpin", () => toggleSpin(), true],
-  ["mDesign", () => (J.designs.length && MODELS[J.model].id === "shirt" ? applyDesign(J.design + 1) : $("designPick").click())],
+  ["mDesign", () => (userDesigns() && MODELS[J.model].id === "shirt" ? applyDesign(J.design + 1) : $("designPick").click())],
   ["mShot", () => shoot()], ["mClock", () => showClock()], ["mVerse", () => showVerse()], ["mDismiss", () => (J.hidden ? summon() : dismiss())], ["mAll", resetAll], ["mTut", () => tutStart()], ["mPart", () => (PT && !PT.off ? particlesOff() : particlesOn())], ["mHands", () => { handsWant = handsWant === 0 ? (numHandsNow() === 1 ? 2 : 1) : handsWant === 1 ? 2 : 0; store.set("holo-hands", String(handsWant)); applyNumHands(); toast(handsWant === 1 ? "손 하나만 찾아요(빠르게)" : handsWant === 2 ? "손 둘까지 찾아요" : "카메라에 따라 저절로"); }, true], ["mCal", () => calStart()], ["mRec", () => bbSave()], ["mCalReset", () => calReset()], ["mInfo", () => { infoAlways = !infoAlways; store.set("holo-info", infoAlways ? "always" : "gesture"); reveal(3000); toast(infoAlways ? "이름표·버튼을 늘 보여요" : "손짓하거나 화면을 건드릴 때만 보여요"); }, true],
   ["mSound", () => { J.sound = !J.sound; if (!J.sound) try { speechSynthesis.cancel(); } catch (_) {} }, true], ["mDial", () => { J.dialParam = (J.dialParam + 1) % DIALS.length; }, true]]
   .forEach(([id, fn, keep]) => { $(id).onclick = () => { audioOn(); fn(); syncSheet(); if (!keep) closeSheet(); }; });
@@ -1858,7 +1885,7 @@ function readRef(ref) { const ps = /^시편/.test(ref); return ref.replace(/(\d+
 const CMDS = [
   [/취소|아니/, () => (answer(false), "취소했어요"), () => !!J.modal],            // 확인 창이 떠 있을 때만
   [/저장|^응|^네|좋아|확인/, () => (answer(true), "저장했어요"), () => !!J.modal],
-  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야, 그리고 언약궤에서는 속죄소 빼 줘, 다시 끼워, 채 분해, 다 끼워, 뭐 빠졌어 같은 말을 알아들어요"],
+  [/도움말|도와|뭘할수|뭐할수|할수있/, () => "분해, 합쳐, 단면, 스캔, 돌려 줘, 멈춰, 크게, 작게, 다음, 사진, 치워, 나와, 오늘 말씀, 몇 시야, 블록 로고, 티셔츠, 그리고 언약궤에서는 속죄소 빼 줘, 다시 끼워, 채 분해, 다 끼워, 뭐 빠졌어 같은 말을 알아들어요"],
   [/오늘.*(말씀|큐티|구절)|말씀.*(뭐|보여|읽어|알려)|큐티/, () => showVerse(true).then(q => (q ? `오늘의 말씀은 ${readRef(q.ref)}입니다. ${q.text}` : "오늘 말씀을 불러오지 못했어요"))],
   [/몇시에끝|끝나는시간|언제끝|몇시까지/, () => api.programEnds().map(d => `${josa(d.name, "은", "는")} ${d.end}`).join(", ") + "에 끝나요", () => MODELS[J.model].id === "program" && !!api.programEnds],
   [/몇시|시간/, () => { showClock(); const d = new Date(); return `지금은 ${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}시 ${d.getMinutes()}분입니다`; }],
@@ -1887,10 +1914,11 @@ const CMDS = [
   [/작게|줄여|축소/, () => (smaller(), "줄였어요")],
   [/다음단계|자라|성장/, () => (MODELS[J.model].id !== "keeper" ? "자라기는 우물지기만 해요" : (ACT.grow(), STAGES[J.stage] + " 모습이에요"))],
   [/티셔츠|셔츠|티샤쓰/, () => { setModel(SHIRT); const c = SHIRT_COLORS.findIndex(x => x[2].test(J.lastSaid || "")); if (c >= 0) return "티셔츠를 " + setShirtColor(c) + "으로 바꿨어요";
-    return J.designs.length ? "티셔츠예요. 「다음 시안」이라고 하면 바꿔요" : "티셔츠예요. 시안 그림을 화면에 끌어다 놓으면 붙여 드려요"; }],
+    return userDesigns() ? "티셔츠예요. 「다음 시안」이라고 하면 바꿔요" : "티셔츠예요. 런 블록 로고를 붙여 봤어요. 시안 그림을 화면에 끌어다 놓으면 바꿔 드려요"; }],
   [/다음시안|시안바꿔|다른시안|시안넘겨/, () => (J.designs.length ? applyDesign(J.design + 1) + " 시안이에요" : "아직 시안이 없어요. 그림을 화면에 끌어다 놓아 주세요")],
   [/이전시안|전시안/, () => (J.designs.length ? applyDesign(J.design - 1) + " 시안이에요" : "아직 시안이 없어요")],
   [/(흰|하얀|화이트|검은|검정|블랙|남색|네이비|회색|그레이|베이지|크림|진청|청색|파란|버건디|자주|와인)/, () => { const i = SHIRT_COLORS.findIndex(x => x[2].test(J.lastSaid || "")); return i >= 0 ? setShirtColor(i) + "으로 바꿨어요" : ""; }, () => MODELS[J.model].id === "shirt"],
+  [/블록로고|로고블록|런로고|런블록|알유엔|RUN|블록/i, () => (setModel(RUNM), "런 블록 로고예요. 인내로써 우리 앞에 당한 경주를 하며, 예수를 바라보자. 히브리서 12장 1절에서 2절")],
   [/프로그램|일정|시간표|순서표/, () => { setModel(PROGRAM); return "수련회 프로그램이에요. 순서를 빼 보거나 옮겨 보세요"; }],
   [/방주/, () => (setModel(1), "노아의 방주예요. 고페르 나무로 지은 상 중 하 삼층 배예요")],
   [/언약궤|법궤|증거궤/, () => (setModel(2), "언약궤예요. 속죄소 위 두 그룹 사이에서 말씀하신다고 하셨어요")],
@@ -2531,7 +2559,7 @@ async function begin(want) {
   audioOn();
   bootUp().then(() => {
     stage.classList.remove("spawn"); void stage.offsetWidth; stage.classList.add("spawn"); spawnT = performance.now();
-    setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); if (tutWanted) tutStart(); else startScan(true); if (W >= 900 && H >= 600) { showClock(); showVerse(true); } }, 2050);
+    setTimeout(() => { stage.classList.remove("spawn"); api && api.play("wave"); if (tutWanted) tutStart(); else startScan(true); openHashModel(); if (W >= 900 && H >= 600) { showClock(); showVerse(true); } }, 2050);
   });
   showFlipIfTwo();
   statusText.textContent = "손 인식 불러오는 중";
@@ -2549,6 +2577,9 @@ async function begin(want) {
   }
   restartLoop();
 }
+// 주소 끝에 #run · #shirt 처럼 모형 이름을 붙이면 켜진 뒤 그 모형부터 띄운다(12/9)
+function openHashModel() { const wi = MODELS.findIndex(m => m.id === (location.hash || "").slice(1).toLowerCase()); if (wi > 0) setModel(wi); }
+window.addEventListener("hashchange", openHashModel);
 let tutWanted = false;
 $("goTut").onclick = () => { tutWanted = true; begin("user"); };
 $("go").onclick = () => begin("user");

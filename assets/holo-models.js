@@ -197,6 +197,44 @@ window.mountHoloModel = function (stage, kind) {
     SUBOK = {}; FIT = 1.1; PIVOT_Y = PR.top - 1.5;
     INFO = "블록을 집어 빼면 뒤 순서가 당겨지고, 다른 블록 옆에 놓으면 그 자리로 옮겨져요. 일정 파일(txt·json)을 끌어다 놓으면 이 기기 안에서만 읽어요";
     root.rotation.y = 0;
+  } else if (kind === "run") {
+    // ---------- RUN 블록 로고(12/9): 수련회 주제 「RUN」(히 12:1-2)을 네모 블록으로 쌓은 글자. 글자마다 한 부품이고, 부품 안 분해를 하면 블록이 낱낱이 흩어진다.
+    // 길 끝에는 결승점 십자가(「예수를 바라보자」 히 12:2). 블록 무늬는 여기서 직접 만든 16칸 무늬다 ----------
+    var bs = 0.17, gy = 0.22;
+    var VX = { R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"], U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], N: ["#...#", "##..#", "#.#.#", "#.#.#", "#..##", "#...#", "#...#"] };
+    var rseed = 7; function rnd() { rseed = (rseed * 16807) % 2147483647; return rseed / 2147483647; }
+    function pixTex(rep) {   // 밝기만 다른 16x16 픽셀 무늬(재질 색과 곱해진다)
+      var c = document.createElement("canvas"); c.width = c.height = 16; var x = c.getContext("2d");
+      for (var i = 0; i < 16; i++) for (var j = 0; j < 16; j++) { var v = 196 + Math.floor(rnd() * 5) * 14; if (i === 0 || j === 0 || i === 15 || j === 15) v -= 46; x.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; x.fillRect(i, j, 1, 1); }
+      var t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding;
+      if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+      return t;
+    }
+    function blockMat(part, c, k, rep) { var m = M(part, c, { r: 0.88, k: k }); if (!m.map) m.map = pixTex(rep); return m; }
+    var COL = { R: [0xf2553c, 0xe04a34, 0xff6a4d], U: [0x45c463, 0x39b257, 0x58d676], N: [0x34b6ee, 0x2aa3da, 0x55c8f8] };
+    var LX = { R: -1.62, U: -0.47, N: 0.68 }, EXV = { R: [-0.55, 0.15, 0.1], U: [0, 0.6, 0], N: [0.35, 0.15, 0.1] };
+    ["R", "U", "N"].forEach(function (ch) {
+      var g = group(ch, [LX[ch] + bs * 2, gy + bs * 7 + 0.1, bs], EXV[ch]);
+      VX[ch].forEach(function (row, r) {
+        for (var cx = 0; cx < 5; cx++) if (row.charAt(cx) === "#") for (var dz = 0; dz < 2; dz++) {
+          var k = Math.floor(rnd() * 3);
+          box(bs * 0.985, bs * 0.985, bs * 0.985, blockMat(ch, COL[ch][k], k), LX[ch] + cx * bs, gy + (6 - r + 0.5) * bs, (dz - 0.5) * bs, g);
+        }
+      });
+    });
+    // 결승점 십자가: 길 끝에 선 금빛 블록 십자가
+    var cg = group("cross", [1.98, gy + bs * 8.2, bs], [0.7, 0.35, 0]), cxx = 1.98;
+    for (var cy = 0; cy < 8; cy++) for (var cz = 0; cz < 2; cz++) { var ck = Math.floor(rnd() * 3); box(bs * 0.985, bs * 0.985, bs * 0.985, blockMat("cross", [0xf7c832, 0xe9b520, 0xffd84f][ck], ck), cxx, gy + (cy + 0.5) * bs, (cz - 0.5) * bs, cg); }
+    [-1, 1].forEach(function (sx) { for (var cz = 0; cz < 2; cz++) { var ck = Math.floor(rnd() * 3); box(bs * 0.985, bs * 0.985, bs * 0.985, blockMat("cross", [0xf7c832, 0xe9b520, 0xffd84f][ck], ck), cxx + sx * bs, gy + 5.5 * bs, (cz - 0.5) * bs, cg); } });
+    // 경주 길: 풀 블록 띠 위에 흰 점선 길이 십자가 쪽으로 이어진다
+    var gg = group("ground", [-0.9, gy - 0.05, 0.62], [0, -0.55, 0]), gw = 4.6, gd = 1.36;
+    box(gw, bs * 0.45, gd, blockMat("ground", 0x58b84a, 0, [27, 8]), 0.16, gy - bs * 0.225, 0, gg);
+    box(gw, bs * 0.9, gd, blockMat("ground", 0x8a5a35, 1, [27, 8]), 0.16, gy - bs * 0.45 - bs * 0.45, 0, gg);
+    for (var q = 0; q < 12; q++) box(bs * 1.1, 0.012, bs * 0.5, M("ground", 0xfdf6e3, { r: 0.9 }), -1.92 + q * 0.34, gy + 0.008, 0.46, gg);
+    SUBOK = { R: 1, U: 1, N: 1, cross: 1 };
+    FIT = 1.02; PIVOT_Y = gy + bs * 3.6;
+    INFO = "「인내로써 우리 앞에 당한 경주를 하며 믿음의 주요 또 온전하게 하시는 이인 예수를 바라보자」(히 12:1-2)\n글자를 집어 빼거나, 「분해」로 블록을 흩어 보세요";
+    root.rotation.y = -0.32;
   } else {
     // ---------- 언약궤: 길이 두 규빗 반, 너비·높이 한 규빗 반(출 25:10) — 1규빗 = 0.8 ----------
     var c = 0.8, LL = 2.5 * c, WW = 1.5 * c, HH = 1.5 * c, gold = 0xe9b934, gOpt = { r: 0.32, m: 0.85 }, base = -0.15;
