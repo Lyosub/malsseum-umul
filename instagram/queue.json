@@ -972,7 +972,7 @@
       "id": "2026-12-06-verse",
       "type": "carousel",
       "publish_at": "2026-12-08 19:30",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-12-06-verse.txt",
       "first_comment_file": "instagram/captions/2026-12-06-verse.tags.txt",
       "images": [
@@ -987,17 +987,21 @@
         "instagram/2026-12-06-verse-09.jpg",
         "instagram/2026-12-06-verse-10.jpg"
       ],
-      "note": "말씀게시물 — 12/6 설교 「말씀대로」(눅 1:30-38). 10장 캐러셀, 4장 눅 1:37, 5~7장 대지 제목 그대로, 8장 약속 셋, 10장 이번 주 찬양(피아워십). 배경 밤의 갈릴리 마을(GPT). 전도사님 컨펌 2026-12-01."
+      "note": "말씀게시물 — 12/6 설교 「말씀대로」(눅 1:30-38). 10장 캐러셀, 4장 눅 1:37, 5~7장 대지 제목 그대로, 8장 약속 셋, 10장 이번 주 찬양(피아워십). 배경 밤의 갈릴리 마을(GPT). 전도사님 컨펌 2026-12-01.",
+      "media_id": "18141899281629896",
+      "posted_at": "2026-12-09 10:31"
     },
     {
       "id": "2026-12-09-qt",
       "type": "story",
       "publish_at": "2026-12-09 07:00",
-      "status": "pending",
+      "status": "posted",
       "images": [
         "instagram/qt/2026-12-09.jpg"
       ],
-      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py."
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py.",
+      "media_id": "18359093407264324",
+      "posted_at": "2026-12-09 10:31"
     },
     {
       "id": "2026-12-10-qt",
