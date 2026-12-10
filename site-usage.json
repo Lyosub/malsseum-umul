@@ -15,20 +15,16 @@
       "count": 17
     },
     "devotion": {
-      "users": 2,
-      "count": 2
+      "users": 1,
+      "count": 1
     },
     "memorize": {
       "users": 1,
-      "count": 1
-    },
-    "note_gratitude": {
-      "users": 1,
-      "count": 1
+      "count": 2
     },
     "note_greeting": {
-      "users": 2,
-      "count": 2
+      "users": 1,
+      "count": 1
     },
     "note_prayer": {
       "users": 1,
@@ -36,11 +32,7 @@
     },
     "odyssey": {
       "users": 1,
-      "count": 2
-    },
-    "qt_reflection": {
-      "users": 1,
-      "count": 1
+      "count": 9
     },
     "quiz": {
       "users": 1,
@@ -48,7 +40,7 @@
     },
     "verse_draw": {
       "users": 3,
-      "count": 10
+      "count": 8
     }
   },
   "weekly": [
@@ -122,9 +114,9 @@
       "week_start": "2026-12-07",
       "active": 3,
       "attendance_users": 3,
-      "attendance_count": 7
+      "attendance_count": 9
     }
   ],
-  "generated_kst": "2026-12-10 21:40",
+  "generated_kst": "2026-12-11 07:40",
   "ok": true
 }
