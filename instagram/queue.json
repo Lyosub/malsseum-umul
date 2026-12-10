@@ -1019,13 +1019,15 @@
       "id": "2026-12-06-cartoon",
       "type": "image",
       "publish_at": "2026-12-10 19:30",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-12-06-cartoon.txt",
       "first_comment_file": "instagram/captions/2026-12-06-cartoon.tags.txt",
       "images": [
         "instagram/2026-12-06-cartoon.jpg"
       ],
-      "note": "말씀카툰 #012 「잊지 않으셨어」 — 12/6 설교. 저녁 버스 정류장에서 지키지 않은 약속 때문에 시무룩하던 지호가 성탄 별을 보고 하나님은 약속을 잊지 않으심을 떠올린다. 하단 띠 눅 1:37. 전도사님 컨펌 2026-12-01."
+      "note": "말씀카툰 #012 「잊지 않으셨어」 — 12/6 설교. 저녁 버스 정류장에서 지키지 않은 약속 때문에 시무룩하던 지호가 성탄 별을 보고 하나님은 약속을 잊지 않으심을 떠올린다. 하단 띠 눅 1:37. 전도사님 컨펌 2026-12-01.",
+      "media_id": "17917746531473783",
+      "posted_at": "2026-12-10 19:32"
     },
     {
       "id": "2026-12-11-qt",
