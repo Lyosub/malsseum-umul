@@ -3,9 +3,9 @@
   "players": 15,
   "active_24h": 1,
   "saved_24h": 1,
-  "visitors_24h": 1,
+  "visitors_24h": 0,
   "new_24h": 0,
-  "steps_24h": 5,
+  "steps_24h": 0,
   "active_7d": 1,
   "chapters": {
     "1편 모세와 함께 (10장)": {
@@ -40,6 +40,6 @@
   "stuck": [],
   "errors_24h": 0,
   "errors_fixed_24h": 0,
-  "generated_kst": "2026-12-11 21:40",
+  "generated_kst": "2026-12-12 07:40",
   "ok": true
 }
