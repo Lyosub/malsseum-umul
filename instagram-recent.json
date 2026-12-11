@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-10 19:30",
+  "generated_kst": "2026-12-11 20:37",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 143,
     "follows_count": 108,
-    "media_count": 203
+    "media_count": 205
   },
   "posts": [
+    {
+      "id": "17917746531473783",
+      "type": "FEED",
+      "media_type": "IMAGE",
+      "timestamp_utc": "2026-12-10T10:32:36+0000",
+      "permalink": "https://www.instagram.com/p/Dgw8mkroSKS/",
+      "caption_first_line": "지키지 않은 약속 때문에 마음이 상한 적이 있나요?",
+      "likes": 4,
+      "comments": 1
+    },
     {
       "id": "18141899281629896",
       "type": "FEED",
@@ -245,16 +255,6 @@
       "timestamp_utc": "2026-11-14T04:02:49+0000",
       "permalink": "https://www.instagram.com/reel/DftTTo-Cpp1/",
       "caption_first_line": "광야에서 40년을 떠돈 백성에게는 아직 자기 밭이 없었습니다.",
-      "likes": 7,
-      "comments": 1
-    },
-    {
-      "id": "17944994532099003",
-      "type": "FEED",
-      "media_type": "IMAGE",
-      "timestamp_utc": "2026-11-12T10:32:26+0000",
-      "permalink": "https://www.instagram.com/p/Dfo2Vxkke6t/",
-      "caption_first_line": "\"기도할게.\" 그 말, 진짜로 해 본 적 있나요?",
       "likes": 7,
       "comments": 1
     }
