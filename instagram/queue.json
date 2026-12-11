@@ -1042,6 +1042,16 @@
       "posted_at": "2026-12-11 07:02"
     },
     {
+      "id": "2026-12-11-bethlehem-story",
+      "type": "story",
+      "publish_at": "2026-12-11 20:05",
+      "status": "pending",
+      "images": [
+        "instagram/2026-12-11-bethlehem-story.jpg"
+      ],
+      "note": "성탄 방탈출 「베들레헴의 밤」 알림 스토리 한 장(12/11 전도사님 「지금 올리자」). 게임 첫 화면 그림 + 「지금 열려 있어요 · 12월 23일까지」. 만든 곳 E:/temp/claude-work/bn-story/make_story.py"
+    },
+    {
       "id": "2026-12-12-qt",
       "type": "story",
       "publish_at": "2026-12-12 07:00",
