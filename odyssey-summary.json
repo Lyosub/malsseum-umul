@@ -3,9 +3,9 @@
   "players": 15,
   "active_24h": 1,
   "saved_24h": 1,
-  "visitors_24h": 1,
+  "visitors_24h": 0,
   "new_24h": 0,
-  "steps_24h": 0,
+  "steps_24h": 27,
   "active_7d": 1,
   "chapters": {
     "1편 모세와 함께 (10장)": {
@@ -34,12 +34,12 @@
       "16장 클리어": 2
     },
     "8편 다윗 왕 (13장)": {
-      "2장 클리어": 1
+      "8장 클리어": 1
     }
   },
   "stuck": [],
   "errors_24h": 0,
   "errors_fixed_24h": 0,
-  "generated_kst": "2026-12-13 21:40",
+  "generated_kst": "2026-12-14 05:19",
   "ok": true
 }
