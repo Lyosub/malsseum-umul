@@ -12,7 +12,7 @@
   "features_7d": {
     "attendance": {
       "users": 3,
-      "count": 12
+      "count": 13
     },
     "devotion": {
       "users": 1,
@@ -20,7 +20,7 @@
     },
     "memorize": {
       "users": 1,
-      "count": 4
+      "count": 5
     },
     "note_prayer": {
       "users": 1,
@@ -108,11 +108,11 @@
     },
     {
       "week_start": "2026-12-14",
-      "active": 1,
-      "attendance_users": 1,
-      "attendance_count": 1
+      "active": 2,
+      "attendance_users": 2,
+      "attendance_count": 3
     }
   ],
-  "generated_kst": "2026-12-14 21:40",
+  "generated_kst": "2026-12-15 07:40",
   "ok": true
 }
