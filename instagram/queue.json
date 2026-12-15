@@ -1103,6 +1103,27 @@
       "posted_at": "2026-12-15 07:02"
     },
     {
+      "id": "2026-12-15-advent3",
+      "type": "carousel",
+      "publish_at": "2026-12-15 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-15-advent3.txt",
+      "first_comment_file": "instagram/captions/2026-12-15-advent3.tags.txt",
+      "images": [
+        "instagram/2026-12-15-advent3-01.jpg",
+        "instagram/2026-12-15-advent3-02.jpg",
+        "instagram/2026-12-15-advent3-03.jpg",
+        "instagram/2026-12-15-advent3-04.jpg",
+        "instagram/2026-12-15-advent3-05.jpg",
+        "instagram/2026-12-15-advent3-06.jpg",
+        "instagram/2026-12-15-advent3-07.jpg",
+        "instagram/2026-12-15-advent3-08.jpg",
+        "instagram/2026-12-15-advent3-09.jpg",
+        "instagram/2026-12-15-advent3-10.jpg"
+      ],
+      "note": "대림절 셋째 주일 특별 게시물(12/13 연합예배로 설교 없는 주) 10장 — 세 번째 초·기쁨의 주일·빌 4:4-5·눅 2:10-11·이번 주 이렇게·기도문. 전도사님 컨펌 2026-12-15."
+    },
+    {
       "id": "2026-12-16-qt",
       "type": "story",
       "publish_at": "2026-12-16 07:00",
