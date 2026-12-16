@@ -1148,6 +1148,18 @@
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00, 전도사님 2026-12-02 지시). 본문은 assets/qt-data.js 그대로, 만든 도구 E:/temp/claude-work/qt-story/make_qt_one.py."
     },
     {
+      "id": "2026-12-17-cartoon",
+      "type": "image",
+      "publish_at": "2026-12-17 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-17-cartoon.txt",
+      "first_comment_file": "instagram/captions/2026-12-17-cartoon.tags.txt",
+      "images": [
+        "instagram/2026-12-17-cartoon.jpg"
+      ],
+      "note": "말씀카툰 #013 「누구 생일이야?」 — 성탄 카툰(12/13 연합예배로 지난 설교 없음, 전도사님 12/16 결정). 저녁 거실 트리 앞에서 선물만 세던 지호가 물방울의 「성탄절은 누구 생일이야?」에 별을 보고 예수님을 떠올린다. 하단 띠 눅 2:11. 3컷 물방울은 GPT 수정본(v2). 전도사님 컨펌 2026-12-16."
+    },
+    {
       "id": "2026-12-18-qt",
       "type": "story",
       "publish_at": "2026-12-18 07:00",
