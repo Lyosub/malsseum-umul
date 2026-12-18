@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-17 11:31",
+  "generated_kst": "2026-12-18 10:31",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 143,
     "follows_count": 107,
-    "media_count": 207
+    "media_count": 209
   },
   "posts": [
+    {
+      "id": "18385999384241776",
+      "type": "FEED",
+      "media_type": "IMAGE",
+      "timestamp_utc": "2026-12-17T10:32:35+0000",
+      "permalink": "https://www.instagram.com/p/DhC-KdfoDWo/",
+      "caption_first_line": "성탄절을 기다리며 무엇이 가장 먼저 떠오르나요?",
+      "likes": 5,
+      "comments": 1
+    },
     {
       "id": "18137764381687677",
       "type": "FEED",
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/reel/DfwkunIlBvn/",
       "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「감사의 광주리」 (신명기 26장 1-11절)",
       "likes": 6,
-      "comments": 1
-    },
-    {
-      "id": "18128814011311768",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-15T02:03:12+0000",
-      "permalink": "https://www.instagram.com/reel/DfvqXkylcvk/",
-      "caption_first_line": "중등부가 한 주 동안 담은 감사 🧺",
-      "likes": 7,
       "comments": 1
     }
   ]
