@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-19 10:24",
+  "generated_kst": "2026-12-20 10:05",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
-    "followers_count": 143,
-    "follows_count": 107,
-    "media_count": 209
+    "followers_count": 147,
+    "follows_count": 106,
+    "media_count": 210
   },
   "posts": [
+    {
+      "id": "18122357519049254",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-19T04:04:09+0000",
+      "permalink": "https://www.instagram.com/reel/DhHbNbchJj2/",
+      "caption_first_line": "예수님이 오시기 1,400년쯤 전, 이스라엘 백성은 광야에서 천막을 치고 살았습니다.",
+      "likes": 19,
+      "comments": 1
+    },
     {
       "id": "18385999384241776",
       "type": "FEED",
@@ -25,7 +35,7 @@
       "timestamp_utc": "2026-12-15T10:33:14+0000",
       "permalink": "https://www.instagram.com/p/Dg90ptJFj1g/",
       "caption_first_line": "대림절 셋째 주일, 세 번째 초를 밝히는 주간입니다.",
-      "likes": 11,
+      "likes": 12,
       "comments": 2
     },
     {
@@ -155,7 +165,7 @@
       "timestamp_utc": "2026-11-28T04:02:58+0000",
       "permalink": "https://www.instagram.com/reel/DgRWdhOK7c4/",
       "caption_first_line": "2,700년쯤 전, 가장 힘센 나라 앗수르가 유다 땅으로 쳐들어왔습니다.",
-      "likes": 7,
+      "likes": 8,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/p/Df1uZNmlftR/",
       "caption_first_line": "내가 애쓴 건데, 왜 \"주께서 주신\" 걸까요?",
       "likes": 11,
-      "comments": 1
-    },
-    {
-      "id": "17916200418551241",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-15T10:32:48+0000",
-      "permalink": "https://www.instagram.com/reel/DfwkunIlBvn/",
-      "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「감사의 광주리」 (신명기 26장 1-11절)",
-      "likes": 6,
       "comments": 1
     }
   ]
