@@ -1304,6 +1304,16 @@
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
     },
     {
+      "id": "2026-12-26-preview",
+      "type": "reels",
+      "publish_at": "2026-12-26 13:00",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-26-preview.txt",
+      "first_comment_file": "instagram/captions/2026-12-26-preview.tags.txt",
+      "video": "instagram/2026-12-26-preview.mp4",
+      "note": "설교 예고 숏츠 — 12/27 「복이 있나이다」(시 84:1-12) 배경: 해마다 시온으로 올라가던 길 → 먼 마을 → 메마른 골짜기. 제미나이 영상 3개(전도사님 생성), BGM 「따뜻함 5」, 20초. 전도사님 등록 지시 2026-12-23."
+    },
+    {
       "id": "2026-12-27-qt",
       "type": "story",
       "publish_at": "2026-12-27 07:00",
@@ -1312,6 +1322,16 @@
         "instagram/qt/2026-12-27.jpg"
       ],
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-27-recap",
+      "type": "reels",
+      "publish_at": "2026-12-27 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-27-recap.txt",
+      "first_comment_file": "instagram/captions/2026-12-27-recap.tags.txt",
+      "video": "instagram/2026-12-27-recap.mp4",
+      "note": "주일 설교 요약 릴스 — 12/27 「복이 있나이다」(시 84:1-12). 제미나이 영상 3개(전도사님 생성) + Claude 글자 + BGM 「희망 1」, 29.8초. 전도사님 등록 지시 2026-12-23."
     },
     {
       "id": "2026-12-28-qt",
@@ -1334,6 +1354,27 @@
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
     },
     {
+      "id": "2026-12-27-verse",
+      "type": "carousel",
+      "publish_at": "2026-12-29 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-27-verse.txt",
+      "first_comment_file": "instagram/captions/2026-12-27-verse.tags.txt",
+      "images": [
+        "instagram/2026-12-27-verse-01.jpg",
+        "instagram/2026-12-27-verse-02.jpg",
+        "instagram/2026-12-27-verse-03.jpg",
+        "instagram/2026-12-27-verse-04.jpg",
+        "instagram/2026-12-27-verse-05.jpg",
+        "instagram/2026-12-27-verse-06.jpg",
+        "instagram/2026-12-27-verse-07.jpg",
+        "instagram/2026-12-27-verse-08.jpg",
+        "instagram/2026-12-27-verse-09.jpg",
+        "instagram/2026-12-27-verse-10.jpg"
+      ],
+      "note": "말씀게시물 — 12/27 설교 「복이 있나이다」(시 84:1-12). 10장 캐러셀, 4장 시 84:12, 5~7장 대지 셋, 10장 이번 주 찬양(나의 삶은 복되다 - 어노인팅). 배경 GPT. 전도사님 등록 지시 2026-12-23."
+    },
+    {
       "id": "2026-12-30-qt",
       "type": "story",
       "publish_at": "2026-12-30 07:00",
@@ -1352,6 +1393,18 @@
         "instagram/qt/2026-12-31.jpg"
       ],
       "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+    },
+    {
+      "id": "2026-12-27-cartoon",
+      "type": "image",
+      "publish_at": "2026-12-31 19:30",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-27-cartoon.txt",
+      "first_comment_file": "instagram/captions/2026-12-27-cartoon.tags.txt",
+      "images": [
+        "instagram/2026-12-27-cartoon.jpg"
+      ],
+      "note": "말씀카툰 #014 「다시 걸을 수 있어」 — 12/27 설교 「복이 있나이다」. 겨울 오후 긴 돌계단, 하단 띠 시 84:6. 그림 GPT, 말풍선 Claude. 전도사님 등록 지시 2026-12-23."
     },
     {
       "id": "2027-01-01-qt",
