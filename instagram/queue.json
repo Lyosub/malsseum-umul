@@ -1260,6 +1260,18 @@
       "posted_at": "2026-12-23 07:02"
     },
     {
+      "id": "2026-12-23-eve",
+      "type": "image",
+      "publish_at": "2026-12-23 15:00",
+      "status": "pending",
+      "caption_file": "instagram/captions/2026-12-23-eve.txt",
+      "first_comment_file": "instagram/captions/2026-12-23-eve.tags.txt",
+      "images": [
+        "instagram/2026-12-23-eve.jpg"
+      ],
+      "note": "12/24 성탄이브 행사 안내 1장(저녁 7:30 지하 3층, 과일 모찌·타코야끼 만들기). 배경 GPT, 글자 Claude. 전도사님 컨펌·15시 게시 지시 2026-12-23."
+    },
+    {
       "id": "2026-12-24-qt",
       "type": "story",
       "publish_at": "2026-12-24 07:00",
