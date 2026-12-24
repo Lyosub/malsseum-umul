@@ -1,7 +1,7 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 0,
+  "active_today": 1,
   "active_7d": 2,
   "active_prev_7d": 5,
   "returned_7d": 2,
@@ -12,7 +12,7 @@
   "features_7d": {
     "attendance": {
       "users": 2,
-      "count": 7
+      "count": 8
     }
   },
   "weekly": [
@@ -86,9 +86,9 @@
       "week_start": "2026-12-21",
       "active": 2,
       "attendance_users": 2,
-      "attendance_count": 4
+      "attendance_count": 5
     }
   ],
-  "generated_kst": "2026-12-24 14:40",
+  "generated_kst": "2026-12-24 21:40",
   "ok": true
 }
