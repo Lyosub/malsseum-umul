@@ -1313,11 +1313,13 @@
       "id": "2026-12-26-preview",
       "type": "reels",
       "publish_at": "2026-12-26 13:00",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-12-26-preview.txt",
       "first_comment_file": "instagram/captions/2026-12-26-preview.tags.txt",
       "video": "instagram/2026-12-26-preview.mp4",
-      "note": "설교 예고 숏츠 — 12/27 「복이 있나이다」(시 84:1-12) 배경: 해마다 시온으로 올라가던 길 → 먼 마을 → 메마른 골짜기. 제미나이 영상 3개(전도사님 생성), BGM 「따뜻함 5」, 20초. 전도사님 등록 지시 2026-12-23."
+      "note": "설교 예고 숏츠 — 12/27 「복이 있나이다」(시 84:1-12) 배경: 해마다 시온으로 올라가던 길 → 먼 마을 → 메마른 골짜기. 제미나이 영상 3개(전도사님 생성), BGM 「따뜻함 5」, 20초. 전도사님 등록 지시 2026-12-23.",
+      "media_id": "18025172192957221",
+      "posted_at": "2026-12-26 13:02"
     },
     {
       "id": "2026-12-27-qt",
