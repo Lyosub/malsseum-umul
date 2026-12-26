@@ -1,8 +1,8 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 0,
-  "active_7d": 2,
+  "active_today": 1,
+  "active_7d": 3,
   "active_prev_7d": 4,
   "returned_7d": 2,
   "lapsed_7d": 2,
@@ -13,6 +13,10 @@
     "attendance": {
       "users": 2,
       "count": 7
+    },
+    "note_greeting": {
+      "users": 1,
+      "count": 1
     }
   },
   "weekly": [
@@ -84,11 +88,11 @@
     },
     {
       "week_start": "2026-12-21",
-      "active": 2,
+      "active": 3,
       "attendance_users": 2,
       "attendance_count": 6
     }
   ],
-  "generated_kst": "2026-12-26 20:55",
+  "generated_kst": "2026-12-26 21:40",
   "ok": true
 }
