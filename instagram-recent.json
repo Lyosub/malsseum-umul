@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-26 11:24",
+  "generated_kst": "2026-12-27 10:39",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 146,
     "follows_count": 105,
-    "media_count": 213
+    "media_count": 214
   },
   "posts": [
+    {
+      "id": "18025172192957221",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-26T04:04:57+0000",
+      "permalink": "https://www.instagram.com/reel/DhZcz0JhMtJ/",
+      "caption_first_line": "이스라엘 백성은 해마다 예배의 날이 되면 하나님의 집이 있는 시온으로 올라갔습니다.",
+      "likes": 1,
+      "comments": 1
+    },
     {
       "id": "18096123914222965",
       "type": "FEED",
@@ -15,7 +25,7 @@
       "timestamp_utc": "2026-12-23T06:03:09+0000",
       "permalink": "https://www.instagram.com/p/DhR8GRvlZAl/",
       "caption_first_line": "🌟 내일, 성탄이브 행사!",
-      "likes": 11,
+      "likes": 12,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/reel/DgBr8CyGVkv/",
       "caption_first_line": "🏡 나그네 마을 — 곧 공개",
       "likes": 8,
-      "comments": 1
-    },
-    {
-      "id": "18203235064376546",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-21T04:02:35+0000",
-      "permalink": "https://www.instagram.com/reel/Df_U3JFE3BS/",
-      "caption_first_line": "로마에 갇혀 있던 사도 바울이 편지 한 통을 썼습니다.",
-      "likes": 5,
       "comments": 1
     }
   ]
