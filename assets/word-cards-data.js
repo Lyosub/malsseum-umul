@@ -1,6 +1,8 @@
 // 매주 중등부 설교 때 함께 소개하는 "성경 알아가기" 원어 카드 아카이브.
 // 새 주차가 생기면 이 배열 맨 앞에 한 줄 추가하고, 이미지를 assets/word-cards/에 넣으면 된다.
 var WORD_CARDS = [
+  { date: "2026-12-27", word: "눈물 골짜기", orig: "עֵמֶק הַבָּכָא", sermonTitle: "복이 있나이다",
+    ref: "시편 84편 6절", img: "assets/word-cards/2026-12-27.jpg" },
   { date: "2026-12-20", word: "거하다", orig: "σκηνόω", sermonTitle: "말씀이 육신이 되어",
     ref: "요한복음 1장 14절", img: "assets/word-cards/2026-12-20.jpg" },
   { date: "2026-12-06", word: "예수", orig: "Ἰησοῦς", sermonTitle: "말씀대로",
