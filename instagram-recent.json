@@ -1,13 +1,33 @@
 {
-  "generated_kst": "2026-12-27 10:39",
+  "generated_kst": "2026-12-28 11:13",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 146,
-    "follows_count": 105,
-    "media_count": 214
+    "follows_count": 104,
+    "media_count": 216
   },
   "posts": [
+    {
+      "id": "18083907788740320",
+      "type": "FEED",
+      "media_type": "CAROUSEL_ALBUM",
+      "timestamp_utc": "2026-12-27T12:03:19+0000",
+      "permalink": "https://www.instagram.com/p/Dhc4hU-oxlG/",
+      "caption_first_line": "🎓 2026 로고스교회 중등부 졸업예배",
+      "likes": 32,
+      "comments": 0
+    },
+    {
+      "id": "18087169085456356",
+      "type": "REELS",
+      "media_type": "VIDEO",
+      "timestamp_utc": "2026-12-27T10:33:27+0000",
+      "permalink": "https://www.instagram.com/reel/DhcuH99B9um/",
+      "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「복이 있나이다」 (시편 84편 1-12절)",
+      "likes": 8,
+      "comments": 1
+    },
     {
       "id": "18025172192957221",
       "type": "REELS",
@@ -15,7 +35,7 @@
       "timestamp_utc": "2026-12-26T04:04:57+0000",
       "permalink": "https://www.instagram.com/reel/DhZcz0JhMtJ/",
       "caption_first_line": "이스라엘 백성은 해마다 예배의 날이 되면 하나님의 집이 있는 시온으로 올라갔습니다.",
-      "likes": 1,
+      "likes": 2,
       "comments": 1
     },
     {
@@ -25,7 +45,7 @@
       "timestamp_utc": "2026-12-23T06:03:09+0000",
       "permalink": "https://www.instagram.com/p/DhR8GRvlZAl/",
       "caption_first_line": "🌟 내일, 성탄이브 행사!",
-      "likes": 12,
+      "likes": 13,
       "comments": 1
     },
     {
@@ -236,26 +256,6 @@
       "permalink": "https://www.instagram.com/p/DgHv-ojIMMO/",
       "caption_first_line": "왜 예수님이 \"만물의 으뜸\"이실까요?",
       "likes": 13,
-      "comments": 1
-    },
-    {
-      "id": "18098772524677040",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-22T10:32:51+0000",
-      "permalink": "https://www.instagram.com/reel/DgCmTBPFXhC/",
-      "caption_first_line": "오늘 중등부 예배에서 함께 나눈 말씀, 「만물의 으뜸」 (골로새서 1장 15-20절)",
-      "likes": 7,
-      "comments": 1
-    },
-    {
-      "id": "18021264536958451",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-22T02:02:59+0000",
-      "permalink": "https://www.instagram.com/reel/DgBr8CyGVkv/",
-      "caption_first_line": "🏡 나그네 마을 — 곧 공개",
-      "likes": 8,
       "comments": 1
     }
   ]
