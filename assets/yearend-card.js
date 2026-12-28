@@ -56,9 +56,10 @@ var YEAR_CARD_DESIGNS = [
     return { top: y - fit.lh / 2, bottom: y + (fit.lines.length - 1) * fit.lh + fit.lh / 2 };
   }
 
-  function cover(ctx, img, W, H) {
+  // low: 위아래를 자를 때 아래쪽을 더 살린다(새 사진은 물건이 아래에 있다).
+  function cover(ctx, img, W, H, low) {
     var s = Math.max(W / img.width, H / img.height), dw = img.width * s, dh = img.height * s;
-    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) * (low ? 0.7 : 0.5), dw, dh);
   }
 
   function stars(ctx, W, H, n, r, color, seed) {
@@ -91,10 +92,12 @@ var YEAR_CARD_DESIGNS = [
   function background(ctx, key, W, H, o) {
     var g, R;
     if (key === "photo") {
-      if (o.bg) cover(ctx, o.bg, W, H);
+      if (o.bg) cover(ctx, o.bg, W, H, o.soft);
       else { g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#9fb4e6"); g.addColorStop(1, "#e9c9a0"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, "rgba(8,12,40,.5)"); g.addColorStop(0.5, "rgba(8,12,40,.32)"); g.addColorStop(1, "rgba(8,12,40,.6)");
+      // soft: 새 사진(128번부터)은 예전 사진보다 덜 밝아 막을 옅게 덮는다(12/28).
+      var dim = o.soft ? ["rgba(12,14,24,.24)", "rgba(12,14,24,.17)", "rgba(12,14,24,.38)"] : ["rgba(8,12,40,.5)", "rgba(8,12,40,.32)", "rgba(8,12,40,.6)"];
+      g.addColorStop(0, dim[0]); g.addColorStop(0.5, dim[1]); g.addColorStop(1, dim[2]);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     } else if (key === "gold") {
       g = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, Math.max(W, H) * 0.75);
@@ -245,14 +248,15 @@ var YEAR_CARD_DESIGNS = [
 // 78 초록 언덕 79 황금 들판 80 은행나무 길 81 단풍 언덕 82 벤치 83 노을 속 나무 84 억새 언덕 85 가을 호수
 // 새해 사진: 86 바다 해돋이 87 눈밭의 나무 88 안개 낀 산 능선 89 눈 쌓인 솔숲 길 90 얼어붙은 호수 91 해돋이 언덕 벤치
 // 92 새벽 시골길 93 눈 사이 시냇물 94 첫 햇살 받는 봉우리 95 샛별과 눈 언덕 96 구름 사이 햇살 97 서리 내린 상록수
-// 배경은 전도사님이 만든 새해 사진 42장(86~127번)만 쓴다(11/6 결정: 그린 디자인이 아니라 우리가 만든 배경으로).
+// 예전 배경: 전도사님이 만든 새해 사진 42장(86~127번)(11/6 결정: 그린 디자인이 아니라 우리가 만든 배경으로).
 // 86 바다 해돋이 87 눈밭의 나무 88 안개 산 능선 89 눈 솔숲 길 90 얼어붙은 호수 91 언덕 벤치 92 새벽 시골길 93 눈 사이 시냇물
 // 94 첫 햇살 봉우리 95 샛별과 눈 언덕 96 구름 사이 햇살 97 서리 상록수 98 숲 오솔길 99 겨울 바닷가 바위 100 넓은 설원 101 눈 속 새싹
 // 102 해 뜨는 강 103 안개 골짜기 104 눈 덮인 과수원 105 시냇물 나무다리 106 동트기 전 설원 107 얼음 사이 맑은 물 108 언덕 위로 오르는 눈길
 // 109 서리 갈대 연못 110 두 봉우리 사이 해돋이 111 눈 위 등불 112 얼어붙은 폭포 113 내리는 눈 114 눈 위 나무 그림자 115 솔숲 사이 햇살
 // 116 열린 나무 문 117 큰 나무와 어린 나무 118 서리 결정 119 새벽 바다 분홍 구름 120 안개 속 산길 121 분홍·금빛 구름 하늘
 // 122 서리 맺힌 붉은 열매 123 설원의 큰 바위 124 바람에 날리는 눈 125 눈 덮인 밭고랑 126 빛 기둥 127 안개 낀 고요한 호수
-var YEAR_CARD_THEMES = [
+// 12/28 전에 뽑은 카드에만 쓰는 예전 묶음. 고치면 이미 뽑은 사람의 카드가 바뀐다.
+var YEAR_CARD_OLD_THEMES = [
   { re: /새벽|아침|햇살|돋는|해요|빛|비추|광명/, looks: [86, 88, 96, 103, 110, 115, 118, 126] },
   { re: /새 일|새 노래|새 마음|새 영|새롭|새 사람|새로워|만물|내일|앞에 있는|이전 일|옛날 일/, looks: [87, 95, 97, 101, 108, 113, 116, 118] },
   { re: /별|밤|영광|영원|보좌|하늘/, looks: [95, 96, 106, 121, 126] },
@@ -267,16 +271,40 @@ var YEAR_CARD_THEMES = [
   { re: /성령|나의 영|새 영|권능/, looks: [124, 115, 126] },
   { re: /사랑|마음|인자/, looks: [87, 117, 114, 109, 100] }
 ];
-var YEAR_CARD_ANY = [];
-for (var _n = 86; _n <= 127; _n++) YEAR_CARD_ANY.push(_n);
+var YEAR_CARD_OLD_ANY = [];
+for (var _n = 86; _n <= 127; _n++) YEAR_CARD_OLD_ANY.push(_n);
 
-function yearCardLook(verse, seed) {
+// 12/28 전도사님 결정: 비슷한 구도는 7장까지만, AI 티 나지 않는 사진으로, 겨울 풍경이 아니어도 된다.
+// 그래서 실제로 찍은 사진 느낌의 새 배경 73장(128~200번)만 쓴다. 위의 86~127번은 그 전에 뽑은 카드에만 쓴다(카드가 바뀌지 않게).
+// 128~133 내려다본 것 134~138 올려다본 것 139~145 벽·집 안 146~152 식물 가까이 153~158 길 159~163 산비탈 164~169 물
+// 170~174 하늘 175~180 하나만 있는 것 181~185 창·문 너머 186~189 겨울 조금 190~200 그 밖(142 유채밭 184 열린 창 189 돌 틈 민들레 193 담쟁이 198 얕은 바다)
+var YEAR_CARD_THEMES = [
+  { re: /새벽|아침|햇살|돋는|해요|빛|비추|광명/, looks: [139, 143, 145, 169, 170, 174, 192, 142] },
+  { re: /새 일|새 노래|새 마음|새 영|새롭|새 사람|새로워|만물|내일|앞에 있는|이전 일|옛날 일|창조/, looks: [148, 137, 152, 188, 132, 199, 134, 189] },
+  { re: /별|밤|영광|영원|보좌|하늘/, looks: [170, 171, 172, 173, 174, 137] },
+  { re: /길|인도|가든지|다닐|달려|걸|발을|출입|나아가|이끌|지도하/, looks: [153, 154, 155, 156, 157, 158, 168, 185, 187, 186, 182] },
+  { re: /(?<!만)물|시냇가|샘|강변|비와|적시|바다/, looks: [128, 130, 133, 164, 165, 166, 167, 168, 169, 178, 198] },
+  { re: /나무|열매|뿌리|잎|심은|결실|씨를|거두|동산/, looks: [135, 138, 193, 146, 151, 177, 194, 196, 197, 200] },
+  { re: /산|언덕|반석|요새|산성|바위|피난처|높은 곳|눈을 들|망대/, looks: [159, 160, 161, 162, 175, 195, 183] },
+  { re: /쉬게|쉼|평안|평강|근심하지|염려하지|가만히|잠잠|두려워하지|기다리|바라보/, looks: [140, 184, 143, 145, 165, 181, 163, 180] },
+  { re: /복|은혜|은택|선물|은사|관 씌우|채우|넉넉|좋은 것|소원|만족/, looks: [131, 144, 129, 179, 191, 196, 142, 200] },
+  { re: /말씀|진리|교훈|지혜|가르치|기록|명철|도를/, looks: [140, 192, 141, 139, 178] },
+  { re: /힘|능력|강하고|담대|이기|독수리|싸우|견고|방패/, looks: [175, 177, 180, 167, 164, 197, 176] },
+  { re: /성령|나의 영|새 영|권능/, looks: [149, 190, 172, 146] },
+  { re: /사랑|마음|인자/, looks: [150, 147, 163, 179, 191, 158, 183] }
+];
+var YEAR_CARD_ANY = [];
+for (var _n = 128; _n <= 200; _n++) YEAR_CARD_ANY.push(_n);
+
+// old: 12/28 전에 뽑은 카드면 true(예전 사진 묶음).
+function yearCardLook(verse, seed, old) {
+  var themes = old ? YEAR_CARD_OLD_THEMES : YEAR_CARD_THEMES, any = old ? YEAR_CARD_OLD_ANY : YEAR_CARD_ANY;
   // 맞는 주제의 사진을 겹치지 않게 모은다(여러 주제에 든 사진만 자꾸 나오지 않게).
   var pool = [];
-  YEAR_CARD_THEMES.forEach(function (t) {
+  themes.forEach(function (t) {
     if (t.re.test(verse.text)) t.looks.forEach(function (n) { if (pool.indexOf(n) === -1) pool.push(n); });
   });
-  if (pool.length < 3) YEAR_CARD_ANY.forEach(function (n) { if (pool.indexOf(n) === -1) pool.push(n); });
+  if (pool.length < 3) any.forEach(function (n) { if (pool.indexOf(n) === -1) pool.push(n); });
   // 수를 고르게 섞는다(사람마다, 말씀마다 다른 사진이 나오게).
   var h = (Math.floor(seed) >>> 0) || 1;
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = (h ^ (h >>> 16)) >>> 0;

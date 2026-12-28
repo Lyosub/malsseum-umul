@@ -156,6 +156,16 @@
         }
       } catch (e) {}
     })();
+    // 12/28에 새 사진으로 바꿨다. 그 전에 뽑은 사람은 전에 본 카드 그대로 보이게 예전 사진 묶음을 쓴다.
+    var NEW_LOOK_FROM = Date.parse("2026-12-28T16:06:00+09:00");
+    var LOOK_KEY = "msu_yearend_look2_" + Y;
+    function lookOwner(pick) { return (state.user ? state.user.id : "guest") + ":" + pick; }
+    function markNewLook(pick) { try { localStorage.setItem(LOOK_KEY, lookOwner(pick)); } catch (e) {} }
+    function isNewLook(pick) {
+      if (pick >= 139) return true;
+      if (state.drawnAt && Date.parse(state.drawnAt) >= NEW_LOOK_FROM) return true;
+      try { return localStorage.getItem(LOOK_KEY) === lookOwner(pick); } catch (e) { return false; }
+    }
     function testNote() {
       if (!inTest()) return;
       var box = $("yeClosed");
@@ -326,7 +336,7 @@
       if (!state.user) {
         var n = YEAREND_VERSES.length, p = Math.floor(Math.random() * (n - 1));
         if (p >= cur) p += 1;
-        try { localStorage.setItem(GUEST_KEY, String(p)); localStorage.setItem(GUEST_KEY + "_at", String(kst())); } catch (e) {}
+        try { localStorage.setItem(GUEST_KEY, String(p)); localStorage.setItem(GUEST_KEY + "_at", String(kst())); markNewLook(p); } catch (e) {}
         return Promise.resolve(p);
       }
       return getClient().rpc("redraw_year_verse", { p_year: Y }).then(function (r) {
@@ -341,7 +351,7 @@
         try { p = localStorage.getItem(GUEST_KEY); } catch (e) {}
         if (p == null || isNaN(Number(p)) || !YEAREND_VERSES[Number(p)]) {
           p = Math.floor(Math.random() * YEAREND_VERSES.length);
-          try { localStorage.setItem(GUEST_KEY, String(p)); localStorage.setItem(GUEST_KEY + "_at", String(kst())); } catch (e) {}
+          try { localStorage.setItem(GUEST_KEY, String(p)); localStorage.setItem(GUEST_KEY + "_at", String(kst())); markNewLook(p); } catch (e) {}
         }
         return Promise.resolve(Number(p));
       }
@@ -385,7 +395,7 @@
     }
     function cardOpts(size, bg) {
       // 카드 아래에는 이름·출석 기록을 넣지 않는다(전도사님 11/6).
-      return { W: size.w, H: size.h, bg: bg, seed: state.pick + 1 };
+      return { W: size.w, H: size.h, bg: bg, soft: state.bg >= 128, seed: state.pick + 1 };
     }
     function currentSize() {
       return (typeof getSelectedSize === "function") ? getSelectedSize("yeSizePicker", "post") : { w: 1080, h: 1350 };
@@ -416,7 +426,8 @@
       state.pick = pick;
       var v = YEAREND_VERSES[pick];
       if (!v) return;
-      var look = yearCardLook(v, lookSeed(pick));
+      if (fresh) markNewLook(pick);
+      var look = yearCardLook(v, lookSeed(pick), !(fresh || isNewLook(pick)));
       state.design = look.design;
       state.bg = look.bg;
       if (!fresh) $("yeDraw").style.display = "none";
@@ -513,12 +524,14 @@
       }
       return Promise.all([
         getClient().rpc("get_my_year_review", { p_year: Y }),
-        getClient().from("profiles").select("is_admin, is_department_head").eq("user_id", state.user.id).single()
+        getClient().from("profiles").select("is_admin, is_department_head").eq("user_id", state.user.id).single(),
+        getClient().rpc("get_my_year_draw_at", { p_year: Y }).then(function (x) { return x; }, function () { return {}; })
       ]).then(function (res) {
         var r = res[0].data, p = res[1].data;
         state.staff = !!(p && (p.is_admin || p.is_department_head));
         if (!r || !r.ok) { $("yeClosed").innerHTML = '<p class="ye-msg">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; $("yeClosed").style.display = "block"; return; }
         state.review = r;
+        state.drawnAt = (res[2] && res[2].data) || null;
         if (!r.open && r.pick == null) { showClosed(); return; }
         if (!r.open) { renderReview(r); showResult(r.pick, false); return; }
         testNote();
