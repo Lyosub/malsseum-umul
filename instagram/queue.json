@@ -1396,11 +1396,13 @@
       "id": "2026-12-30-qt",
       "type": "story",
       "publish_at": "2026-12-30 07:00",
-      "status": "pending",
+      "status": "posted",
       "images": [
         "instagram/qt/2026-12-30.jpg"
       ],
-      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py."
+      "note": "말씀우물 오늘의 QT 한 장 스토리(매일 07:00). 만든 도구 NEW BRAIN/scripts/instagram/queue_qt_stories.py.",
+      "media_id": "18122891939088105",
+      "posted_at": "2026-12-30 07:02"
     },
     {
       "id": "2026-12-31-qt",
