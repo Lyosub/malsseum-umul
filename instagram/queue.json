@@ -1373,7 +1373,7 @@
       "id": "2026-12-27-verse",
       "type": "carousel",
       "publish_at": "2026-12-29 19:30",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-12-27-verse.txt",
       "first_comment_file": "instagram/captions/2026-12-27-verse.tags.txt",
       "images": [
@@ -1388,7 +1388,9 @@
         "instagram/2026-12-27-verse-09.jpg",
         "instagram/2026-12-27-verse-10.jpg"
       ],
-      "note": "말씀게시물 — 12/27 설교 「복이 있나이다」(시 84:1-12). 10장 캐러셀, 4장 시 84:12, 5~7장 대지 셋, 10장 이번 주 찬양(나의 삶은 복되다 - 어노인팅). 배경 GPT. 전도사님 등록 지시 2026-12-23."
+      "note": "말씀게시물 — 12/27 설교 「복이 있나이다」(시 84:1-12). 10장 캐러셀, 4장 시 84:12, 5~7장 대지 셋, 10장 이번 주 찬양(나의 삶은 복되다 - 어노인팅). 배경 GPT. 전도사님 등록 지시 2026-12-23.",
+      "media_id": "18145456510723255",
+      "posted_at": "2026-12-29 19:32"
     },
     {
       "id": "2026-12-30-qt",
