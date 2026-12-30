@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-29 13:15",
+  "generated_kst": "2026-12-30 11:46",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 147,
     "follows_count": 105,
-    "media_count": 216
+    "media_count": 217
   },
   "posts": [
+    {
+      "id": "18145456510723255",
+      "type": "FEED",
+      "media_type": "CAROUSEL_ALBUM",
+      "timestamp_utc": "2026-12-29T10:33:37+0000",
+      "permalink": "https://www.instagram.com/p/Dhh30pim88c/",
+      "caption_first_line": "우리는 일이 잘 풀리는 것을 복이라고 부릅니다.",
+      "likes": 9,
+      "comments": 1
+    },
     {
       "id": "18083907788740320",
       "type": "FEED",
@@ -15,7 +25,7 @@
       "timestamp_utc": "2026-12-27T12:03:19+0000",
       "permalink": "https://www.instagram.com/p/Dhc4hU-oxlG/",
       "caption_first_line": "🎓 2026 로고스교회 중등부 졸업예배",
-      "likes": 36,
+      "likes": 37,
       "comments": 0
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/reel/DgKFYZlO9-j/",
       "caption_first_line": "📜 In Odyssey — 말씀 따라 걷는 성경 게임",
       "likes": 9,
-      "comments": 1
-    },
-    {
-      "id": "17914166895308146",
-      "type": "FEED",
-      "media_type": "CAROUSEL_ALBUM",
-      "timestamp_utc": "2026-11-24T10:33:23+0000",
-      "permalink": "https://www.instagram.com/p/DgHv-ojIMMO/",
-      "caption_first_line": "왜 예수님이 \"만물의 으뜸\"이실까요?",
-      "likes": 13,
       "comments": 1
     }
   ]
