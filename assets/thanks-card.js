@@ -205,13 +205,13 @@ function drawThanksCard(canvas, v, line, W, H) {
 
   ctx.shadowBlur = 0;
   ctx.font = '400 24px "Pretendard"';
-  var fw = ctx.measureText("💧 말씀우물 · 로고스교회 중등부").width + 44;
+  var fw = ctx.measureText("💧 말씀우물 · 로고스교회 중고등부").width + 44;
   ctx.fillStyle = "rgba(40,18,6,0.7)";
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect((W - fw) / 2, H - 112, fw, 52, 26); else ctx.rect((W - fw) / 2, H - 112, fw, 52);
   ctx.fill();
   ctx.fillStyle = "rgba(255,244,220,0.9)";
-  ctx.fillText("💧 말씀우물 · 로고스교회 중등부", W / 2, H - 76);
+  ctx.fillText("💧 말씀우물 · 로고스교회 중고등부", W / 2, H - 76);
 }
 
 function saveThanksCard() {

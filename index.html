@@ -135,27 +135,22 @@
       </div>
     </section>
 
-    <section class="hv-section">
-      <div class="hv-section-head"><h2>실시간 나눔</h2></div>
-      <div class="card feed-compact hv-live">
-        <p class="hv-live-note">기도제목은 항상 익명이고, 작성자가 정한 공개 범위에 따라 로그인해야 보이는 것도 있어요.</p>
-        <div class="scroll-columns">
-      <div class="scroll-column">
-        <div class="scroll-column-title">🙋 하루 인사</div>
-        <a href="feed.html?type=greeting" style="display:block;font-size:12px;color:var(--well);text-decoration:none;padding:8px 0;margin:-12px 0 0;">전체보기 →</a>
-        <div id="publicFeedGreeting" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
-      </div>
-      <div class="scroll-column">
-        <div class="scroll-column-title">🙏 감사노트</div>
-        <a href="feed.html?type=gratitude" style="display:block;font-size:12px;color:var(--well);text-decoration:none;padding:8px 0;margin:-12px 0 0;">전체보기 →</a>
-        <div id="publicFeedGratitude" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
-      </div>
-      <div class="scroll-column">
-        <div class="scroll-column-title">🕊️ 기도제목</div>
-        <a href="feed.html?type=prayer" style="display:block;font-size:12px;color:var(--well);text-decoration:none;padding:8px 0;margin:-12px 0 0;">전체보기 →</a>
-        <div id="publicFeedPrayer" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
-      </div>
-    </div>
+    <section class="hv-section hv-live">
+      <h2>최근 나눔</h2>
+      <p class="hv-live-note">기도제목은 항상 익명이고, 작성자가 정한 공개 범위에 따라 로그인해야 보이는 것도 있어요.</p>
+      <div class="scroll-columns">
+        <div class="scroll-column">
+          <div class="hv-col-head"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-8-4.900L3 21l4.900-1a9 9 0 0 0 4.100 1Z"/></svg>하루 인사</h3><a href="feed.html?type=greeting" aria-label="하루 인사 전체보기">전체보기 ›</a></div>
+          <div id="publicFeedGreeting" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
+        </div>
+        <div class="scroll-column">
+          <div class="hv-col-head"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S4 15.200 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15.200 12 20 12 20Z"/></svg>감사노트</h3><a href="feed.html?type=gratitude" aria-label="감사노트 전체보기">전체보기 ›</a></div>
+          <div id="publicFeedGratitude" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
+        </div>
+        <div class="scroll-column">
+          <div class="hv-col-head"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500c-1.500 3-5 7-5 10.500a5 5 0 0 0 10 0c0-3.500-3.500-7.500-5-10.500Z"/></svg>기도제목</h3><a href="feed.html?type=prayer" aria-label="기도제목 전체보기">전체보기 ›</a></div>
+          <div id="publicFeedPrayer" class="feed-preview-list"><p class="msg">불러오는 중...</p></div>
+        </div>
       </div>
     </section>
 
@@ -166,15 +161,15 @@
     <!-- 앱 설치 안내 (한 곳으로 통합, 기기별 방법은 눌러서 확인) -->
   <div class="card" style="text-align:center;display:none;" id="installBannerPersistent">
     <p style="color:var(--text-soft);font-size:14px;margin:0 0 12px;">앱처럼 설치하면 매번 검색 안 하고 바로 열 수 있어요</p>
-    <button type="button" class="btn ghost block" id="installPersistentBtn">📱 앱으로 설치하기</button>
+    <button type="button" class="btn ghost block" id="installPersistentBtn"><svg class="ds-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M12 7v7M9 11.500l3 3 3-3"/></svg>앱으로 설치하기</button>
     <div id="installPersistentDetail" style="display:none;margin-top:12px;font-size:13px;color:var(--text-soft);text-align:left;line-height:1.6;"></div>
-    <p style="font-size:12px;color:var(--text-soft);margin:10px 0 0;">자세한 안내: <a class="tap-link" href="app-android.html" style="color:var(--well);">안드로이드</a> · <a class="tap-link" href="app-ios.html" style="color:var(--well);">아이폰</a></p>
+    <p style="font-size:13.5px;color:var(--text-soft);margin:10px 0 0;">자세한 안내: <a class="tap-link" href="app-android.html" style="color:var(--well);">안드로이드</a> · <a class="tap-link" href="app-ios.html" style="color:var(--well);">아이폰</a></p>
   </div>
   </div>
 </div>
 <footer class="site">
   <img src="assets/logos/logos-color.png" alt="로고스교회 로고" style="width:34px;height:34px;object-fit:contain;">
-  <p style="margin:6px 0 10px;color:var(--well-deep);font-weight:600;font-size:12.5px;">100명의 훈련된 예수 제자를 세워가는 로고스교회 중등부</p>
+  <p style="margin:6px 0 10px;color:var(--well-deep);font-weight:600;font-size:13px;line-height:1.7;"><span lang="en" style="letter-spacing:.06em;">ONE SOUL, ONE MISSION</span><br>한 영혼에서, 200명의 예배자로<br>로고스교회 중고등부</p>
   말씀우물 · <a href="about.html">소개</a> · <a href="privacy.html">개인정보처리방침</a><br>
   성경 인용: 개역개정판, ⓒ 대한성서공회
 </footer>
