@@ -1420,13 +1420,15 @@
       "id": "2026-12-27-cartoon",
       "type": "image",
       "publish_at": "2026-12-31 19:30",
-      "status": "pending",
+      "status": "posted",
       "caption_file": "instagram/captions/2026-12-27-cartoon.txt",
       "first_comment_file": "instagram/captions/2026-12-27-cartoon.tags.txt",
       "images": [
         "instagram/2026-12-27-cartoon.jpg"
       ],
-      "note": "말씀카툰 #014 「다시 걸을 수 있어」 — 12/27 설교 「복이 있나이다」. 겨울 오후 긴 돌계단, 하단 띠 시 84:6. 그림 GPT, 말풍선 Claude. 전도사님 등록 지시 2026-12-23."
+      "note": "말씀카툰 #014 「다시 걸을 수 있어」 — 12/27 설교 「복이 있나이다」. 겨울 오후 긴 돌계단, 하단 띠 시 84:6. 그림 GPT, 말풍선 Claude. 전도사님 등록 지시 2026-12-23.",
+      "media_id": "17919439140588650",
+      "posted_at": "2026-12-31 19:32"
     },
     {
       "id": "2027-01-01-qt",
