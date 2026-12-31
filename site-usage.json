@@ -1,7 +1,7 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 0,
+  "active_today": 1,
   "active_7d": 5,
   "active_prev_7d": 2,
   "returned_7d": 2,
@@ -16,15 +16,15 @@
     },
     "devotion": {
       "users": 1,
-      "count": 1
+      "count": 2
     },
     "note_greeting": {
       "users": 1,
       "count": 1
     },
     "odyssey": {
-      "users": 1,
-      "count": 6
+      "users": 2,
+      "count": 9
     },
     "quiz": {
       "users": 1,
@@ -105,6 +105,6 @@
       "attendance_count": 5
     }
   ],
-  "generated_kst": "2026-12-31 14:40",
+  "generated_kst": "2026-12-31 21:40",
   "ok": true
 }
