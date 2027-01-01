@@ -1,13 +1,23 @@
 {
-  "generated_kst": "2026-12-31 11:49",
+  "generated_kst": "2027-01-01 11:50",
   "ok": true,
   "account": {
     "username": "logos_jesusplus",
     "followers_count": 147,
     "follows_count": 105,
-    "media_count": 217
+    "media_count": 218
   },
   "posts": [
+    {
+      "id": "17919439140588650",
+      "type": "FEED",
+      "media_type": "IMAGE",
+      "timestamp_utc": "2026-12-31T10:32:44+0000",
+      "permalink": "https://www.instagram.com/p/DhnBT7JFsXE/",
+      "caption_first_line": "새해에는 꽃길만 걷고 싶다고 생각한 적이 있나요?",
+      "likes": 3,
+      "comments": 1
+    },
     {
       "id": "18145456510723255",
       "type": "FEED",
@@ -15,7 +25,7 @@
       "timestamp_utc": "2026-12-29T10:33:37+0000",
       "permalink": "https://www.instagram.com/p/Dhh30pim88c/",
       "caption_first_line": "우리는 일이 잘 풀리는 것을 복이라고 부릅니다.",
-      "likes": 9,
+      "likes": 10,
       "comments": 1
     },
     {
@@ -246,16 +256,6 @@
       "permalink": "https://www.instagram.com/p/DgM5gaKlRcv/",
       "caption_first_line": "아침에 눈을 뜨면 제일 먼저 무엇을 찾나요?",
       "likes": 5,
-      "comments": 1
-    },
-    {
-      "id": "18125164241294501",
-      "type": "REELS",
-      "media_type": "VIDEO",
-      "timestamp_utc": "2026-11-25T08:19:24+0000",
-      "permalink": "https://www.instagram.com/reel/DgKFYZlO9-j/",
-      "caption_first_line": "📜 In Odyssey — 말씀 따라 걷는 성경 게임",
-      "likes": 9,
       "comments": 1
     }
   ]
