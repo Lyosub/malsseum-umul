@@ -1,7 +1,7 @@
 {
   "members": 50,
   "new_members_7d": 0,
-  "active_today": 2,
+  "active_today": 0,
   "active_7d": 6,
   "active_prev_7d": 3,
   "returned_7d": 2,
@@ -12,7 +12,7 @@
   "features_7d": {
     "attendance": {
       "users": 5,
-      "count": 11
+      "count": 10
     },
     "devotion": {
       "users": 1,
@@ -24,7 +24,7 @@
     },
     "odyssey": {
       "users": 2,
-      "count": 11
+      "count": 6
     },
     "quiz": {
       "users": 1,
@@ -105,6 +105,6 @@
       "attendance_count": 10
     }
   ],
-  "generated_kst": "2027-01-02 21:40",
+  "generated_kst": "2027-01-03 03:42",
   "ok": true
 }
